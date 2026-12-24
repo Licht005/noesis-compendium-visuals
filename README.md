@@ -1,8 +1,8 @@
 # Noesis Compendium Visuals
 
-Learn how intelligent systems work by moving the parts yourself. Read an idea, see it in 2D or 3D, change a number, then connect the blocks and watch it run.
+**Created by [Lucas](https://github.com/Licht005)**
 
-This is a visual, interactive companion to the [Intelligent Systems Compendium](https://github.com/HenryNdubuaku/intelligent-systems-compendium) by Henry Ndubuaku. It is a separate project that builds on that text.
+Learn how intelligent systems work by moving the parts yourself. Read an idea, see it in 2D or 3D, change a number, then connect the blocks and watch it run.
 
 ![The attention lesson: a query arrow and key arrows in a 3D scene, beside their scores](docs/images/lesson.png)
 
@@ -96,15 +96,17 @@ A few things we care about:
 
 - What the learner sees has to be computed, not drawn to look right. If something is simplified, say so on the page.
 - Keep the writing plain and short.
-- If you add something that is not in the original compendium, say that it is new. Only cite sources you have read.
+- If you add something that is not in the source compendium (see Credits below), say that it is new. Only cite sources you have read.
 - Check your change on a phone-sized screen, in both themes, and with the keyboard.
 
 ## Where this is going
 
-The plan is to go through the compendium chapter by chapter, starting from chapter 1. Each chapter gets its own folder so people can work on one without touching the rest. The shared parts live in `site/kit`. The attention page came first and still uses its own scene and builder.
+The plan is to go through the source compendium chapter by chapter, starting from chapter 1. Each chapter gets its own folder so people can work on one without touching the rest. The shared parts live in `site/kit`. The attention page came first and still uses its own scene and builder.
 
 ## Credits and licence
 
-The original text and the ideas this follows are from the [Intelligent Systems Compendium](https://github.com/HenryNdubuaku/intelligent-systems-compendium) by Henry Ndubuaku, under the Apache License 2.0. The vectors chapter follows chapter 1, and the end of each lesson says what was added. The attention lesson draws on its deep learning and transformers files. The toy model, 3D scene, block builder and √dₖ experiment are new here.
+Noesis Compendium Visuals is designed and built by [Lucas](https://github.com/Licht005).
+
+The source text it follows is the [Intelligent Systems Compendium](https://github.com/HenryNdubuaku/intelligent-systems-compendium) by Henry Ndubuaku, under the Apache License 2.0. The vectors chapter follows chapter 1, and the end of each lesson says what was added. The attention lesson draws on its deep learning and transformers files. The toy model, 3D scene, block builder and √dₖ experiment are new here.
 
 This project is also under the [Apache License 2.0](LICENSE).
