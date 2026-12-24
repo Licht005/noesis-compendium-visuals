@@ -92,7 +92,7 @@ function Space(canvas, { onDrag }) {
       const w = ctx.measureText(it.label).width / 2 + 7, up = mid || p.y <= s.y ? -1 : 1, x = Math.max(w + 4, Math.min(W - w - 4, p.x + (mid ? 0 : (p.x >= s.x ? 1 : -1) * w * 0.7))); let y = p.y + up * (it.grab ? 24 : 18);
       for (let n = 0; n < 24 && boxes.some(b => x - w < b[2] && x + w > b[0] && y - 11 < b[3] && y + 11 > b[1]); n++) y += up * 6;
       y = Math.max(14, Math.min(H - 58, y)); boxes.push([x - w, y - 11, x + w, y + 11]);
-      ctx.globalAlpha = Math.max(0.6, it.now.alpha); ctx.fillStyle = rgba(colours.card, 0.88); ctx.beginPath(); ctx.roundRect(x - w, y - 12, w * 2, 24, 8); ctx.fill();
+      ctx.globalAlpha = Math.min(1, it.now.alpha / it.goal.alpha); ctx.fillStyle = rgba(colours.card, 0.88); ctx.beginPath(); ctx.roundRect(x - w, y - 12, w * 2, 24, 8); ctx.fill();
       ctx.fillStyle = rgba(colours[it.col || 'ink']); ctx.fillText(it.label, x, y + 1); ctx.globalAlpha = 1;
     }
   }

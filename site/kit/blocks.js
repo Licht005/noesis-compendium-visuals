@@ -119,8 +119,9 @@ const Blocks = (() => {
     $('inspect').innerHTML = n ? `<p><strong>${def(n).name}</strong>. ${def(n).about} ${r.val !== undefined ? `It holds ${show(r.val)}.` : esc(r.err || '')}</p>` : '<p>Click a block to read what it does.</p>';
   }
   function refresh() { if (!g) return; res = evaluate(g, inputsOf(L, Kit.state())); draw(); }
+  const keep = () => { store[L.id] = { g, task }; Kit.save(); };
   const stopRun = () => { cancelAnimationFrame(run); run = 0; reveal = Infinity; };
-  function edit(f) { past.push(copy({ g, task })); if (past.length > 60) past.shift(); stopRun(); warn = ''; f(); if (sel && !node(sel)) sel = null; store[L.id] = { g, task }; refresh(); }
+  function edit(f) { past.push(copy({ g, task })); if (past.length > 60) past.shift(); stopRun(); warn = ''; f(); if (sel && !node(sel)) sel = null; if (armed && !node(armed)) armed = null; keep(); refresh(); }
   function connect(from, to, port) {
     armed = null; const seen = new Set(), reach = id => id === from || (!seen.has(id) && (seen.add(id), g.wires.some(e => e.from === id && reach(e.to))));
     if (reach(to)) { warn = 'That wire would make a loop, so the block would be waiting for itself.'; draw(); return; }
@@ -155,13 +156,14 @@ const Blocks = (() => {
         const over = document.elementFromPoint(e.clientX, e.clientY), box = over?.closest('.node');
         const hit = over?.closest('[data-in]') || (box && (box.querySelector('[data-in]:not(.full)') || box.querySelector('[data-in]'))); // dropping on a block uses its first free input
         if (was.far) { if (hit) connect(was.from, hit.dataset.in, +hit.dataset.p); else draw(); } else { armed = armed === was.from ? null : was.from; draw(); }
-      } else if (was.far) { past.push(was.was); store[L.id] = { g, task }; refresh(); } else { sel = was.move.id; draw(); }
+      } else if (was.far) { past.push(was.was); keep(); refresh(); } else { sel = was.move.id; draw(); }
     };
     addEventListener('pointermove', move); addEventListener('pointerup', end); addEventListener('pointercancel', end);
   }
   const drop = () => sel && edit(() => { g.nodes = g.nodes.filter(n => n.id !== sel); g.wires = g.wires.filter(e => e.from !== sel && e.to !== sel); });
   function open(lesson) {
-    stopRun(); L = lesson; past = []; sel = armed = null; warn = ''; const old = store[L.id], fine = old?.g?.nodes?.every(n => def(n)) && L.builder.tasks[old.task];
+    stopRun(); L = lesson; past = []; sel = armed = null; warn = ''; const old = store[L.id], known = t => (t?.startsWith('in:') ? L.builder.inputs[t.slice(3)] : BLOCKS[t]);
+    const fine = old?.g?.nodes?.every(n => known(n.type) && Number.isFinite(n.x) && Number.isFinite(n.y)) && L.builder.tasks[old.task] && old.g.wires?.every(e => old.g.nodes.some(n => n.id === e.from) && known(old.g.nodes.find(n => n.id === e.to)?.type)?.ins?.length > e.port);
     task = fine ? old.task : 0; g = fine ? old.g : beginning(0);
     $('presets').innerHTML = L.builder.tasks.map((t, i) => `<button data-i="${i}">${t.name}</button>`).join('');
     const add = (t, b) => `<button data-t="${t}" title="${esc(b.about)}">+ ${b.name}</button>`;
@@ -174,7 +176,7 @@ const Blocks = (() => {
       let k = 1; while (node('n' + k)) k++; let x = 324, y = 14; const taken = () => g.nodes.some(n => Math.abs(n.x - x) < 134 && Math.abs(n.y - y) < 146);
       for (let i = 0; i < 40 && taken(); i++) { x += 70; if (x > 1108) { x = 170; y = Math.min(465, y + 65); } }
       g.nodes.push({ id: 'n' + k, type: b.dataset.t, x, y }); sel = 'n' + k; }); };
-    $('undo').onclick = () => { stopRun(); warn = ''; const p = past.pop(); if (p) { ({ g, task } = p); if (sel && !node(sel)) sel = null; armed = null; store[L.id] = { g, task }; refresh(); } };
+    $('undo').onclick = () => { stopRun(); warn = ''; const p = past.pop(); if (p) { ({ g, task } = p); if (sel && !node(sel)) sel = null; armed = null; keep(); refresh(); } };
     $('remove').onclick = drop; $('run').onclick = () => animate();
     $('answer').onclick = () => { edit(() => { g = graph(L, T().recipe); sel = armed = null; }); animate(); };
     world.addEventListener('pointerdown', begin);
@@ -189,7 +191,7 @@ const Blocks = (() => {
       const d = { ArrowLeft: [-22, 0], ArrowRight: [22, 0], ArrowUp: [0, -22], ArrowDown: [0, 22] }[e.key], h = e.target.closest('.head');
       if (d && h) { e.preventDefault(); edit(() => { const n = node(h.dataset.id); put(n, n.x + d[0], n.y + d[1]); }); }
     });
-    const fitWatch = new ResizeObserver(([e]) => { zoom = Math.max(0.78, Math.min(1, e.contentRect.width / 1236)); world.style.zoom = zoom; }); fitWatch.observe(world.parentNode);
+    const fitWatch = new ResizeObserver(([e]) => { zoom = Math.max(0.78, Math.min(1, e.contentRect.width / 1236)); world.style.transform = `scale(${zoom})`; world.style.margin = `0 ${(zoom - 1) * 1236}px ${(zoom - 1) * 620}px 0`; }); fitWatch.observe(world.parentNode);
   }
   return { init, open, refresh, saved: () => store };
 })();

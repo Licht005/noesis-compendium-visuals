@@ -10,14 +10,27 @@ const dots = (id, pts, col, more) => ({ id, type: 'dots', pts, col, ...more });
 const O = [0, 0, 0];
 const Kit = (() => {
   const lessons = [], states = {}, copy = o => JSON.parse(JSON.stringify(o));
-  let L, s, space, timer = 0, raf = 0, repaint = null, playing = false;
+  let L, s, space, timer = 0, raf = 0, repaint = null, playing = false, saving = 0, chapter = '';
+  const KEY = 'noesis:' + (typeof location === 'undefined' ? '' : location.pathname);
   const step = () => L.steps[s.step], say = t => (typeof t === 'function' ? t(s) : t || '');
   const snap = x => Math.round(x * 2) / 2, LIMIT = 6;
 
-  function go(change) { Object.assign(s, change); render(); }
+  function go(change) { Object.assign(s, change); render(); save(); }
+  // Progress stays in this browser, so a reload does not lose it. Storage can be full or switched off.
+  const all = () => ({ id: L.id, states, blocks: Blocks.saved() });
+  function save() { clearTimeout(saving); saving = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify(all())); } catch {} }, 400); }
+  // Take over a saved value only if it still fits the lesson as it is written today.
+  function fits(l, key, x) {
+    const now = l.state[key];
+    if (key === 'step') return Number.isInteger(x) && x >= 0 && x < l.steps.length;
+    if (key === 'done') return !!x && typeof x === 'object';
+    if (Array.isArray(now)) return Array.isArray(x) && x.length === now.length && x.every(Number.isFinite);
+    if (typeof now === 'string') return l.steps.some(p => p.controls?.some(c => c.key === key && c.options?.some(o => o[0] === x)));
+    return typeof now === 'number' && Number.isFinite(x);
+  }
   function render() {
     const p = step();
-    if (p.try && p.try.ok(s)) s.done[s.step] = true;
+    if (p.try && !playing && p.try.ok(s)) s.done[s.step] = true;
     space.set(p.draw(s), { mode: p.mode, r: p.r, c: p.c, names: p.names || (p.mode === '3d' ? ['x', 'y', 'z'] : []), lattice: p.lattice?.(s), cam: p.cam });
     $('stepTitle').textContent = say(p.title); $('stepText').innerHTML = say(p.text); $('worked').innerHTML = say(p.worked);
     $('rows').innerHTML = (p.rows?.(s) || []).map(([label, value, bar]) => {
@@ -27,14 +40,14 @@ const Kit = (() => {
     }).join('');
     $('try').hidden = !p.try; $('try').classList.toggle('won', !!s.done[s.step]);
     if (p.try) $('try').innerHTML = `<b aria-hidden="true"></b><span>${s.done[s.step] ? `Done. ${p.try.won || ''}` : `Try it: ${p.try.say}`}</span>`;
-    $('prev').disabled = !s.step; $('next').disabled = s.step === L.steps.length - 1;
+    $('prev').disabled = !s.step; $('next').textContent = s.step === L.steps.length - 1 ? 'Experiment' : 'Next';
     [...$('steps').children].forEach((b, i) => { b.classList.toggle('done', i <= s.step); b.setAttribute('aria-pressed', i === s.step); });
     const eq = typeof L.eq === 'function' ? L.eq(s) : L.eq;
     const html = eq.map(e => (Array.isArray(e) ? `<button data-s="${e[0]}" aria-pressed="${e[0] === s.step}" title="${L.steps[e[0]].name}">${e[1]}</button>` : `<span>${e}</span>`)).join('');
     if ($('eq').innerHTML !== html) { const had = $('eq').contains(document.activeElement); $('eq').innerHTML = html; if (had) $('eq').querySelector('[aria-pressed=true]')?.focus(); }
     controls(p);
-    const tips = (p.draw(s)).filter(i => i.grab).map(i => i.label?.split(' ')[0] || i.grab);
-    $('hint').textContent = [tips.length ? 'Drag a circled tip.' : '', p.mode === '3d' ? 'Drag the background to turn.' : ''].join(' ');
+    const tips = p.draw(s).filter(i => i.grab);
+    $('hint').textContent = p.mode !== '3d' ? (tips.length ? 'Drag a circled tip.' : '') : tips.length ? 'Drag a circled tip, or drag to turn.' : 'Drag to turn.';
     $('src').textContent = L.code(s); Blocks.refresh();
   }
   // Controls are only rebuilt when the step changes, so a slider keeps its grip while it moves.
@@ -61,7 +74,7 @@ const Kit = (() => {
     if (!p.sweep || matchMedia('(prefers-reduced-motion: reduce)').matches) { if (first && !end) on(); else if (first) { go({ step: 0 }); timer = setTimeout(() => play(), 900); } else timer = setTimeout(on, 4200); return; }
     const { key, path: way, ms = 3600 } = p.sweep, t0 = performance.now();
     const tick = t => {
-      const f = Math.min(1, (t - t0) / ms) * (way.length - 1), i = Math.min(way.length - 2, Math.floor(f)), u = f - i, k = u * u * (3 - 2 * u);
+      const f = Math.max(0, Math.min(1, (t - t0) / ms)) * (way.length - 1), i = Math.min(way.length - 2, Math.floor(f)), u = f - i, k = u * u * (3 - 2 * u);
       go({ [key]: +(way[i] + (way[i + 1] - way[i]) * k).toFixed(3) });
       if (f < way.length - 1) raf = requestAnimationFrame(tick); else timer = setTimeout(on, 1800);
     };
@@ -70,7 +83,7 @@ const Kit = (() => {
   function open(id) {
     stop(); L = lessons.find(l => l.id === id) || lessons[0]; s = states[L.id]; shown = '';
     const i = lessons.indexOf(L), next = lessons[i + 1];
-    $('title').textContent = L.title;
+    $('title').textContent = L.title; document.title = `${L.title} | ${chapter}`;
     document.querySelectorAll('#tabs a').forEach(a => { if (a.hash === '#' + L.id) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     $('steps').style.gridTemplateColumns = `repeat(${L.steps.length},1fr)`;
     $('steps').innerHTML = L.steps.map((p, i) => `<button data-s="${i}" aria-label="Step ${i + 1}: ${p.name}" title="${p.name}"></button>`).join('');
@@ -80,16 +93,19 @@ const Kit = (() => {
     Blocks.open(L); render();
   }
   function start(saved) {
-    for (const l of lessons) { states[l.id] = { step: 0, done: {}, ...copy(l.state) }; Object.assign(states[l.id], saved?.states?.[l.id]); }
+    if (!saved) try { saved = JSON.parse(localStorage.getItem(KEY)); } catch {}
+    chapter = document.title;
+    for (const l of lessons) { states[l.id] = { step: 0, done: {}, ...copy(l.state) }; for (const [k, x] of Object.entries(saved?.states?.[l.id] || {})) if (fits(l, k, x)) states[l.id][k] = x; }
     $('tabs').innerHTML = lessons.map(l => `<a href="#${l.id}">${l.tab}</a>`).join('');
     space = Space($('space'), { onDrag(key, p) { stop(); const two = s[key]?.length === 2, v = (two ? p.slice(0, 2) : p).map(x => Math.max(-LIMIT, Math.min(LIMIT, snap(x)))); go(L.grab?.(s, key, v) || { [key]: v }); } });
     for (const id of ['eq', 'steps']) $(id).onclick = e => { const b = e.target.closest('[data-s]'); if (b) { stop(); go({ step: +b.dataset.s }); } };
-    $('prev').onclick = () => { stop(); go({ step: s.step - 1 }); }; $('next').onclick = () => { stop(); go({ step: s.step + 1 }); };
+    $('prev').onclick = () => { stop(); go({ step: s.step - 1 }); }; $('next').onclick = () => { stop(); if (s.step < L.steps.length - 1) go({ step: s.step + 1 }); else $('lab').scrollIntoView(); };
     $('play').onclick = () => { if (playing) return stop(); playing = true; $('play').textContent = 'Pause'; play(true); };
     $('reset').onclick = () => { stop(); space.reset(); const { step, done } = s; go({ ...copy(L.state), step, done }); };
     $('controls').oninput = e => { stop(); go({ [step().controls[e.target.dataset.i].key]: +e.target.value }); };
     $('controls').onclick = e => { const b = e.target.closest('button'); if (!b) return; stop(); const c = step().controls[b.dataset.i]; go(c.run ? c.run(s, b.dataset.v) : { [c.key]: b.dataset.v }); };
     $('nums').oninput = e => { const { k, n } = e.target.dataset, v = s[k].slice(), x = parseFloat(e.target.value); if (!Number.isFinite(x)) return; v[n] = Math.max(-LIMIT, Math.min(LIMIT, x)); go({ [k]: v }); };
+    $('nums').addEventListener('focusout', e => { const { k, n } = e.target.dataset; if (k) e.target.value = +s[k][n].toFixed(2); }); // tidy up what was typed
     $('copy').onclick = async () => { try { await navigator.clipboard.writeText(L.code(s)); $('copy').textContent = 'Copied'; } catch { getSelection().selectAllChildren($('src')); $('copy').textContent = 'Selected, now press copy'; } setTimeout(() => { $('copy').textContent = 'Copy code'; }, 2000); };
     const root = document.documentElement, name = () => { const t = `Switch to the ${root.dataset.look ? 'gold' : 'paper'} theme`; $('look').title = t; $('look').setAttribute('aria-label', t); };
     $('look').onclick = () => { if (root.dataset.look) delete root.dataset.look; else root.dataset.look = 'paper'; try { localStorage.setItem('look', root.dataset.look || 'gold'); } catch {} name(); }; name();
@@ -97,10 +113,10 @@ const Kit = (() => {
     const themeWatch = new MutationObserver(recolour); themeWatch.observe(root, { attributes: true, attributeFilter: ['data-theme', 'data-look'] });
     matchMedia('(prefers-color-scheme: dark)').addEventListener('change', recolour);
     addEventListener('resize', () => repaint?.());
-    addEventListener('hashchange', () => { open(location.hash.slice(1)); scrollTo(0, 0); });
+    addEventListener('hashchange', () => { open(location.hash.slice(1)); scrollTo({ top: 0, behavior: 'instant' }); save(); });
     Blocks.init(saved?.blocks); open(location.hash.slice(1) || saved?.id);
-    window.claude?.hot?.snapshot?.(() => ({ id: L.id, states, blocks: Blocks.saved() }));
+    window.claude?.hot?.snapshot?.(all);
   }
-  return { add: l => lessons.push(l), start, go, lessons, copy, state: () => s, lesson: () => L, space: () => space, open };
+  return { add: l => lessons.push(l), start, go, lessons, copy, state: () => s, lesson: () => L, save, space: () => space, open };
 })();
 if (typeof module !== 'undefined') module.exports = { Kit, arrow, path, area, dots, O };
