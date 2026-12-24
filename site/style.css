@@ -94,7 +94,7 @@ section{padding-block:clamp(48px,7vw,96px)}#lesson{padding-top:0;margin-top:-104
 .cols{display:flex;height:150px;align-items:end;gap:6px;border-bottom:1.5px solid var(--ink);margin-top:16px}.cols i{flex:1;background:var(--k);border-radius:4px 4px 0 0;min-height:1px;transition:height .25s}
 pre{margin:0;background:var(--card);border-radius:18px;border:1px solid var(--line);padding:20px;font-size:14px;line-height:1.5}
 footer{padding-block:clamp(120px,15vw,190px) clamp(48px,7vw,96px)}footer::before{content:"";position:absolute;left:-15%;right:-15%;bottom:calc(100% - clamp(56px,8vw,110px));height:300px;background:var(--bg);border-radius:0 0 50% 50%/0 0 100% 100%;z-index:-1}
-.by{margin:10px 0 0;font-size:18px;font-weight:500}.source{font-size:14px}
+.source{font-size:14px}
 footer .split{align-items:start}footer h2{font-size:30px}
 @media(max-width:980px){.stage,.split{grid-template-columns:minmax(0,1fr)}.controls{grid-template-columns:1fr 1fr}.scene{min-height:430px}.panel p#stepText{min-height:5em}}
 @media(max-width:560px){.controls{grid-template-columns:1fr}.scene{min-height:360px}#hint{max-width:55%;font-size:13px}.matrix{font-size:13px;gap:2px}.matrix span{min-height:32px}.matrix button{padding:0 4px 0 0}#qnums{grid-template-columns:1fr}.eq{font-size:min(17px,4.3vw);padding:2px 8px}.eq button{padding:8px 2px}#compare{gap:16px}}
