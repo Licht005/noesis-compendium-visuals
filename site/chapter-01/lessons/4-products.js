@@ -17,7 +17,7 @@ Kit.add({
       text: 'The <b>dot product</b> takes two vectors and gives one number. Multiply the matching entries and add the results. It is large when the arrows agree, zero when they are orthogonal and negative when they oppose each other.',
       draw: s => [arrow('a', O, s.a, 'q', `a ${vec(s.a)}`, { grab: 'a', w: 6 }), arrow('b', O, s.b, 'k', `b ${vec(s.b)}`, { grab: 'b', w: 6 })],
       rows: s => [['x times x', s.a[0] * s.b[0], { max: 36, both: true }], ['y times y', s.a[1] * s.b[1], { max: 36, both: true }], ['a · b', V.dot(s.a, s.b), { max: 36, both: true, col: 'v' }]],
-      worked: s => `${br(s.a[0])} × ${br(s.b[0])} + ${br(s.a[1])} × ${br(s.b[1])} = ${n2(V.dot(s.a, s.b))}`, nums: ['a', 'b'],
+      worked: s => `${br(s.a[0])} × ${br(s.b[0])} + ${br(s.a[1])} × ${br(s.b[1])} = ${n2(V.dot(s.a, s.b))}<br>The dot product is the most common <b>inner product</b>. Order does not matter, and a · a is the length of a squared.`, nums: ['a', 'b'],
       try: { say: 'make the dot product exactly 0 with two arrows that are not zero.', ok: s => some(s.a, s.b) && Math.abs(V.dot(s.a, s.b)) < 1e-9, won: 'Zero means a right angle. This is the exact test for orthogonal vectors.' } },
     { name: 'Projection', title: 'The shadow of one on the other', r: 4.8, c: [1.5, 1.5],
       text: 'Shine a light straight down onto the line of <b>b</b>. The shadow that <b>a</b> casts there is its <b>projection</b>: the part of a that goes in the direction of b. The dot product is the shadow’s length times the length of b.',

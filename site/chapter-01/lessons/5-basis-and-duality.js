@@ -6,6 +6,8 @@ const basis = (s, grab) => [arrow('b1', O, s.b1, 'q', 'b₁', { w: 6, grab: grab
 // Lines on which a ruler gives a fixed reading.
 const level = (r, k) => { const foot = V.scale(k / V.dot(r, r), r), d = V.scale(20, V.unit([-r[1], r[0]])); return [V.sub(foot, d), V.add(foot, d)]; };
 const KINDS = { friend: [[1, 1], [-1, 1]], turned: [[0.8, 0.6], [-0.6, 0.8]], skew: [[2, 0], [1, 1]], plain: [[1, 0], [0, 1]] };
+// The café story always uses the friend's streets, whatever basis was tried before.
+const F = { b1: KINDS.friend[0], b2: KINDS.friend[1] };
 const orthonormal = s => V.near([V.len(s.b1), V.len(s.b2), V.dot(s.b1, s.b2)], [1, 1, 0], 1e-9);
 
 Kit.add({
@@ -24,13 +26,13 @@ Kit.add({
       rows: s => { const x = coords(s); return x ? [['Steps of b₁', x[0], { max: 8, both: true, col: 'q' }], ['Steps of b₂', x[1], { max: 8, both: true, col: 'k' }]] : []; },
       worked: s => { const x = coords(s); return x ? `v = ${n2(x[0])}b₁ + ${br(x[1])}b₂. In standard coordinates it is still ${vec(s.v)}.` : NONE; }, nums: ['b1', 'b2'],
       try: { say: 'choose b₁ and b₂ so that v is exactly 1 step of each.', ok: s => { const x = coords(s); return !!x && V.near(x, [1, 1]); }, won: 'Any pair that adds up to v will do.' } },
-    { name: 'Recipe', title: 'Two ways to reach the same café', r: 4.4, c: [0.8, 1.4], lattice,
+    { name: 'Recipe', title: 'Two ways to reach the same café', r: 4.4, c: [0.8, 1.4], lattice: () => lattice(F),
       text: 'You say the café is 3 blocks east and 2 north. Your friend walks along the diagonals b₁ and b₂, so their directions use other numbers. Follow their recipe. Stacking b₁ and b₂ as columns gives the matrix <b>P</b>, and P times the recipe is the place you reach.',
-      draw: s => { const end = mixOf(s, [s.x1, s.x2]); return [dots('cafe', [CAFE], 'ink', { size: 9, label: 'café' }), arrow('w1', O, V.scale(s.x1, s.b1), 'q', '', { w: 3.5, alpha: 0.55 }), arrow('w2', V.scale(s.x1, s.b1), end, 'k', '', { w: 3.5, alpha: 0.55 }), ...basis(s), arrow('v', O, end, 'v', `you are at ${vec(end)}`, { w: 5 })]; },
-      rows: s => [['east', `${br(s.b1[0])} × ${br(s.x1)} + ${br(s.b2[0])} × ${br(s.x2)} = ${n2(mixOf(s, [s.x1, s.x2])[0])}`], ['north', `${br(s.b1[1])} × ${br(s.x1)} + ${br(s.b2[1])} × ${br(s.x2)} = ${n2(mixOf(s, [s.x1, s.x2])[1])}`]],
-      worked: s => `P = [ ${n2(s.b1[0])} &nbsp;${n2(s.b2[0])} ; ${n2(s.b1[1])} &nbsp;${n2(s.b2[1])} ], with b₁ and b₂ as its columns.`,
+      draw: s => { const end = mixOf(F, [s.x1, s.x2]); return [dots('cafe', [CAFE], 'ink', { size: 9, label: 'café' }), arrow('w1', O, V.scale(s.x1, F.b1), 'q', '', { w: 3.5, alpha: 0.55 }), arrow('w2', V.scale(s.x1, F.b1), end, 'k', '', { w: 3.5, alpha: 0.55 }), ...basis(F), arrow('v', O, end, 'v', `you are at ${vec(end)}`, { w: 5 })]; },
+      rows: s => [0, 1].map(i => [['east', 'north'][i], `${br(F.b1[i])} × ${br(s.x1)} + ${br(F.b2[i])} × ${br(s.x2)} = ${n2(mixOf(F, [s.x1, s.x2])[i])}`]),
+      worked: 'P has the rows (1, −1) and (1, 1), so its columns are b₁ and b₂.',
       controls: [{ key: 'x1', label: 'Steps along b₁:', min: -4, max: 4, step: 0.1 }, { key: 'x2', label: 'Steps along b₂:', min: -4, max: 4, step: 0.1 }],
-      try: { say: 'walk to the café on your friend’s streets.', ok: s => V.near(mixOf(s, [s.x1, s.x2]), CAFE, 1e-6), won: 'Same café, different directions.' } },
+      try: { say: 'walk to the café on your friend’s streets.', ok: s => V.near(mixOf(F, [s.x1, s.x2]), CAFE, 1e-6), won: 'Same café, different directions.' } },
     { name: 'Undo', title: 'Translate back with P⁻¹', r: 4.6, c: [0.5, 0.8], lattice: s => { const D = rows(s); if (!D) return null; const f = p => V.mix(p, D.map(r => V.dot(r, p)), s.morph); return [f(s.b1), f(s.b2)]; },
       text: 'To turn your coordinates into your friend’s, undo P by multiplying by its inverse, <b>P⁻¹</b>. Slide to redraw the map the way your friend sees it: their streets become the straight ones. The café is the same place on both maps.',
       draw: s => { const D = rows(s), f = p => (D ? V.mix(p, D.map(r => V.dot(r, p)), s.morph) : p); return [arrow('b1', O, f(s.b1), 'q', 'b₁', { w: 6 }), arrow('b2', O, f(s.b2), 'k', 'b₂', { w: 6 }), arrow('v', O, f(s.v), 'v', s.morph === 1 && D ? `v ${vec(f(s.v))}` : s.morph === 0 ? `v ${vec(s.v)}` : 'v', { w: 5 })]; },
@@ -38,15 +40,15 @@ Kit.add({
       worked: s => (rows(s) ? `Your ${vec(s.v)} is your friend’s ${vec(coords(s))}. The frames in between are only there for the animation.` : NONE + ' P has no inverse.'),
       controls: [{ key: 'morph', label: 'Your map to your friend’s map', min: 0, max: 1, step: 0.01, show: x => Math.round(x * 100) + '%' }], nums: ['v', 'b1', 'b2'], sweep: { key: 'morph', path: [0, 1], ms: 3600 } },
     { name: 'Rulers', title: 'Every coordinate is a measurement', r: 4.4, c: [0.5, 1],
-      text: 'A <b>linear functional</b> is a ruler: it takes a vector and returns one number. In numbers, it is a row you dot with. The rows of P⁻¹ are the <b>dual basis</b>, one ruler per coordinate. Each line below joins all the points where this ruler gives the same reading.',
-      draw: s => { const D = rows(s); if (!D) return basis(s, true); const i = s.ruler - 1, r = D[i], b = [s.b1, s.b2][i], col = i ? 'k' : 'q', n = Math.min(12, Math.ceil(9 * V.len(r))); return [...Array.from({ length: 2 * n + 1 }, (_, j) => path('l' + (j - n), level(r, j - n), col, { w: j === n ? 3 : 1.4, alpha: 0.5 })), path('here', level(r, V.dot(r, s.v)), 'v', { w: 3, dash: [7, 6] }), ...[1, 2, 3].map(k => dots('t' + k, [V.scale(k, b)], col, { size: 4, label: `reads ${k}` })), ...basis(s).map(a => ({ ...a, label: '' })), arrow('v', O, s.v, 'v', `v reads ${n2(V.dot(r, s.v))}`, { grab: 'v', w: 6 })]; },
+      text: 'A <b>linear functional</b> is a ruler: it turns a vector into one number, and a sum of vectors into the sum of their readings. In practice it is a row you dot with. The rows of P⁻¹ are the <b>dual basis</b>, one ruler per coordinate. Each line joins points with the same reading, and the dots mark 1, 2 and 3.',
+      draw: s => { const D = rows(s); if (!D) return basis(s, true); const i = s.ruler - 1, r = D[i], b = [s.b1, s.b2][i], col = i ? 'k' : 'q', n = Math.min(12, Math.ceil(9 * V.len(r))); return [...Array.from({ length: 2 * n + 1 }, (_, j) => path('l' + (j - n), level(r, j - n), col, { w: j === n ? 3 : 1.4, alpha: 0.5 })), path('here', level(r, V.dot(r, s.v)), 'v', { w: 3, dash: [7, 6] }), ...[1, 2, 3].map(k => dots('t' + k, [V.scale(k, b)], col, { size: 4, label: String(k) })), ...basis(s).map(a => ({ ...a, label: '' })), arrow('v', O, s.v, 'v', `v reads ${n2(V.dot(r, s.v))}`, { grab: 'v', w: 6 })]; },
       rows: s => { const D = rows(s); if (!D) return []; const r = D[s.ruler - 1], n = 'b' + '₁₂'[s.ruler - 1] + '*'; return [[`${n} (the ruler)`, vec(r)], [`${n} on b₁`, n2(V.dot(r, s.b1))], [`${n} on b₂`, n2(V.dot(r, s.b2))], [`${n} on v`, n2(V.dot(r, s.v))]]; },
       worked: s => (rows(s) ? 'A ruler reads 1 on its own basis arrow and 0 on the other. That is all it needs, because being linear takes care of the rest.' : NONE),
       controls: [{ type: 'choice', key: 'ruler', label: 'Ruler', options: [['1', 'First, b₁*'], ['2', 'Second, b₂*']] }], nums: ['v'],
-      try: { say: 'move v somewhere else without changing the reading of this ruler from 2.5.', ok: s => { const D = rows(s); return !!D && Math.abs(V.dot(D[s.ruler - 1], s.v) - 2.5) < 1e-6 && !V.near(s.v, [3, 2]); }, won: 'Moving along a line changes nothing for this ruler. The other ruler sees it all.' } },
+      try: { say: 'with the first ruler, move v to another spot that also reads 2.5.', ok: s => { const D = rows(s); return !!D && s.ruler === '1' && Math.abs(V.dot(D[0], s.v) - 2.5) < 1e-6 && !V.near(s.v, [3, 2]); }, won: 'Moving along a line changes nothing for this ruler. The other ruler sees it all.' } },
     { name: 'The trap', title: 'When is the ruler just the arrow?', r: 4.4, c: [0.8, 1], lattice,
-      text: 'It is tempting to read a coordinate by dotting v with b₁ itself. That works only when the basis is <b>orthonormal</b>: arrows at right angles, each of length 1. For anything else you need the rows of P⁻¹.',
-      draw: s => { const D = rows(s); return [...(D ? [arrow('r1', O, D[0], 'q', 'b₁*', { w: 9, alpha: 0.35 }), arrow('r2', O, D[1], 'k', 'b₂*', { w: 9, alpha: 0.35 })] : []), arrow('v', O, s.v, 'v', 'v', { grab: 'v', w: 5 }), ...basis(s, true)]; },
+      text: 'It is tempting to read a coordinate by dotting v with b₁ itself. That works only when the basis is <b>orthonormal</b>: arrows at right angles, each of length 1. For anything else you need the rulers from P⁻¹, drawn here as wide pale arrows.',
+      draw: s => { const D = rows(s); return [...(D ? [arrow('r1', O, D[0], 'q', '', { w: 9, alpha: 0.35 }), arrow('r2', O, D[1], 'k', '', { w: 9, alpha: 0.35 })] : []), arrow('v', O, s.v, 'v', 'v', { grab: 'v', w: 5 }), ...basis(s, true)]; },
       rows: s => { const x = coords(s); return x ? [['True coordinates', vec(x)], ['b₁ · v and b₂ · v', vec([V.dot(s.b1, s.v), V.dot(s.b2, s.v)])], ['b₁ and b₁*', `${vec(s.b1)} and ${vec(rows(s)[0])}`]] : []; },
       worked: s => (!rows(s) ? NONE : orthonormal(s) ? 'Orthonormal: the wide ruler arrows sit exactly on the basis arrows, and the shortcut works.' : 'The rulers do not match the arrows, so the shortcut gives the wrong coordinates.'),
       controls: [{ type: 'choice', key: 'kind', label: 'Basis', options: [['friend', 'Your friend’s'], ['skew', 'Skewed'], ['turned', 'Turned, length 1'], ['plain', 'Standard']], now: s => Object.keys(KINDS).find(k => V.near([...s.b1, ...s.b2], KINDS[k].flat())), run: (s, k) => ({ b1: KINDS[k][0].slice(), b2: KINDS[k][1].slice() }) }], nums: ['v'],

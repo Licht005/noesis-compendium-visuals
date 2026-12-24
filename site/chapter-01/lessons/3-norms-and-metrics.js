@@ -50,7 +50,7 @@ Kit.add({
       <div class="pick" id="mets" role="group" aria-label="Metric"><div><button data-m="two">Euclidean</button><button data-m="one">Manhattan</button><button data-m="max">Largest gap</button><button data-m="cos">Cosine</button></div></div>
       <p id="near"></p><label>Your point, across<input type="range" id="mx" min="0.5" max="11.5" step="0.1"></label><label>Your point, up<input type="range" id="my" min="0.5" max="11.5" step="0.1"></label>
       <h2 style="margin-top:44px;font-size:30px">Counting differences</h2><p><b>Hamming distance</b> counts the positions where two lists differ. It is a real metric, but no norm produces it. Click a bit to flip it.</p><div id="bits"></div></div>
-      <canvas id="map" style="aspect-ratio:1" role="img" aria-label="Map of the nearest point under the chosen metric"></canvas></div>`,
+      <canvas id="map" style="aspect-ratio:1;touch-action:pan-y" role="img" aria-label="Map of the nearest point under the chosen metric"></canvas></div>`,
     mount() {
       const P = { A: [3, 2], B: [6, 9.1], C: [9.6, 3.5], You: [6, 5] }, cols = { A: 'q', B: 'k', C: 'v' }, bits = [[1, 0, 1, 1, 0, 1], [1, 1, 1, 0, 0, 1]], canvas = $('map'), c = canvas.getContext('2d'); let met = 'two', grip = null;
       const dist = (p, q) => (met === 'cos' ? 1 - V.cos(p, q) : V.norm(V.sub(p, q), ps[met])), win = p => 'ABC'.split('').reduce((a, b) => (dist(p, P[b]) < dist(p, P[a]) ? b : a));
@@ -68,6 +68,8 @@ Kit.add({
       }
       const spot = e => { const r = canvas.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * 12, 12 - (e.clientY - r.top) / r.height * 12]; };
       canvas.onpointerdown = e => { const p = spot(e), n = Object.keys(P).reduce((a, b) => (V.len(V.sub(p, P[b])) < V.len(V.sub(p, P[a])) ? b : a)); if (V.len(V.sub(p, P[n])) < 1.3) { grip = n; canvas.setPointerCapture(e.pointerId); } };
+      // A touch away from the points scrolls the page as usual.
+      canvas.addEventListener('touchstart', e => { const p = spot(e.touches[0]); if (Object.values(P).some(q => V.len(V.sub(p, q)) < 1.3)) e.preventDefault(); }, { passive: false });
       canvas.onpointermove = e => { if (!grip) return; P[grip] = spot(e).map(x => Math.max(0.5, Math.min(11.5, x))); draw(); }; canvas.onpointerup = canvas.onpointercancel = () => { grip = null; };
       $('mets').onclick = e => { const b = e.target.closest('button'); if (b) { met = b.dataset.m; draw(); } }; $('mx').oninput = e => { P.You[0] = +e.target.value; draw(); }; $('my').oninput = e => { P.You[1] = +e.target.value; draw(); };
       const drawBits = () => { const n = bits[0].filter((x, i) => x !== bits[1][i]).length; $('bits').innerHTML = bits.map((row, r) => `<div class="bits">${row.map((x, i) => `<button data-r="${r}" data-n="${i}" class="${bits[0][i] !== bits[1][i] ? 'off' : ''}" aria-label="List ${r + 1}, bit ${i + 1}, ${x}">${x}</button>`).join('')}</div>`).join('') + `<p>Hamming distance: <b>${n}</b></p>`; };
