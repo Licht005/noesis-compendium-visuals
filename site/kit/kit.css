@@ -29,4 +29,3 @@ input[type=number]{font:inherit;font-variant-numeric:tabular-nums;width:74px;hei
 @media(max-width:560px){#tabs a{padding:10px 7px;font-size:15px}.row{grid-template-columns:6em 1fr auto}.cells{gap:3px}.cells i{font-size:11px}}
 #onwards{padding-bottom:0}.lab #roll{margin-top:16px}
 #world{height:620px}
-.away{color:#4d4d4d;padding:10px 7px;text-underline-offset:4px}.away:hover{color:#000}

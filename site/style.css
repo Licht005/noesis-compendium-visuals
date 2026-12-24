@@ -127,3 +127,18 @@ footer .split{align-items:start}footer h2{font-size:30px}
 @media(max-width:560px){header{column-gap:4px;padding:2px 10px}header nav{order:3;width:100%;justify-content:safe center}nav a{padding:10px 7px;font-size:15px}}
 [data-look=paper] nav a{color:#333}
 [data-look=paper] .band{background:none}[data-look=paper] .band .wrap{background:var(--card)}
+
+/* The Chapters menu, built by kit/chapters.js */
+header #chapters#chapters{border:0;background:none;color:#151515;padding:8px 10px;border-radius:12px;font-weight:600}header #chapters#chapters:hover{background:#0001}
+#chapters::after{content:"";display:inline-block;width:6px;height:6px;margin:0 0 3px 8px;border:solid;border-width:0 2px 2px 0;transform:rotate(45deg)}
+#chapterList{width:min(860px,calc(100% - 24px));max-height:calc(100dvh - 24px);padding:20px;border:1px solid var(--line);border-radius:18px;background:var(--card);color:var(--ink);overscroll-behavior:contain}
+#chapterList::backdrop{background:#0008}
+#chapterList>div{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}#chapterList h2{font-size:32px}
+#chapterList ol{margin:0;padding:0 0 0 2.2em;columns:2;column-gap:56px}#chapterList li{break-inside:avoid;padding-left:6px;color:var(--soft);font-variant-numeric:tabular-nums}
+#chapterList li>*{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:0;padding:9px 0}#chapterList span{flex:none;font-size:14px}
+#chapterList li.ready{color:var(--ink)}#chapterList li>a{margin:2px -10px 2px -10px;padding:9px 10px;border-radius:10px;background:#ffcb30;color:#151515;text-decoration:none}#chapterList a:hover b{text-decoration:underline;text-underline-offset:3px}
+#chapterList b{font-weight:600}
+[data-look=paper] #chapterList{border-color:var(--edge);border-radius:8px}[data-look=paper] #chapterList li>a{background:var(--pill);border-radius:6px}
+@media(max-width:700px){#chapterList ol{columns:1}}
+@media(max-width:560px){header #chapters#chapters{padding:8px 6px}#chapters::after{margin-left:5px}}
+@media(max-width:400px){header{column-gap:0;padding-inline:6px}header strong,header #chapters#chapters{font-size:14px}#look{width:40px}}

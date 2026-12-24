@@ -55,6 +55,7 @@ The maths tests need Node.js:
 ```bash
 node tests/math.test.js
 node tests/chapter-01.test.js
+node tests/chapters.test.js
 ```
 
 ## How the code is laid out
@@ -75,6 +76,7 @@ node tests/chapter-01.test.js
 | `tests/math.test.js` | Checks on the maths |
 | `site/chapter-01/index.html` | The vectors page |
 | `site/chapter-01/lessons/` | One file per lesson, with its text, pictures, tasks and code |
+| `site/kit/chapters.js` | The Chapters menu on every page, and the list of what is ready |
 | `site/kit/vec.js` | Vector helpers |
 | `site/kit/space.js` | The 2D and 3D scene for chapters |
 | `site/kit/lesson.js` | Runs a chapter: steps, controls and the experiment |
@@ -87,6 +89,8 @@ node tests/chapter-01.test.js
 Contributions are welcome, including small ones such as a clearer sentence or a fix for a phone screen.
 
 **To add a chapter lesson**, copy `site/chapter-01/lessons/1-vector-spaces.js`. The comment at the top explains each part. Then add the file to the chapter's `index.html`.
+
+**To add a new chapter page**, give it a `url` in the list at the top of `site/kit/chapters.js`. It then shows up in the Chapters menu on every page.
 
 **To add a block to the attention builder**, add an entry to `BLOCKS` in `site/js/builder.js`. For chapters, do the same in `site/kit/blocks.js`. A block has a name, its inputs, a short description and a `run` function that takes matrices and returns one. If an input cannot work, throw an `Error` with a message that helps a learner fix it.
 

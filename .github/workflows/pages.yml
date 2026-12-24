@@ -25,6 +25,7 @@ jobs:
       - uses: actions/checkout@v7
       - run: node tests/math.test.js
       - run: node tests/chapter-01.test.js
+      - run: node tests/chapters.test.js
       - uses: actions/upload-pages-artifact@v5
         with:
           path: site
