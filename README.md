@@ -1,6 +1,6 @@
 # Noesis Compendium Visuals
 
-**Created by [Lucas](https://github.com/Licht005)**
+**Created by [Lucas W. Kpatah](https://github.com/Licht005)**
 
 Learn how intelligent systems work by moving the parts yourself. Read an idea, see it in 2D or 3D, change a number, then connect the blocks and watch it run.
 
@@ -105,7 +105,7 @@ The plan is to go through the source compendium chapter by chapter, starting fro
 
 ## Credits and licence
 
-Noesis Compendium Visuals is designed and built by [Lucas](https://github.com/Licht005).
+Noesis Compendium Visuals is designed and built by [Lucas W. Kpatah](https://github.com/Licht005).
 
 The source text it follows is the [Intelligent Systems Compendium](https://github.com/HenryNdubuaku/intelligent-systems-compendium) by Henry Ndubuaku, under the Apache License 2.0. The vectors chapter follows chapter 1, and the end of each lesson says what was added. The attention lesson draws on its deep learning and transformers files. The toy model, 3D scene, block builder and √dₖ experiment are new here.
 
