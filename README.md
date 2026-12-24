@@ -8,7 +8,20 @@ This is a visual, interactive companion to the [Intelligent Systems Compendium](
 
 ## What works today
 
-The project is at an early stage. One concept is ready: **transformer attention**.
+The project is at an early stage. Two parts are ready: **chapter 1, vectors**, and one concept from later on, **transformer attention**.
+
+### Chapter 1: vectors
+
+![A slanted box spanned by three arrows in 3D, beside its volume](docs/images/chapter-01.png)
+
+Five lessons, one for each file in the original chapter: vector spaces, vector properties, norms and metrics, products, and basis and duality. Each one has:
+
+- **Six steps** with arrows to drag in 2D or 3D, sliders, and numbers you can type.
+- **An experiment**, such as blending two pictures or finding which point is nearest under different distances.
+- **Three circuits to build** from blocks. A circuit only counts as solved if it also works for other numbers.
+- **Matching NumPy code** for the numbers you set.
+
+### Transformer attention
 
 - **A lesson in six steps.** Words become arrows, arrows get compared, and scores turn into shares. Click a part of the equation to jump to its step, or drag the query and see every number change.
 - **A block builder.** Connect blocks such as query weights, transpose and softmax. If a connection does not work, the page tells you why, for example when two shapes do not match.
@@ -33,19 +46,20 @@ cd noesis-compendium-visuals
 python3 -m http.server 8000 --directory site
 ```
 
-Then open http://localhost:8000. The fonts load from Google Fonts, so without internet the page uses your system fonts.
+Then open http://localhost:8000 for attention or http://localhost:8000/chapter-01/ for vectors. The fonts load from Google Fonts, so without internet the page uses your system fonts.
 
 The maths tests need Node.js:
 
 ```bash
 node tests/math.test.js
+node tests/chapter-01.test.js
 ```
 
 ## How the code is laid out
 
 | File | What it does |
 | --- | --- |
-| `site/index.html` | The page and its text |
+| `site/index.html` | The attention page and its text |
 | `site/style.css` | Both themes. The paper theme is the last part of the file |
 | `site/js/math.js` | Matrix helpers used by everything else |
 | `site/js/attention-data.js` | The toy model, sentences and step text |
@@ -55,14 +69,24 @@ node tests/math.test.js
 | `site/js/scaling.js` | The √dₖ experiment |
 | `site/js/main.js` | Start-up, the theme switch and the NumPy code |
 | `tests/math.test.js` | Checks on the maths |
+| `site/chapter-01/index.html` | The vectors page |
+| `site/chapter-01/lessons/` | One file per lesson, with its text, pictures, tasks and code |
+| `site/kit/vec.js` | Vector helpers |
+| `site/kit/space.js` | The 2D and 3D scene for chapters |
+| `site/kit/lesson.js` | Runs a chapter: steps, controls and the experiment |
+| `site/kit/blocks.js` | The block builder for vectors and numbers |
+| `site/kit/kit.css` | Styles that chapters add to `site/style.css` |
+| `tests/chapter-01.test.js` | Runs every step and circuit of chapter 1 without a browser |
 
 ## Contributing
 
 Contributions are welcome, including small ones such as a clearer sentence or a fix for a phone screen.
 
-**To add a block to the builder**, add an entry to `BLOCKS` in `site/js/builder.js`. A block has a name, its inputs, a short description and a `run` function that takes matrices and returns one. If an input cannot work, throw an `Error` with a message that helps a learner fix it.
+**To add a chapter lesson**, copy `site/chapter-01/lessons/1-vector-spaces.js`. The comment at the top explains each part. Then add the file to the chapter's `index.html`.
 
-**To change the lesson**, edit the text and numbers in `site/js/attention-data.js`.
+**To add a block to the attention builder**, add an entry to `BLOCKS` in `site/js/builder.js`. For chapters, do the same in `site/kit/blocks.js`. A block has a name, its inputs, a short description and a `run` function that takes matrices and returns one. If an input cannot work, throw an `Error` with a message that helps a learner fix it.
+
+**To change the attention lesson**, edit the text and numbers in `site/js/attention-data.js`.
 
 A few things we care about:
 
@@ -73,10 +97,10 @@ A few things we care about:
 
 ## Where this is going
 
-The plan is to cover the compendium one concept at a time, and to give each concept its own folder so people can work on one without touching the rest. The shared parts (maths, 3D scene and builder) will be split out as the second concept is added.
+The plan is to go through the compendium chapter by chapter, starting from chapter 1. Each chapter gets its own folder so people can work on one without touching the rest. The shared parts live in `site/kit`. The attention page came first and still uses its own scene and builder.
 
 ## Credits and licence
 
-The original text and the ideas this follows are from the [Intelligent Systems Compendium](https://github.com/HenryNdubuaku/intelligent-systems-compendium) by Henry Ndubuaku, under the Apache License 2.0. The attention lesson draws on its deep learning and transformers files. The toy model, 3D scene, block builder and √dₖ experiment are new here.
+The original text and the ideas this follows are from the [Intelligent Systems Compendium](https://github.com/HenryNdubuaku/intelligent-systems-compendium) by Henry Ndubuaku, under the Apache License 2.0. The vectors chapter follows chapter 1, and the end of each lesson says what was added. The attention lesson draws on its deep learning and transformers files. The toy model, 3D scene, block builder and √dₖ experiment are new here.
 
 This project is also under the [Apache License 2.0](LICENSE).
