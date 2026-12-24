@@ -29,3 +29,10 @@ input[type=number]{font:inherit;font-variant-numeric:tabular-nums;width:74px;hei
 @media(max-width:560px){#tabs a{padding:10px 7px;font-size:15px}.row{grid-template-columns:6em 1fr auto}.cells{gap:3px}.cells i{font-size:11px}}
 #onwards{padding-bottom:0}.lab #roll{margin-top:16px}
 #world{height:620px}
+/* The controls sit under the picture and the panel. On small screens the picture stays in view while you read and slide. */
+.stage>.dials{grid-column:1/-1;margin-top:2px}
+#world{transform-origin:0 0}.board{overflow-y:hidden}
+.lab .plot{touch-action:auto}
+#hint:not(:empty){background:color-mix(in srgb,var(--card) 82%,transparent);border-radius:8px;padding:2px 8px;margin-left:-8px}
+@media(max-width:980px) and (min-height:600px){.stage>.scene{position:sticky;top:8px;z-index:3;min-height:0;height:clamp(250px,40vh,430px)}}
+@media(max-width:560px){.eq button{min-width:28px;padding:8px 5px}#next{padding-inline:14px}}
