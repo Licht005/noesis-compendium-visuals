@@ -6,6 +6,8 @@ This is a visual, interactive companion to the [Intelligent Systems Compendium](
 
 ![The attention lesson: a query arrow and key arrows in a 3D scene, beside their scores](docs/images/lesson.png)
 
+**Try it in your browser:** [attention](https://licht005.github.io/noesis-compendium-visuals/) or [chapter 1, vectors](https://licht005.github.io/noesis-compendium-visuals/chapter-01/).
+
 ## What works today
 
 The project is at an early stage. Two parts are ready: **chapter 1, vectors**, and one concept from later on, **transformer attention**.
@@ -60,6 +62,8 @@ node tests/chapter-01.test.js
 | File | What it does |
 | --- | --- |
 | `site/index.html` | The attention page and its text |
+| `site/preview.png` | The picture shown when someone shares a link |
+| `.github/workflows/pages.yml` | Publishes `site` to the website when main changes |
 | `site/style.css` | Both themes. The paper theme is the last part of the file |
 | `site/js/math.js` | Matrix helpers used by everything else |
 | `site/js/attention-data.js` | The toy model, sentences and step text |
