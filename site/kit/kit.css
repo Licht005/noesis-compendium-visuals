@@ -1,0 +1,31 @@
+/* What chapters add on top of ../style.css, which holds the colours and both themes. */
+#tabs{flex-wrap:wrap;justify-content:center}#tabs a[aria-current]{color:#000;font-weight:600;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:7px}
+header strong a{text-decoration:none}
+.row.pair{grid-template-columns:auto 1fr}.row.pair .n{white-space:normal}.row i{font-family:"STIX Two Text","Times New Roman",serif}
+.row{grid-template-columns:7em 1fr auto}.row .bar b{border-radius:4px}
+#stepText b,.lab b{font-weight:600}.worked{min-height:3em}
+#try{display:flex;gap:10px;align-items:flex-start;font-size:15px;margin-top:12px;padding:10px 12px;border-radius:12px;background:var(--bg)}#try[hidden]{display:none}
+#try b{flex:none;width:18px;height:18px;margin-top:3px;border-radius:50%;border:2px solid var(--soft);position:relative}
+#try.won b{background:var(--ink);border-color:var(--ink)}#try.won b::after{content:"";position:absolute;left:4px;top:1px;width:4px;height:8px;border:solid var(--card);border-width:0 2px 2px 0;transform:rotate(40deg)}
+.dials{display:flex;flex-wrap:wrap;gap:14px 28px;align-items:end;margin-top:18px;min-height:74px}
+#controls{display:flex;flex-wrap:wrap;gap:14px 28px;align-items:end;flex:1 1 420px}#controls label{flex:1 1 200px;max-width:380px;font-size:15px}output{font-weight:600;font-variant-numeric:tabular-nums}
+.pick{font-size:15px}.pick>div{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+[aria-pressed=true]:is(.pick button,.lab button){background:var(--solid)!important;color:var(--onsolid)!important;border-color:var(--solid)!important}
+#nums{display:flex;flex-wrap:wrap;gap:12px 20px}fieldset{border:0;margin:0;padding:0;display:flex;gap:6px;flex-wrap:wrap}legend{font-size:15px;padding:0;margin-bottom:4px}
+input[type=number]{font:inherit;font-variant-numeric:tabular-nums;width:74px;height:44px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:inherit;padding:0 6px 0 12px}
+.lab .split{align-items:center}.lab label{display:block;margin-top:14px;font-size:15px}.lab .pick{margin-top:18px}.lab button{margin-top:0}
+.lab canvas,.lab .plot{width:100%;display:block;border-radius:14px;touch-action:none}.lab .plot{overflow:visible}
+.node .value{height:76px;display:grid;place-content:center;font-size:27px;font-weight:500;font-variant-numeric:tabular-nums;color:var(--c,inherit)}.node .value.list{font-size:17px;line-height:1.35;text-align:center}
+.node .value span{display:block}.node svg{width:76px}#verdict.good::before{content:"✓ "}
+#builder .lead{max-width:72ch}#run{min-width:86px}
+.next{display:inline-block;font-family:Newsreader,"Times New Roman",serif;font-size:clamp(30px,3.6vw,44px);letter-spacing:-.035em;line-height:1.1}.next span{display:block;font:15px "Hanken Grotesk",system-ui,sans-serif;letter-spacing:0;margin-bottom:6px}
+#onward{padding-block:0 clamp(48px,7vw,96px)}
+.pixels{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(8px,2vw,22px);font-size:15px}.pixels canvas{aspect-ratio:1;border:1px solid var(--line);cursor:pointer;margin-top:6px}
+.cells{display:grid;grid-template-columns:repeat(10,1fr);gap:4px}.cells i{aspect-ratio:1;border-radius:5px;background:var(--bg);border:1px solid var(--line);font:500 13px "Hanken Grotesk",sans-serif;display:grid;place-items:center}.cells i.on{background:var(--k);border-color:var(--k);color:var(--onsolid)}
+.meter{margin-top:14px}.meter div{height:26px;border-radius:7px;background:var(--ink);transition:width .25s}.meter div.k{background:var(--k)}
+.tablet{border-collapse:separate;border-spacing:4px;width:100%;table-layout:fixed;font-variant-numeric:tabular-nums;text-align:center}.tablet td,.tablet th{height:54px;border-radius:8px;padding:0;font-weight:500}.tablet input{width:100%;text-align:center;padding:0;height:54px}.tablet .diag{box-shadow:inset 0 0 0 2.5px var(--ink)}
+.bits{display:flex;gap:6px;margin-top:6px}.lab .bits button{width:44px;padding:0;border-radius:12px}.bits button.off{border:2.5px solid var(--k)}
+@media(max-width:980px){.lab .split{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:560px){#tabs a{padding:10px 7px;font-size:15px}.row{grid-template-columns:6em 1fr auto}.cells{gap:3px}.cells i{font-size:11px}}
+#onwards{padding-bottom:0}.lab #roll{margin-top:16px}
+#world{height:620px}

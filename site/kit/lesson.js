@@ -1,0 +1,106 @@
+// Runs a chapter: lesson tabs, the step panel, controls, the scene, the lab, the builder and the code.
+// A lesson file calls Kit.add({...}). See chapter-01/lessons/1-vector-spaces.js for a commented example.
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt()};`);
+// Short names for the things a scene is made of.
+const arrow = (id, a, b, col, label, more) => ({ id, type: 'arrow', pts: [a, b], col, label, ...more });
+const path = (id, pts, col, more) => ({ id, type: 'path', pts, col, ...more });
+const area = (id, pts, col, more) => ({ id, type: 'poly', pts, col, ...more });
+const dots = (id, pts, col, more) => ({ id, type: 'dots', pts, col, ...more });
+const O = [0, 0, 0];
+const Kit = (() => {
+  const lessons = [], states = {}, copy = o => JSON.parse(JSON.stringify(o));
+  let L, s, space, timer = 0, raf = 0, repaint = null, playing = false;
+  const step = () => L.steps[s.step], say = t => (typeof t === 'function' ? t(s) : t || '');
+  const snap = x => Math.round(x * 2) / 2, LIMIT = 6;
+
+  function go(change) { Object.assign(s, change); render(); }
+  function render() {
+    const p = step();
+    if (p.try && p.try.ok(s)) s.done[s.step] = true;
+    space.set(p.draw(s), { mode: p.mode, r: p.r, c: p.c, names: p.names || (p.mode === '3d' ? ['x', 'y', 'z'] : []), lattice: p.lattice?.(s), cam: p.cam });
+    $('stepTitle').textContent = say(p.title); $('stepText').innerHTML = say(p.text); $('worked').innerHTML = say(p.worked);
+    $('rows').innerHTML = (p.rows?.(s) || []).map(([label, value, bar]) => {
+      if (!bar) return `<div class="row pair"><span>${label}</span><span class="n">${typeof value === 'number' ? n2(value) : value}</span></div>`;
+      const both = bar.both, size = Math.min(1, Math.abs(value) / bar.max) * (both ? 50 : 100), left = both ? (value < 0 ? 50 - size : 50) : 0;
+      return `<div class="row"><span>${label}</span><span class="bar"><b style="left:${left}%;width:${size}%;background:var(--${bar.col || 'k'})"></b></span><span class="n">${n2(value)}</span></div>`;
+    }).join('');
+    $('try').hidden = !p.try; $('try').classList.toggle('won', !!s.done[s.step]);
+    if (p.try) $('try').innerHTML = `<b aria-hidden="true"></b><span>${s.done[s.step] ? `Done. ${p.try.won || ''}` : `Try it: ${p.try.say}`}</span>`;
+    $('prev').disabled = !s.step; $('next').disabled = s.step === L.steps.length - 1;
+    [...$('steps').children].forEach((b, i) => { b.classList.toggle('done', i <= s.step); b.setAttribute('aria-pressed', i === s.step); });
+    const eq = typeof L.eq === 'function' ? L.eq(s) : L.eq;
+    const html = eq.map(e => (Array.isArray(e) ? `<button data-s="${e[0]}" aria-pressed="${e[0] === s.step}" title="${L.steps[e[0]].name}">${e[1]}</button>` : `<span>${e}</span>`)).join('');
+    if ($('eq').innerHTML !== html) { const had = $('eq').contains(document.activeElement); $('eq').innerHTML = html; if (had) $('eq').querySelector('[aria-pressed=true]')?.focus(); }
+    controls(p);
+    const tips = (p.draw(s)).filter(i => i.grab).map(i => i.label?.split(' ')[0] || i.grab);
+    $('hint').textContent = [tips.length ? 'Drag a circled tip.' : '', p.mode === '3d' ? 'Drag the background to turn.' : ''].join(' ');
+    $('src').textContent = L.code(s); Blocks.refresh();
+  }
+  // Controls are only rebuilt when the step changes, so a slider keeps its grip while it moves.
+  let shown = '';
+  function controls(p) {
+    const key = L.id + s.step, list = p.controls || [], nums = p.nums || [];
+    if (key !== shown) {
+      shown = key;
+      $('controls').innerHTML = list.map((c, i) => c.type === 'choice' ? `<div class="pick" role="group" aria-label="${c.label}"><span>${c.label}</span><div>${c.options.map(([v, t]) => `<button data-i="${i}" data-v="${v}">${t}</button>`).join('')}</div></div>`
+        : c.type === 'button' ? `<button class="solo" data-i="${i}">${c.label}</button>` : `<label>${c.label} <output></output><input type="range" data-i="${i}" min="${c.min}" max="${c.max}" step="${c.step || 0.1}"></label>`).join('');
+      $('nums').innerHTML = nums.map(k => `<fieldset><legend>${L.names?.[k] || k}</legend>${s[k].map((_, i) => `<input type="number" step="0.5" min="-${LIMIT}" max="${LIMIT}" data-k="${k}" data-n="${i}" aria-label="${k}, number ${i + 1}">`).join('')}</fieldset>`).join('');
+    }
+    list.forEach((c, i) => {
+      if (c.type === 'choice') $('controls').querySelectorAll(`button[data-i="${i}"]`).forEach(b => b.setAttribute('aria-pressed', b.dataset.v === String(c.now ? c.now(s) : s[c.key])));
+      else if (c.type !== 'button') { const e = $('controls').querySelector(`input[data-i="${i}"]`); e.value = s[c.key]; e.previousElementSibling.textContent = c.show ? c.show(s[c.key]) : n2(s[c.key]); }
+    });
+    $('nums').querySelectorAll('input').forEach(e => { if (e !== document.activeElement) e.value = +s[e.dataset.k][e.dataset.n].toFixed(2); });
+  }
+  function stop() { clearTimeout(timer); cancelAnimationFrame(raf); playing = false; $('play').textContent = 'Play'; }
+  // Play runs the motion of the current step, then walks on through the rest.
+  function play(first) {
+    const p = step(), end = s.step === L.steps.length - 1;
+    const on = () => { if (s.step === L.steps.length - 1) return stop(); go({ step: s.step + 1 }); timer = setTimeout(() => play(), 900); };
+    if (!p.sweep || matchMedia('(prefers-reduced-motion: reduce)').matches) { if (first && !end) on(); else if (first) { go({ step: 0 }); timer = setTimeout(() => play(), 900); } else timer = setTimeout(on, 4200); return; }
+    const { key, path: way, ms = 3600 } = p.sweep, t0 = performance.now();
+    const tick = t => {
+      const f = Math.min(1, (t - t0) / ms) * (way.length - 1), i = Math.min(way.length - 2, Math.floor(f)), u = f - i, k = u * u * (3 - 2 * u);
+      go({ [key]: +(way[i] + (way[i + 1] - way[i]) * k).toFixed(3) });
+      if (f < way.length - 1) raf = requestAnimationFrame(tick); else timer = setTimeout(on, 1800);
+    };
+    raf = requestAnimationFrame(tick);
+  }
+  function open(id) {
+    stop(); L = lessons.find(l => l.id === id) || lessons[0]; s = states[L.id]; shown = '';
+    const i = lessons.indexOf(L), next = lessons[i + 1];
+    $('title').textContent = L.title;
+    document.querySelectorAll('#tabs a').forEach(a => { if (a.hash === '#' + L.id) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+    $('steps').style.gridTemplateColumns = `repeat(${L.steps.length},1fr)`;
+    $('steps').innerHTML = L.steps.map((p, i) => `<button data-s="${i}" aria-label="Step ${i + 1}: ${p.name}" title="${p.name}"></button>`).join('');
+    $('lab').innerHTML = `<div class="wrap">${L.lab.html}</div>`; repaint = L.lab.mount($('lab'), s) || null;
+    $('about').innerHTML = L.about;
+    $('onward').innerHTML = next ? `<a class="next" href="#${next.id}"><span>Next lesson</span>${next.title}</a>` : `<a class="next" href="#${lessons[0].id}"><span>End of the chapter</span>Back to ${lessons[0].title.toLowerCase()}</a>`;
+    Blocks.open(L); render();
+  }
+  function start(saved) {
+    for (const l of lessons) { states[l.id] = { step: 0, done: {}, ...copy(l.state) }; Object.assign(states[l.id], saved?.states?.[l.id]); }
+    $('tabs').innerHTML = lessons.map(l => `<a href="#${l.id}">${l.tab}</a>`).join('');
+    space = Space($('space'), { onDrag(key, p) { stop(); const two = s[key]?.length === 2, v = (two ? p.slice(0, 2) : p).map(x => Math.max(-LIMIT, Math.min(LIMIT, snap(x)))); go(L.grab?.(s, key, v) || { [key]: v }); } });
+    for (const id of ['eq', 'steps']) $(id).onclick = e => { const b = e.target.closest('[data-s]'); if (b) { stop(); go({ step: +b.dataset.s }); } };
+    $('prev').onclick = () => { stop(); go({ step: s.step - 1 }); }; $('next').onclick = () => { stop(); go({ step: s.step + 1 }); };
+    $('play').onclick = () => { if (playing) return stop(); playing = true; $('play').textContent = 'Pause'; play(true); };
+    $('reset').onclick = () => { stop(); space.reset(); const { step, done } = s; go({ ...copy(L.state), step, done }); };
+    $('controls').oninput = e => { stop(); go({ [step().controls[e.target.dataset.i].key]: +e.target.value }); };
+    $('controls').onclick = e => { const b = e.target.closest('button'); if (!b) return; stop(); const c = step().controls[b.dataset.i]; go(c.run ? c.run(s, b.dataset.v) : { [c.key]: b.dataset.v }); };
+    $('nums').oninput = e => { const { k, n } = e.target.dataset, v = s[k].slice(), x = parseFloat(e.target.value); if (!Number.isFinite(x)) return; v[n] = Math.max(-LIMIT, Math.min(LIMIT, x)); go({ [k]: v }); };
+    $('copy').onclick = async () => { try { await navigator.clipboard.writeText(L.code(s)); $('copy').textContent = 'Copied'; } catch { getSelection().selectAllChildren($('src')); $('copy').textContent = 'Selected, now press copy'; } setTimeout(() => { $('copy').textContent = 'Copy code'; }, 2000); };
+    const root = document.documentElement, name = () => { const t = `Switch to the ${root.dataset.look ? 'gold' : 'paper'} theme`; $('look').title = t; $('look').setAttribute('aria-label', t); };
+    $('look').onclick = () => { if (root.dataset.look) delete root.dataset.look; else root.dataset.look = 'paper'; try { localStorage.setItem('look', root.dataset.look || 'gold'); } catch {} name(); }; name();
+    const recolour = () => { space.readColours(); render(); repaint?.(); };
+    const themeWatch = new MutationObserver(recolour); themeWatch.observe(root, { attributes: true, attributeFilter: ['data-theme', 'data-look'] });
+    matchMedia('(prefers-color-scheme: dark)').addEventListener('change', recolour);
+    addEventListener('resize', () => repaint?.());
+    addEventListener('hashchange', () => { open(location.hash.slice(1)); scrollTo(0, 0); });
+    Blocks.init(saved?.blocks); open(location.hash.slice(1) || saved?.id);
+    window.claude?.hot?.snapshot?.(() => ({ id: L.id, states, blocks: Blocks.saved() }));
+  }
+  return { add: l => lessons.push(l), start, go, lessons, copy, state: () => s, lesson: () => L, space: () => space, open };
+})();
+if (typeof module !== 'undefined') module.exports = { Kit, arrow, path, area, dots, O };
