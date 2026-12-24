@@ -123,6 +123,6 @@ footer .split{align-items:start}footer h2{font-size:30px}
 [data-look=paper] footer::before{left:-15%;right:-15%;top:40px;bottom:auto;height:260px;border-radius:50% 50% 0 0/100% 100% 0 0;box-shadow:0 -8px 26px #00000014}
 [data-look=paper] .row .n{font-weight:400}
 [data-look=paper] #reset.quiet.quiet{background:#fff;border-color:var(--line)}
-@media(max-width:560px){header{column-gap:4px;padding:2px 10px}header nav{order:3;width:100%;justify-content:center}}
+@media(max-width:560px){header{column-gap:4px;padding:2px 10px}header nav{order:3;width:100%;justify-content:safe center}nav a{padding:10px 7px;font-size:15px}}
 [data-look=paper] nav a{color:#333}
 [data-look=paper] .band{background:none}[data-look=paper] .band .wrap{background:var(--card)}
