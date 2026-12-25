@@ -6,11 +6,11 @@ Learn how intelligent systems work by moving the parts yourself. Read an idea, s
 
 ![The attention lesson: a query arrow and key arrows in a 3D scene, beside their scores](docs/images/lesson.png)
 
-**Try it in your browser:** [attention](https://licht005.github.io/noesis-compendium-visuals/) or [chapter 1, vectors](https://licht005.github.io/noesis-compendium-visuals/chapter-01/).
+**Try it in your browser:** [attention](https://licht005.github.io/noesis-compendium-visuals/), [chapter 1, vectors](https://licht005.github.io/noesis-compendium-visuals/chapter-01/) or [chapter 2, matrices](https://licht005.github.io/noesis-compendium-visuals/chapter-02/).
 
 ## What works today
 
-The project is at an early stage. Two parts are ready: **chapter 1, vectors**, and one concept from later on, **transformer attention**.
+The project is at an early stage. Three parts are ready: **chapter 1, vectors**, **chapter 2, matrices**, and one concept from later on, **transformer attention**.
 
 ### Chapter 1: vectors
 
@@ -22,6 +22,17 @@ Five lessons, one for each file in the original chapter: vector spaces, vector p
 - **An experiment**, such as blending two pictures or finding which point is nearest under different distances.
 - **Three circuits to build** from blocks. A circuit only counts as solved if it also works for other numbers.
 - **Matching NumPy code** for the numbers you set.
+
+### Chapter 2: matrices
+
+![A matrix product: one row and one column light up beside the entry they make](docs/images/chapter-02.png)
+
+Five lessons again: matrix properties, matrix types, operations, linear transformations, and decompositions. On top of what chapter 1 offers:
+
+- **Grids of numbers that move.** Flip a matrix over its diagonal, shuffle its rows, or click an entry of a product to see the row and column behind it.
+- **Columns you can drag**, while the whole plane and a letter F follow.
+- **Matrix blocks** for the builder, such as matrix multiply, transpose and inverse. They tell you when two shapes do not fit.
+- **New experiments**, such as rebuilding a picture from a few layers of its SVD.
 
 ### Transformer attention
 
@@ -48,13 +59,14 @@ cd noesis-compendium-visuals
 python3 -m http.server 8000 --directory site
 ```
 
-Then open http://localhost:8000 for attention or http://localhost:8000/chapter-01/ for vectors. The fonts load from Google Fonts, so without internet the page uses your system fonts.
+Then open http://localhost:8000 for attention, http://localhost:8000/chapter-01/ for vectors or http://localhost:8000/chapter-02/ for matrices. The fonts load from Google Fonts, so without internet the page uses your system fonts.
 
 The maths tests need Node.js:
 
 ```bash
 node tests/math.test.js
 node tests/chapter-01.test.js
+node tests/chapter-02.test.js
 node tests/chapters.test.js
 ```
 
@@ -76,13 +88,17 @@ node tests/chapters.test.js
 | `tests/math.test.js` | Checks on the maths |
 | `site/chapter-01/index.html` | The vectors page |
 | `site/chapter-01/lessons/` | One file per lesson, with its text, pictures, tasks and code |
+| `site/chapter-02/` | The same two parts for the matrices chapter |
 | `site/kit/chapters.js` | The Chapters menu on every page, and the list of what is ready |
 | `site/kit/vec.js` | Vector helpers |
+| `site/kit/mat.js` | Matrix helpers, from products to the SVD |
+| `site/kit/table.js` | Grids of numbers in the scene |
 | `site/kit/space.js` | The 2D and 3D scene for chapters |
 | `site/kit/lesson.js` | Runs a chapter: steps, controls and the experiment |
-| `site/kit/blocks.js` | The block builder for vectors and numbers |
+| `site/kit/blocks.js` | The block builder for numbers, vectors and matrices |
 | `site/kit/kit.css` | Styles that chapters add to `site/style.css` |
-| `tests/chapter-01.test.js` | Runs every step and circuit of chapter 1 without a browser |
+| `tests/chapter-01.test.js` | Checks the maths of chapter 1. Chapter 2 has its own file |
+| `tests/lessons.js` | Runs every step and circuit of a chapter without a browser |
 
 ## Contributing
 
@@ -111,6 +127,6 @@ The plan is to go through the source compendium chapter by chapter, starting fro
 
 Noesis Compendium Visuals is designed and built by [Lucas W. Kpatah](https://github.com/Licht005).
 
-The source text it follows is the [Intelligent Systems Compendium](https://github.com/HenryNdubuaku/intelligent-systems-compendium) by Henry Ndubuaku, under the Apache License 2.0. The vectors chapter follows chapter 1, and the end of each lesson says what was added. The attention lesson draws on its deep learning and transformers files. The toy model, 3D scene, block builder and √dₖ experiment are new here.
+The source text it follows is the [Intelligent Systems Compendium](https://github.com/HenryNdubuaku/intelligent-systems-compendium) by Henry Ndubuaku, under the Apache License 2.0. The vectors and matrices chapters follow chapters 1 and 2, and the end of each lesson says what was added. The attention lesson draws on its deep learning and transformers files. The toy model, 3D scene, block builder and √dₖ experiment are new here.
 
 This project is also under the [Apache License 2.0](LICENSE).
