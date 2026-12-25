@@ -75,6 +75,7 @@ Five lessons: counting, probability concepts, distributions, Bayesian methods, a
 Five lessons: classical machine learning, learning with gradients, deep learning, reinforcement learning, and training on many machines. New in this chapter:
 
 - **Models that really train.** Trees, forests, support vector machines and small neural networks learn in your browser, and the background shows what they would answer at every place.
+- **Models drawn as what they are.** A decision tree grows question by question while the fruits fall down its branches, a forest votes tree by tree, and each neuron of a network shows what it has learned to see.
 - **Backpropagation one number at a time**, and a view of what happens to it in a network with 20 layers.
 - **A small world for robots.** Play the game yourself first, then watch Q-learning find the way without a map.
 - **How large models are trained**, from the memory of one GPU to rings, pipelines and mixtures of experts.
