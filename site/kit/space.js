@@ -1,6 +1,7 @@
 // Draws arrows, areas, paths and dots in 2D or 3D on a canvas, and moves smoothly between what it is given.
 // x points right, y points away from you and z points up. The 2D view is the same space seen from straight above.
-// Item: { id, type: 'arrow' | 'poly' | 'path' | 'dots' | 'segs' | 'mesh', pts: [[x, y, z?], ...], col, alpha, w, label, grab, from, dash }
+// Item: { id, type: 'arrow' | 'poly' | 'path' | 'dots' | 'segs' | 'mesh' | 'text', pts: [[x, y, z?], ...], col, alpha, w, label, grab, from, dash }
+// { type: 'text', pts: [[x, y]], text, align } writes plain words, such as the numbers on an axis.
 // segs holds loose lines, two points each. mesh is a surface of n by n points, coloured from col (lowest) to the colour named in `to` (highest).
 // bare: true hides the grid and the axes, for pictures that are diagrams.
 function Space(canvas, { onDrag }) {
@@ -102,7 +103,8 @@ function Space(canvas, { onDrag }) {
       for (const [k, side] of [[c, -1], [lit, 1]]) { ctx.fillStyle = k; ctx.beginPath(); ctx.moveTo(q.x, q.y); ctx.lineTo(bx + uy * r * side, by - ux * r * side); ctx.lineTo(bx, by); ctx.fill(); }
     }
     for (const it of all) if (it.grab) { const q = proj(it.now.pts.at(-1)); ctx.beginPath(); ctx.arc(q.x, q.y, 13, 0, 7); ctx.strokeStyle = rgba(it.now.col, 0.75 * Math.min(1, it.now.alpha)); ctx.lineWidth = 2; ctx.stroke(); }
-    ctx.font = '600 15px "Hanken Grotesk",sans-serif';
+    for (const { now, text, size, align } of of('text')) { const q = proj(now.pts[0]); ctx.font = `500 ${size || 13}px "Hanken Grotesk",sans-serif`; ctx.textAlign = align || 'center'; ctx.fillStyle = rgba(now.col, now.alpha); ctx.fillText(text, q.x, q.y); }
+    ctx.textAlign = 'center'; ctx.font = '600 15px "Hanken Grotesk",sans-serif';
     const told = all.filter(i => i.label && i.goal.alpha).map(it => { const P = it.now.pts, mid = it.at === 'mid'; return { it, mid, p: proj(mid ? V.mix(P[0], P.at(-1), 0.5) : P.at(-1)), s: proj(P[0]) }; }).sort((a, b) => a.p.y - b.p.y);
     for (const { it, p, s, mid } of told) {
       const w = ctx.measureText(it.label).width / 2 + 7, up = mid || p.y <= s.y ? -1 : 1, x = Math.max(w + 4, Math.min(W - w - 4, p.x + (mid ? 0 : (p.x >= s.x ? 1 : -1) * w * 0.7))); let y = p.y + up * (it.grab ? 24 : 18);
