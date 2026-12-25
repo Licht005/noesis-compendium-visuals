@@ -4,9 +4,9 @@
 
 Learn how intelligent systems work by moving the parts yourself. Read an idea, see it in 2D or 3D, change a number, then connect the blocks and watch it run.
 
-![The attention lesson: a query arrow and key arrows in a 3D scene, beside their scores](docs/images/lesson.png)
+![The home page: a sentence with lines from one word to the words it looks at](docs/images/home.png)
 
-**Try it in your browser:** [attention](https://licht005.github.io/noesis-compendium-visuals/), [chapter 1, vectors](https://licht005.github.io/noesis-compendium-visuals/chapter-01/) or [chapter 2, matrices](https://licht005.github.io/noesis-compendium-visuals/chapter-02/).
+**Try it in your browser:** [home page](https://licht005.github.io/noesis-compendium-visuals/), [attention](https://licht005.github.io/noesis-compendium-visuals/attention/), [chapter 1, vectors](https://licht005.github.io/noesis-compendium-visuals/chapter-01/) or [chapter 2, matrices](https://licht005.github.io/noesis-compendium-visuals/chapter-02/).
 
 ## What works today
 
@@ -37,6 +37,8 @@ Five lessons again: matrix properties, matrix types, operations, linear transfor
 
 ### Transformer attention
 
+![The attention lesson: a query arrow and key arrows in a 3D scene, beside their scores](docs/images/lesson.png)
+
 - **A lesson in six steps.** Words become arrows, arrows get compared, and scores turn into shares. Click a part of the equation to jump to its step, or drag the query and see every number change.
 - **A block builder.** Connect blocks such as query weights, transpose and softmax. If a connection does not work, the page tells you why, for example when two shapes do not match.
 - **The full attention table**, with an optional causal mask.
@@ -60,7 +62,7 @@ cd noesis-compendium-visuals
 python3 -m http.server 8000 --directory site
 ```
 
-Then open http://localhost:8000 for attention, http://localhost:8000/chapter-01/ for vectors or http://localhost:8000/chapter-02/ for matrices. The fonts load from Google Fonts, so without internet the page uses your system fonts.
+Then open http://localhost:8000. The home page links to everything that is ready. The fonts load from Google Fonts, so without internet the page uses your system fonts.
 
 The maths tests need Node.js:
 
@@ -75,22 +77,25 @@ node tests/chapters.test.js
 
 | File | What it does |
 | --- | --- |
-| `site/index.html` | The attention page and its text |
+| `site/index.html` | The home page |
+| `site/home.js` | The sentence, the small circuit and the chapter cards on the home page |
+| `site/home.css` | Styles for the home page only |
+| `site/attention/index.html` | The attention page and its text |
 | `site/preview.png` | The picture shown when someone shares a link |
 | `.github/workflows/pages.yml` | Publishes `site` to the website when main changes |
 | `site/style.css` | Both themes. The paper theme is the last part of the file |
-| `site/js/math.js` | Matrix helpers used by everything else |
-| `site/js/attention-data.js` | The toy model, sentences and step text |
-| `site/js/scene.js` | The 3D arrow scene. It knows nothing about attention |
-| `site/js/lesson.js` | The step by step lesson and the attention table |
-| `site/js/builder.js` | The block builder |
-| `site/js/scaling.js` | The √dₖ experiment |
-| `site/js/main.js` | Start-up, the theme switch and the NumPy code |
+| `site/attention/js/math.js` | Matrix helpers used by everything else |
+| `site/attention/js/attention-data.js` | The toy model, sentences and step text |
+| `site/attention/js/scene.js` | The 3D arrow scene. It knows nothing about attention |
+| `site/attention/js/lesson.js` | The step by step lesson and the attention table |
+| `site/attention/js/builder.js` | The block builder |
+| `site/attention/js/scaling.js` | The √dₖ experiment |
+| `site/attention/js/main.js` | Start-up, the theme switch and the NumPy code |
 | `tests/math.test.js` | Checks on the maths |
 | `site/chapter-01/index.html` | The vectors page |
 | `site/chapter-01/lessons/` | One file per lesson, with its text, pictures, tasks and code |
 | `site/chapter-02/` | The same two parts for the matrices chapter |
-| `site/kit/chapters.js` | The Chapters menu on every page, and the list of what is ready |
+| `site/kit/chapters.js` | The list of chapters and what is ready. The Chapters menu and the home page are built from it |
 | `site/kit/vec.js` | Vector helpers |
 | `site/kit/mat.js` | Matrix helpers, from products to the SVD |
 | `site/kit/table.js` | Grids of numbers in the scene |
@@ -107,11 +112,11 @@ Contributions are welcome, including small ones such as a clearer sentence or a 
 
 **To add a chapter lesson**, copy `site/chapter-01/lessons/1-vector-spaces.js`. The comment at the top explains each part. Then add the file to the chapter's `index.html`.
 
-**To add a new chapter page**, give it a `url` in the list at the top of `site/kit/chapters.js`. It then shows up in the Chapters menu on every page. Every page also has a note of one or two sentences near the top on why the topic matters and where people meet it. Copy the `why` element from another chapter.
+**To add a new chapter page**, give it a `url`, a `note` and its `lessons` in the list at the top of `site/kit/chapters.js`. It then shows up in the Chapters menu and on the home page. For a picture on its home page card, add one to `PICTURES` in `site/home.js`; this is optional. Every page also has a note of one or two sentences near the top on why the topic matters and where people meet it. Copy the `why` element from another chapter.
 
-**To add a block to the attention builder**, add an entry to `BLOCKS` in `site/js/builder.js`. For chapters, do the same in `site/kit/blocks.js`. A block has a name, its inputs, a short description and a `run` function that takes matrices and returns one. If an input cannot work, throw an `Error` with a message that helps a learner fix it.
+**To add a block to the attention builder**, add an entry to `BLOCKS` in `site/attention/js/builder.js`. For chapters, do the same in `site/kit/blocks.js`. A block has a name, its inputs, a short description and a `run` function that takes matrices and returns one. If an input cannot work, throw an `Error` with a message that helps a learner fix it.
 
-**To change the attention lesson**, edit the text and numbers in `site/js/attention-data.js`.
+**To change the attention lesson**, edit the text and numbers in `site/attention/js/attention-data.js`.
 
 A few things we care about:
 
