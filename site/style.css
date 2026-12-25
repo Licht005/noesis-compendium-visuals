@@ -108,8 +108,8 @@ footer .split{align-items:start}footer h2{font-size:30px}
 [data-look=paper] .hero{background:var(--bg)}
 [data-look=paper] header{background:#fff;box-shadow:0 0 0 1px var(--line),0 2px 6px #0000000d}
 [data-look=paper] .top{flex-direction:column;justify-content:center;text-align:center;margin-top:36px}
-[data-look=paper] .eq,[data-look=paper] button:not(.solid,.port,.head,.eq *,.steps *,.matrix *,#look),[data-look=paper] select{background:var(--pill);border-color:var(--line)}
-[data-look=paper] button:not(.solid,.port,.head,.eq *,.steps *,.matrix *,#look):hover,[data-look=paper] select:hover{border-color:var(--edge)}
+[data-look=paper] .eq,[data-look=paper] button:not(.solid,.port,.head,.eq *,.steps *,.matrix *,.sheet *,#look),[data-look=paper] select{background:var(--pill);border-color:var(--line)}
+[data-look=paper] button:not(.solid,.port,.head,.eq *,.steps *,.matrix *,.sheet *,#look):hover,[data-look=paper] select:hover{border-color:var(--edge)}
 [data-look=paper] #words button[aria-pressed=true]{border-color:var(--q);background:#fff}
 [data-look=paper] #presets [aria-pressed=true]{background:#fff;border-color:var(--ink)}
 [data-look=paper] .scene,[data-look=paper] .panel,[data-look=paper] .board,[data-look=paper] pre{border-radius:8px;box-shadow:none;border:1px solid var(--edge)}

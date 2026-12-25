@@ -1,29 +1,40 @@
-// The block builder for vectors and numbers.
-// To add a block, add an entry to BLOCKS. `run` gets its inputs and returns a number or a vector,
+// The block builder for numbers, vectors and matrices.
+// To add a block, add an entry to BLOCKS. `run` gets its inputs and returns a number, a vector or a matrix,
 // or throws an Error whose message helps a learner fix the wiring.
-const isVec = Array.isArray;
-const kind = x => (isVec(x) ? `a vector of ${x.length} numbers` : 'a single number');
-const needVec = (...xs) => xs.forEach(x => { if (!isVec(x)) throw Error('This block needs vectors, but one input is a single number.'); });
-const needNum = (...xs) => xs.forEach(x => { if (isVec(x)) throw Error('This block needs single numbers, but one input is a vector.'); });
+const isMat = x => Array.isArray(x) && Array.isArray(x[0]), isVec = x => Array.isArray(x) && !isMat(x);
+const shape = A => `${A.length} × ${A[0].length}`;
+const kind = x => (isMat(x) ? `a ${shape(x)} matrix` : isVec(x) ? `a vector of ${x.length} numbers` : 'a single number');
+const needVec = (...xs) => xs.forEach(x => { if (!isVec(x)) throw Error(`This block needs vectors, but one input is ${isMat(x) ? 'a matrix' : 'a single number'}.`); });
+const needNum = (...xs) => xs.forEach(x => { if (Array.isArray(x)) throw Error(`This block needs single numbers, but one input is a ${isMat(x) ? 'matrix' : 'vector'}.`); });
+const needMat = x => { if (!isMat(x)) throw Error(`This block needs a matrix, but it got ${kind(x)}.`); };
+const needSquare = x => { needMat(x); if (x.length !== x[0].length) throw Error(`This block needs a square matrix, but it got ${kind(x)}.`); };
 const sameSize = (a, b) => { if (a.length !== b.length) throw Error(`One vector has ${a.length} numbers and the other has ${b.length}. They have to match.`); };
-const both = f => ([a, b]) => { if (isVec(a) !== isVec(b)) throw Error(`One input is ${kind(a)} and the other is ${kind(b)}. They have to be the same kind.`); if (isVec(a)) { sameSize(a, b); return a.map((x, i) => f(x, b[i])); } return f(a, b); };
-const each = f => ([a]) => (isVec(a) ? a.map(f) : f(a));
+// Entry by entry on two things of the same kind, or on one thing.
+const both = f => ([a, b]) => { const go = (a, b) => (Array.isArray(a) ? a.map((x, i) => go(x, b[i])) : f(a, b)); if (isVec(a) && isVec(b)) sameSize(a, b); else if (kind(a) !== kind(b)) throw Error(`One input is ${kind(a)} and the other is ${kind(b)}. They have to be the same ${isMat(a) && isMat(b) ? 'shape' : 'kind'}.`); return go(a, b); };
+const each = f => ([a]) => { const go = x => (Array.isArray(x) ? x.map(go) : f(x)); return go(a); };
 const divide = (x, y) => { if (Math.abs(y) < 1e-12) throw Error('That would divide by zero.'); return x / y; };
 const BLOCKS = {
   add: { name: 'Add', ins: ['A', 'B'], about: 'Adds matching numbers.', run: both((x, y) => x + y) },
   sub: { name: 'Subtract', ins: ['A', 'B'], about: 'A minus B, number by number.', run: both((x, y) => x - y) },
-  scale: { name: 'Scale', ins: ['c', 'v'], about: 'Multiplies every entry of the vector v by the number c.', run([c, v]) { if (isVec(c) && !isVec(v)) throw Error('The inputs are the wrong way round. The number goes into c and the vector into v.'); needNum(c); needVec(v); return V.scale(c, v); } },
+  scale: { name: 'Scale', ins: ['c', 'v'], about: 'Multiplies every entry of a vector or matrix by the number c.', run([c, v]) { if (Array.isArray(c) && !Array.isArray(v)) throw Error(`The inputs are the wrong way round. The number goes into c and the ${isMat(c) ? 'matrix' : 'vector'} into v.`); needNum(c); if (!Array.isArray(v)) needVec(v); return each(x => c * x)([v]); } },
   dot: { name: 'Dot product', ins: ['a', 'b'], about: 'Multiplies matching entries and adds them up. The result is one number.', run([a, b]) { needVec(a, b); sameSize(a, b); return V.dot(a, b); } },
   cross: { name: 'Cross product', ins: ['a', 'b'], about: 'Gives a new vector at right angles to both. For 3D vectors.', run([a, b]) { needVec(a, b); if (a.length !== 3 || b.length !== 3) throw Error('The cross product here needs two vectors with three numbers each.'); return V.cross(a, b); } },
   length: { name: 'Length', ins: [''], about: 'How long the arrow is, the L2 norm.', run([a]) { needVec(a); return V.len(a); } },
   square: { name: 'Square', ins: [''], about: 'Squares every number.', run: each(x => x * x) },
   abs: { name: 'Drop the signs', ins: [''], about: 'The absolute value of every number.', run: each(Math.abs) },
-  sum: { name: 'Add entries', ins: [''], about: 'Adds up all the entries of one vector.', run([a]) { needVec(a); return a.reduce((x, y) => x + y, 0); } },
+  sum: { name: 'Add entries', ins: [''], about: 'Adds up all the entries of a vector or matrix.', run([a]) { if (!Array.isArray(a)) needVec(a); return a.flat().reduce((x, y) => x + y, 0); } },
   max: { name: 'Largest entry', ins: [''], about: 'Keeps only the largest entry of one vector.', run([a]) { needVec(a); return Math.max(...a); } },
   root: { name: 'Square root', ins: [''], about: 'The square root of a number.', run([x]) { needNum(x); if (x < 0) throw Error('A negative number has no real square root.'); return Math.sqrt(x); } },
   over: { name: 'One over', ins: [''], about: 'Turns x into 1 ÷ x.', run([x]) { needNum(x); return divide(1, x); } },
   times: { name: 'Multiply', ins: ['A', 'B'], about: 'Multiplies two single numbers.', run([a, b]) { needNum(a, b); return a * b; } },
   divide: { name: 'Divide', ins: ['A', 'B'], about: 'A divided by B, for single numbers.', run([a, b]) { needNum(a, b); return divide(a, b); } },
+  matmul: { name: 'Matrix multiply', ins: ['A', 'B'], about: 'Rows of A dotted with columns of B. B can be a matrix or a vector.', run([a, b]) { if (!isMat(a)) throw Error(`A has to be a matrix, but it is ${kind(a)}.${isMat(b) ? ' Try the inputs the other way round.' : ''}`); if (!Array.isArray(b)) throw Error('B is a single number. Use Scale to multiply a matrix by a number.'); if (a[0].length !== b.length) throw Error(`A has ${a[0].length} columns but B has ${b.length} ${isMat(b) ? 'rows' : 'numbers'}. These have to match.`); return M.mul(a, b); } },
+  entries: { name: 'Entry by entry', ins: ['A', 'B'], about: 'Multiplies matching entries, the Hadamard product.', run: both((x, y) => x * y) },
+  transpose: { name: 'Transpose', ins: [''], about: 'Turns rows into columns.', run([a]) { needMat(a); return M.T(a); } },
+  inverse: { name: 'Inverse', ins: [''], about: 'The matrix that undoes this one, if there is one.', run([a]) { needSquare(a); const r = M.inv(a); if (!r) throw Error('This matrix has determinant 0, so nothing can undo it.'); return r; } },
+  det: { name: 'Determinant', ins: [''], about: 'How much the matrix scales area or volume.', run([a]) { needSquare(a); return M.det(a); } },
+  trace: { name: 'Trace', ins: [''], about: 'Adds up the diagonal.', run([a]) { needSquare(a); return M.trace(a); } },
+  diagonal: { name: 'Make diagonal', ins: [''], about: 'Puts a vector on the diagonal of a matrix, with zeros around it.', run([a]) { needVec(a); return M.diag(a); } },
   out: { name: 'Result', ins: [''], end: true, about: 'What your circuit gives.', run: ([a]) => a },
 };
 // Work out every block. `inputs` maps an input block's type, such as "in:u", to its value.
@@ -31,7 +42,7 @@ function evaluate(g, inputs) {
   const res = {}, visit = id => {
     if (res[id]) return res[id];
     const n = g.nodes.find(n => n.id === id), r = res[id] = { depth: 0 };
-    if (n.type.startsWith('in:')) { r.val = inputs[n.type]; return r; }
+    if (n.type.startsWith('in:')) { r.val = inputs[n.type]; if (r.val === undefined) r.wait = 'does not exist now'; return r; }
     const b = BLOCKS[n.type], ins = b.ins.map((_, p) => { const e = g.wires.find(e => e.to === id && e.port === p); return e ? visit(e.from) : null; });
     r.depth = Math.max(-1, ...ins.map(i => (i ? i.depth : -1))) + 1;
     const gap = ins.indexOf(null);
@@ -63,7 +74,7 @@ function graph(L, recipe) {
 function solves(L, task, g, s, tries = 4) {
   let seed = 11; const rnd = () => { seed = (seed * 16807) % 2147483647; return Math.round((seed / 2147483647) * 80 - 40) / 10 + 0.05; };
   for (let k = 0; k <= tries; k++) {
-    const t = { ...s }; if (k) for (const key of L.builder.vary) t[key] = isVec(t[key]) ? t[key].map(rnd) : rnd();
+    const t = { ...s }; if (k) for (const key of L.builder.vary) t[key] = each(rnd)([t[key]]);
     const out = g.nodes.find(n => n.type === 'out'), r = out && evaluate(g, inputsOf(L, t))[out.id];
     if (!r || r.val === undefined || !V.near(r.val, task.goal(t), 1e-6)) return false;
   }
@@ -79,12 +90,13 @@ const Blocks = (() => {
   const T = () => L.builder.tasks[task];
   const beginning = i => { const t = L.builder.tasks[i], full = graph(L, t.recipe); return { nodes: full.nodes.filter(n => !t.remove?.includes(n.id)), wires: full.wires.filter(e => !t.remove?.includes(e.from) && !t.remove?.includes(e.to) && !t.unplug?.includes(e.from + '>' + e.to)) }; };
   function thumb(v) {
+    if (isMat(v)) return `<div class="value grid" style="grid-template-columns:repeat(${v[0].length},auto)">${v.flat().map(x => `<span>${n2(x)}</span>`).join('')}</div>`;
     if (!isVec(v)) return `<div class="value">${n2(v)}</div>`;
     if (v.length > 2) return `<div class="value list">${v.map(x => `<span>${n2(x)}</span>`).join('')}</div>`;
     const m = Math.max(1e-9, ...v.map(Math.abs)) / 26, x = 38 + v[0] / m, y = 38 - v[1] / m, a = Math.atan2(y - 38, x - 38), t = d => `${x + 9 * Math.cos(a + d)} ${y + 9 * Math.sin(a + d)}`;
     return `<svg viewBox="0 0 76 76" aria-hidden="true"><path d="M38 6v64M6 38h64" stroke="var(--line)" stroke-width="1.5"/>${V.len(v) < 1e-9 ? '<circle cx="38" cy="38" r="4" fill="var(--c,var(--ink))"/>' : `<path d="M38 38L${x} ${y}M${t(2.6)}L${x} ${y}L${t(-2.6)}" fill="none" stroke="var(--c,var(--ink))" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>`}</svg>`;
   }
-  const show = v => (isVec(v) ? vec(v) : n2(v));
+  const show = v => (isMat(v) ? `the matrix with rows ${v.map(vec).join(' and ')}` : isVec(v) ? vec(v) : n2(v));
   const portY = (n, p) => (def(n).ins.length > 1 ? (p ? 104 : 56) : 80), outAt = n => [n.x + 120, n.y + 80], inAt = (n, p) => [n.x, n.y + portY(n, p)];
   const curve = (a, b) => { const d = Math.max(28, Math.abs(b[0] - a[0]) / 2); return `M${a}C${a[0] + d} ${a[1]} ${b[0] - d} ${b[1]} ${b}`; };
   function verdict() {
@@ -105,7 +117,7 @@ const Blocks = (() => {
     for (const n of g.nodes) {
       const b = def(n), r = res[n.id], on = r.depth <= reveal, el = document.createElement('div');
       el.className = `node ${b.cls || ''} ${n.id === sel ? 'sel' : ''} ${r.err && on ? 'err' : ''}`; el.style.cssText = `left:${n.x}px;top:${n.y}px`;
-      el.innerHTML = `<button class="head" data-id="${n.id}" data-f="h${n.id}" title="Drag to move">${b.name}</button>` + (r.val !== undefined && on ? thumb(r.val) + `<small>${isVec(r.val) ? (r.val.length < 3 ? vec(r.val) : 'vector') : 'number'}</small>` : `<div class="wait"></div><small>${!on ? '' : r.err ? 'does not fit' : r.wait}</small>`)
+      el.innerHTML = `<button class="head" data-id="${n.id}" data-f="h${n.id}" title="Drag to move">${b.name}</button>` + (r.val !== undefined && on ? thumb(r.val) + `<small>${isMat(r.val) ? shape(r.val) + ' matrix' : isVec(r.val) ? (r.val.length < 3 ? vec(r.val) : 'vector') : 'number'}</small>` : `<div class="wait"></div><small>${!on ? '' : r.err ? 'does not fit' : r.wait}</small>`)
         + b.ins.map((name, p) => `<button class="port in ${inWire(n.id, p) ? 'full' : ''}" data-in="${n.id}" data-p="${p}" data-f="i${n.id}${p}" style="left:0;top:${portY(n, p) - 1.5}px" aria-label="${b.name} input ${name}${inWire(n.id, p) ? ', connected, press to unplug' : ''}">${name ? `<em>${name}</em>` : ''}</button>`).join('')
         + (b.end ? '' : `<button class="port ${armed === n.id ? 'armed' : ''}" data-out="${n.id}" data-f="o${n.id}" style="left:100%;top:78.5px" aria-label="${b.name} output"></button>`);
       world.append(el);

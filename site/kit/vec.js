@@ -21,7 +21,8 @@ const V = {
   det3: (a, b, c) => V.dot(a, V.cross(b, c)),
   // The rows of the inverse of the matrix whose columns are a and b. These are the dual basis.
   dual(a, b) { const d = V.det2(a, b); return Math.abs(d) < 1e-9 ? null : [[b[1] / d, -b[0] / d], [-a[1] / d, a[0] / d]]; },
-  near: (a, b, e = 1e-6) => [a].flat().length === [b].flat().length && Array.isArray(a) === Array.isArray(b) && [a].flat().every((x, i) => Math.abs(x - [b].flat()[i]) < e),
+  // Works for numbers, vectors and matrices. Different shapes are never near.
+  near: (a, b, e = 1e-6) => (Array.isArray(a) ? Array.isArray(b) && a.length === b.length && a.every((x, i) => V.near(x, b[i], e)) : !Array.isArray(b) && Math.abs(a - b) < e),
 };
 // Numbers as people write them: at most two decimals and a real minus sign.
 const n2 = (x, d = 2) => { const s = String(+x.toFixed(d)); return (s === '-0' ? '0' : s).replace('-', '−'); };
