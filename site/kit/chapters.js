@@ -43,6 +43,8 @@ if (typeof document !== 'undefined') {
     if (c.part) return `<li><p>${c.name}<span>Partly ready</span></p>${link(c.part[0], 'Ready', c.part[1])}</li>`;
     return `<li><p>${c.name}<span>Not ready yet</span></p></li>`;
   };
+  // The note on why the topic matters is open on wide screens and one folded line on phones.
+  const why = document.getElementById('why'); if (why && matchMedia('(max-width:700px)').matches) why.open = false;
   const box = document.createElement('dialog');
   box.id = 'chapterList'; box.setAttribute('aria-labelledby', 'chapterTitle');
   box.innerHTML = `<div><h2 id="chapterTitle">Chapters</h2><button class="quiet">Close</button></div><ol>${CHAPTERS.map(row).join('')}</ol>`;

@@ -107,7 +107,7 @@ Contributions are welcome, including small ones such as a clearer sentence or a 
 
 **To add a chapter lesson**, copy `site/chapter-01/lessons/1-vector-spaces.js`. The comment at the top explains each part. Then add the file to the chapter's `index.html`.
 
-**To add a new chapter page**, give it a `url` in the list at the top of `site/kit/chapters.js`. It then shows up in the Chapters menu on every page.
+**To add a new chapter page**, give it a `url` in the list at the top of `site/kit/chapters.js`. It then shows up in the Chapters menu on every page. Every page also has a note of one or two sentences near the top on why the topic matters and where people meet it. Copy the `why` element from another chapter.
 
 **To add a block to the attention builder**, add an entry to `BLOCKS` in `site/js/builder.js`. For chapters, do the same in `site/kit/blocks.js`. A block has a name, its inputs, a short description and a `run` function that takes matrices and returns one. If an input cannot work, throw an `Error` with a message that helps a learner fix it.
 

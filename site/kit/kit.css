@@ -62,8 +62,13 @@ input[type=number]{font:inherit;font-variant-numeric:tabular-nums;width:74px;hei
 #try strong{font-weight:600}#try:not(.won){background:color-mix(in oklab,#ffcb30 20%,var(--card))}
 #try .link.link.link{border:0;background:none;min-height:32px;padding:0 4px;margin:-4px 0;text-decoration:underline;text-underline-offset:3px;font-weight:600;border-radius:6px}
 #more{font-size:14px;margin-top:6px}#more summary{cursor:pointer;padding:8px 0;color:var(--soft);width:max-content}#more div{padding-bottom:8px;line-height:1.5}
-#intro{flex:1 0 100%;order:3;margin:0;font-size:18px;max-width:62ch}#intro:empty{display:none}[data-look=paper] #intro{flex:none;order:0}
+#intro{flex:1 1 420px;order:3;margin:0;font-size:18px;max-width:62ch;align-self:start}#intro:empty{display:none}[data-look=paper] #intro{flex:none;order:0}
 .eq.names{font:500 15px/1.2 "Hanken Grotesk",system-ui,sans-serif;border-radius:16px}.eq.names button{padding:8px 9px;min-height:36px}
 .play #next.solid,.play #play{flex:1}.play #play.quiet{flex:0 1 auto}.play #play[hidden]+#next.quiet{margin-left:auto}
 #world.arming .port.in::before{border-color:var(--q);box-shadow:0 0 0 5px color-mix(in srgb,var(--q) 25%,transparent)}
 @media(max-width:560px){.eq.names{display:none}#intro{font-size:16px}}
+/* title and equation on one row, the intro and the "why" note side by side below */
+.top::after{content:"";flex:0 0 100%;order:2}
+[data-look=paper] .top::after{display:none}
+[data-look=paper] #intro{align-self:center}
+@media(max-width:700px){.top::after{display:none}}

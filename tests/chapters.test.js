@@ -5,6 +5,7 @@ assert.equal(list.length, 26);
 const urls = list.flatMap(c => [c.url, c.part?.[1]]).filter(Boolean);
 for (const url of urls) {
   const html = fs.readFileSync(path.join(site, url, 'index.html'), 'utf8');
+  assert(/<details id="why"[^>]*><summary>Why [^<]+<\/summary><p>[^<]{60,260}<\/p>/.test(html), `${url} does not say why its topic matters`);
   assert(html.includes('id="chapters"') && html.includes('kit/chapters.js'), `${url} has no Chapters menu`);
 }
 // A chapter folder that is not in the list would be unreachable.

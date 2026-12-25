@@ -142,3 +142,8 @@ header #chapters#chapters{border:0;background:none;color:#151515;padding:8px 10p
 @media(max-width:700px){#chapterList ol{columns:1}}
 @media(max-width:560px){header #chapters#chapters{padding:8px 6px}#chapters::after{margin-left:5px}}
 @media(max-width:400px){header{column-gap:0;padding-inline:6px}header strong,header #chapters#chapters{font-size:14px}#look{width:40px}}
+
+/* Why the topic matters, beside the title. */
+#why{font-size:16px;line-height:1.5;flex:1 1 380px;max-width:560px;order:4}#why summary{font-weight:600;cursor:pointer;width:max-content;max-width:100%;padding:2px 0}#why p{margin:2px 0 0}
+[data-look=paper] #why{flex:none;order:0;max-width:62ch}[data-look=paper] #why summary{margin-inline:auto}
+@media(max-width:700px){#why{flex:1 0 100%}#why summary{padding:9px 0}.top{row-gap:10px}[data-look=paper] #why{flex:none}}
