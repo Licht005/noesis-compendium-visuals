@@ -73,3 +73,12 @@ input[type=number]{font:inherit;font-variant-numeric:tabular-nums;width:74px;hei
 [data-look=paper] .top::after{display:none}
 [data-look=paper] #intro{align-self:center}
 @media(max-width:700px){.top::after{display:none}}
+
+/* Probability: doors to open, and places to write in. */
+.doors{display:grid;gap:10px}.lab .doors button{aspect-ratio:.72;max-height:220px;width:100%;min-height:0;padding:0;font-size:28px;font-weight:600;border-radius:14px;background:var(--q);color:var(--card);border:4px solid transparent}
+.lab .doors .open{background:var(--bg);color:var(--soft);border-color:var(--line);opacity:1}.lab .doors .won{color:var(--k);font-size:44px}.lab .doors .mine{border-color:var(--ink)}
+.lab textarea{width:100%;font:inherit;line-height:1.45;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin-top:6px;resize:vertical}
+.big{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:baseline;margin:0 0 14px}.big b{font-size:34px}.big span{color:var(--ink)}
+.clues>div{display:grid;grid-template-columns:5.5em minmax(60px,1fr) auto;gap:10px;align-items:center;font-size:15px;padding:3px 0}.clues i{position:relative;height:18px;border-radius:5px;background:linear-gradient(var(--soft),var(--soft)) center/1.5px 100% no-repeat var(--bg)}.clues i b{position:absolute;top:0;height:100%;border-radius:4px}.clues small{color:var(--soft);font-size:13px}
+.lab .story{min-height:5.6em;font-size:18px;margin-bottom:0}.lab #nextStory{margin-top:4px}
+@media(max-width:560px){.clues>div{grid-template-columns:5em 1fr}.clues small{grid-column:2;margin-top:-4px}.lab .doors{gap:7px}}
