@@ -16,6 +16,7 @@ input[type=number]{font:inherit;font-variant-numeric:tabular-nums;width:74px;hei
 .lab .split{align-items:center}.lab label{display:block;margin-top:14px;font-size:15px}.lab .pick{margin-top:18px}.lab button{margin-top:0}
 .lab canvas,.lab .plot{width:100%;display:block;border-radius:14px;touch-action:none}.lab .plot{overflow:visible}
 .node .value{height:76px;display:grid;place-content:center;font-size:27px;font-weight:500;font-variant-numeric:tabular-nums;color:var(--c,inherit)}.node .value.list{font-size:17px;line-height:1.35;text-align:center}
+.node .value.list.many{grid-template-columns:auto auto;gap:0 9px;font-size:14px;line-height:1.25}
 .node .value span{display:block}.node svg{width:76px}#verdict.good::before{content:"✓ "}
 #builder .lead{max-width:72ch}#run{min-width:86px}
 .next{display:inline-block;font-family:Newsreader,"Times New Roman",serif;font-size:clamp(30px,3.6vw,44px);letter-spacing:-.035em;line-height:1.1}.next span{display:block;font:15px "Hanken Grotesk",system-ui,sans-serif;letter-spacing:0;margin-bottom:6px}

@@ -28,6 +28,8 @@ const BLOCKS = {
   relu: { name: 'ReLU', ins: [''], about: 'Turns negative numbers into 0 and keeps the rest.', run: each(x => Math.max(0, x)) },
   sum: { name: 'Add entries', ins: [''], about: 'Adds up all the entries of a vector or matrix.', run([a]) { if (!Array.isArray(a)) needVec(a); return a.flat().reduce((x, y) => x + y, 0); } },
   max: { name: 'Largest entry', ins: [''], about: 'Keeps only the largest entry of one vector.', run([a]) { needVec(a); return Math.max(...a); } },
+  mean: { name: 'Average', ins: [''], about: 'Adds up a vector and divides by how many numbers it has.', run([a]) { needVec(a); return a.reduce((x, y) => x + y, 0) / a.length; } },
+  centre: { name: 'Minus average', ins: [''], about: 'Subtracts the average of a vector from each of its numbers.', run([a]) { needVec(a); const m = a.reduce((x, y) => x + y, 0) / a.length; return a.map(x => x - m); } },
   root: { name: 'Square root', ins: [''], about: 'The square root of a number.', run([x]) { needNum(x); if (x < 0) throw Error('A negative number has no real square root.'); return Math.sqrt(x); } },
   over: { name: 'One over', ins: [''], about: 'Turns x into 1 ÷ x.', run([x]) { needNum(x); return divide(1, x); } },
   times: { name: 'Multiply', ins: ['A', 'B'], about: 'Multiplies two single numbers.', run([a, b]) { needNum(a, b); return a * b; } },
@@ -98,7 +100,7 @@ const Blocks = (() => {
   function thumb(v) {
     if (isMat(v)) return `<div class="value grid" style="grid-template-columns:repeat(${v[0].length},auto)">${v.flat().map(x => `<span>${n2(x)}</span>`).join('')}</div>`;
     if (!isVec(v)) return `<div class="value">${n2(v)}</div>`;
-    if (v.length > 2) return `<div class="value list">${v.map(x => `<span>${n2(x)}</span>`).join('')}</div>`;
+    if (v.length > 2) return `<div class="value list${v.length > 4 ? ' many' : ''}">${v.map(x => `<span>${n2(x)}</span>`).join('')}</div>`;
     const m = Math.max(1e-9, ...v.map(Math.abs)) / 26, x = 38 + v[0] / m, y = 38 - v[1] / m, a = Math.atan2(y - 38, x - 38), t = d => `${x + 9 * Math.cos(a + d)} ${y + 9 * Math.sin(a + d)}`;
     return `<svg viewBox="0 0 76 76" aria-hidden="true"><path d="M38 6v64M6 38h64" stroke="var(--line)" stroke-width="1.5"/>${V.len(v) < 1e-9 ? '<circle cx="38" cy="38" r="4" fill="var(--c,var(--ink))"/>' : `<path d="M38 38L${x} ${y}M${t(2.6)}L${x} ${y}L${t(-2.6)}" fill="none" stroke="var(--c,var(--ink))" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>`}</svg>`;
   }
