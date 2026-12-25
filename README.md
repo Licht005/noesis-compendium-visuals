@@ -19,6 +19,7 @@ The project is at an early stage. Three parts are ready: **chapter 1, vectors**,
 Five lessons, one for each file in the original chapter: vector spaces, vector properties, norms and metrics, products, and basis and duality. Each one has:
 
 - **Six steps** with arrows to drag in 2D or 3D, sliders, and numbers you can type.
+- **Help when you are stuck.** Every task has a "Show me" button, and side notes stay folded until you want them.
 - **An experiment**, such as blending two pictures or finding which point is nearest under different distances.
 - **Three circuits to build** from blocks. A circuit only counts as solved if it also works for other numbers.
 - **Matching NumPy code** for the numbers you set.

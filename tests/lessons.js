@@ -16,7 +16,7 @@ module.exports = folder => {
       const options = (p.controls || []).flatMap(c => (c.options || (c.type === 'button' ? [[0]] : [[c.min], [c.max]])).map(o => (c.run ? c.run(start, o[0]) : { [c.key]: o[0] })));
       if (p.sweep) options.push(...p.sweep.path.flatMap((x, i, all) => (i && !p.sweep.whole ? [x, (x + all[i - 1]) / 2] : [x])).map(x => ({ [p.sweep.key]: x })));
       for (const c of [{}, ...options]) {
-        const s = { ...start, step, done: {}, ...c }, text = [p.text, p.worked, p.title].map(t => (typeof t === 'function' ? t(s) : t || '')).join(' ') + JSON.stringify(p.rows?.(s) || []) + L.code(s) + (typeof L.eq === 'function' ? L.eq(s) : L.eq).flat().join('');
+        const s = { ...start, step, done: {}, ...c }, text = [p.text, p.worked, p.title, p.more].map(t => (typeof t === 'function' ? t(s) : t || '')).join(' ') + JSON.stringify(p.rows?.(s) || []) + L.code(s) + (typeof L.eq === 'function' ? L.eq(s) : L.eq || []).flat().join('');
         A(!/NaN|undefined|Infinity|\[object/.test(text), `${name}: ${text}`); A(!/\u2014/.test(text + L.about + L.lab.html), `${name} has an em dash`); drawn++;
         if (p.mode === 'grid') {
           const t = p.table(s); A(new Set(t.items.map(i => i.id)).size === t.items.length, `${name}: two items share an id`);
@@ -31,6 +31,8 @@ module.exports = folder => {
     }
     L.steps.forEach((p, i) => {
       if (!p.try) return; const at = { ...L.state, step: i }; A(!p.try.ok(at), `${L.id} step ${i + 1}: the task is already solved at the start`);
+      for (const k of Object.keys(p.try.show)) A(k in L.state, `${L.id} step ${i + 1}: show has an unknown ${k}`);
+      for (const base of states.slice(0, 12)) A(p.try.ok({ ...base, step: i, ...p.try.show }), `${L.id} step ${i + 1}: "Show me" does not solve the task`);
       if (p.sweep) A(!p.try.ok({ ...at, [p.sweep.key]: p.sweep.path.at(-1) }), `${L.id} step ${i + 1}: Play would leave the task solved`);
     });
     for (const t of L.builder.tasks) {
