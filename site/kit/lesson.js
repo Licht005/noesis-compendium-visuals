@@ -7,13 +7,14 @@ const arrow = (id, a, b, col, label, more) => ({ id, type: 'arrow', pts: [a, b],
 const path = (id, pts, col, more) => ({ id, type: 'path', pts, col, ...more });
 const area = (id, pts, col, more) => ({ id, type: 'poly', pts, col, ...more });
 const dots = (id, pts, col, more) => ({ id, type: 'dots', pts, col, ...more });
+const segs = (id, pts, col, more) => ({ id, type: 'segs', pts, col, ...more });
 const O = [0, 0, 0];
 const Kit = (() => {
   const lessons = [], states = {}, copy = o => JSON.parse(JSON.stringify(o));
   let L, s, space, sheets, timer = 0, raf = 0, repaint = null, playing = false, played = false, aided = null, slow = 0, saving = 0, chapter = '';
   const KEY = 'noesis:' + (typeof location === 'undefined' ? '' : location.pathname);
   const step = () => L.steps[s.step], say = t => (typeof t === 'function' ? t(s) : t || '');
-  const snap = x => Math.round(x * 2) / 2, LIMIT = 6;
+  const snap = x => Math.round(x * 2) / 2, limit = () => step().limit || 6; // how far numbers may be dragged or typed
 
   // aided holds the learner's own numbers while "Show me" is on. Leaving the step brings them back, so an answer that was shown never counts as solved.
   const unaid = () => { if (aided) Object.assign(s, aided); aided = null; };
@@ -38,7 +39,7 @@ const Kit = (() => {
     if (p.try && !playing && !aided && p.try.ok(s)) s.done[s.step] = true;
     const flat = p.mode === 'grid', items = flat ? [] : p.draw(s);
     $('space').hidden = flat; sheets?.set(flat ? p.table(s) : null);
-    if (!flat) space.set(items, { mode: p.mode, r: p.r, c: p.c, names: p.names || (p.mode === '3d' ? ['x', 'y', 'z'] : []), lattice: p.lattice?.(s), cam: p.cam });
+    if (!flat) space.set(items, { mode: p.mode, r: p.r, c: p.c, names: p.names || (p.mode === '3d' ? ['x', 'y', 'z'] : []), lattice: p.lattice?.(s), cam: p.cam, bare: p.bare });
     $('stepTitle').textContent = say(p.title); $('stepText').innerHTML = say(p.text); $('worked').innerHTML = say(p.worked);
     $('stepNo').innerHTML = `Step ${s.step + 1} of ${L.steps.length}: ${p.name}${p.extra ? ' <span>Extra, fine to skip</span>' : ''}`;
     fill($('more').lastElementChild, say(p.more)); $('more').hidden = !p.more;
@@ -60,7 +61,7 @@ const Kit = (() => {
     if ($('eq').innerHTML !== html) { const had = $('eq').contains(document.activeElement); $('eq').innerHTML = html; if (had) $('eq').querySelector('[aria-pressed=true]')?.focus(); }
     controls(p);
     const tips = items.filter(i => i.grab);
-    $('hint').textContent = flat ? (p.tap ? p.hint || 'Click a number.' : '') : p.mode !== '3d' ? (tips.length ? 'Drag a circled tip.' : '') : tips.length ? 'Drag a circled tip, or drag to turn.' : 'Drag to turn.';
+    $('hint').textContent = p.hint ? p.hint : flat ? (p.tap ? 'Click a number.' : '') : p.mode !== '3d' ? (tips.length ? 'Drag a circled tip.' : '') : tips.length ? 'Drag a circled tip, or drag to turn.' : 'Drag to turn.';
     clearTimeout(slow); slow = setTimeout(rest, 100);
   }
   // The code and the blocks are further down the page, so they can wait until the picture stands still.
@@ -74,7 +75,7 @@ const Kit = (() => {
       shown = key; $('more').open = false;
       $('controls').innerHTML = list.map((c, i) => c.type === 'choice' ? `<div class="pick" role="group" aria-label="${c.label}"><span>${c.label}</span><div>${c.options.map(([v, t]) => `<button data-i="${i}" data-v="${v}">${t}</button>`).join('')}</div></div>`
         : c.type === 'button' ? `<button class="solo" data-i="${i}">${c.label}</button>` : `<div class="dial"><span>${c.label} <output></output></span><div><button data-i="${i}" data-by="-1" aria-label="${c.label}, less">−</button><input type="range" data-i="${i}" min="${c.min}" max="${c.max}" step="${c.step || 0.1}" aria-label="${c.label}"><button data-i="${i}" data-by="1" aria-label="${c.label}, more">+</button></div></div>`).join('');
-      const cell = (k, n, say) => `<input type="number" step="0.5" min="-${LIMIT}" max="${LIMIT}" data-k="${k}" data-n="${n}" aria-label="${L.names?.[k] || k}, ${say}">`;
+      const cell = (k, n, say) => `<input type="number" step="0.5" min="-${limit()}" max="${limit()}" data-k="${k}" data-n="${n}" aria-label="${L.names?.[k] || k}, ${say}">`;
       $('nums').innerHTML = nums.map(k => `<fieldset><legend>${L.names?.[k] || k}</legend>${Array.isArray(s[k][0])
         ? `<div class="matrixin" style="grid-template-columns:repeat(${s[k][0].length},auto)">${s[k].map((r, i) => r.map((_, j) => cell(k, i + '.' + j, `row ${i + 1}, column ${j + 1}`)).join('')).join('')}</div>`
         : s[k].map((_, i) => cell(k, i, `number ${i + 1}`)).join('')}</fieldset>`).join('');
@@ -88,14 +89,15 @@ const Kit = (() => {
   // A number box holds one entry of a vector ("1") or of a matrix ("0.1", row and column).
   const held = e => e.dataset.n.split('.').reduce((x, i) => x[i], s[e.dataset.k]);
   // The - and + buttons beside a slider. Fine sliders move in tenths, so that a few clicks get somewhere.
-  function nudge(c, by) { const size = c.step || 0.1, x = Math.round((s[c.key] + by * (size < 0.05 ? 0.1 : size)) / size) * size; go({ [c.key]: +Math.max(c.min, Math.min(c.max, x)).toFixed(4) }); }
+  function nudge(c, by) { put(c, s[c.key] + by * ((c.step || 0.1) < 0.05 ? 0.1 : c.step || 0.1)); }
+  const put = (c, x) => { const size = c.step || 0.1; go({ [c.key]: +Math.max(c.min, Math.min(c.max, Math.round(x / size) * size)).toFixed(4) }); };
   function stop() { clearTimeout(timer); cancelAnimationFrame(raf); playing = false; $('play').textContent = played ? 'Play again' : 'Play'; }
   // Play runs the motion of this step once and stops there, so there is time to read before going on.
   function play() {
     unaid(); playing = true; $('play').textContent = 'Stop';
     const p = step(), { key, path: way, ms = 3600, whole } = p.sweep, t0 = performance.now(), set = x => go({ [key]: whole ? Math.round(x) : +x.toFixed(3) }), end = () => { played = true; stop(); render(); };
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) { // show the main positions one by one instead of moving
-      const stops = whole ? Array.from({ length: Math.abs(way.at(-1) - way[0]) + 1 }, (_, i) => way[0] + i * Math.sign(way.at(-1) - way[0])) : way; let i = 0;
+      const far = way.at(-1) - way[0], count = Math.min(8, Math.abs(far)), stops = whole ? Array.from({ length: count + 1 }, (_, i) => way[0] + far * i / count) : way; let i = 0;
       const next = () => { set(stops[i++]); timer = setTimeout(i < stops.length ? next : end, 1200); }; return next();
     }
     const tick = t => {
@@ -126,8 +128,10 @@ const Kit = (() => {
     for (const l of lessons) { states[l.id] = { step: 0, done: {}, ...copy(l.state) }; for (const [k, x] of Object.entries(saved?.states?.[l.id] || {})) if (fits(l, k, x)) states[l.id][k] = x; }
     $('tabs').innerHTML = lessons.map(l => `<a href="#${l.id}">${l.tab}</a>`).join('');
     // A tip is grabbed by the name of its vector, or by "A.0" for the first column of the matrix A.
+    // If the name belongs to a slider, dragging moves the slider: to the x of the point, or to drag(point) if the slider has that.
     space = Space($('space'), { onDrag(key, p) {
-      stop(); const [k, col] = key.split('.'), v = p.slice(0, s[k].length).map(x => Math.max(-LIMIT, Math.min(LIMIT, snap(x))));
+      stop(); const [k, col] = key.split('.'), c = step().controls?.find(c => c.key === k); if (c) return put(c, c.drag ? c.drag(p) : p[0]);
+      const v = p.slice(0, s[k].length).map(x => Math.max(-limit(), Math.min(limit(), snap(x))));
       go(col === undefined ? L.grab?.(s, key, v) || { [k]: v } : { [k]: s[k].map((r, i) => r.map((x, j) => (j === +col ? v[i] : x))) });
     } });
     if (typeof Table !== 'undefined') sheets = Table($('space'), { onTap(cell) { stop(); go(step().tap(s, cell) || {}); } });
@@ -138,7 +142,7 @@ const Kit = (() => {
     $('reset').onclick = () => { stop(); space.reset(); const { step, done } = s; go({ ...copy(L.state), step, done }); };
     $('controls').oninput = e => { stop(); go({ [step().controls[e.target.dataset.i].key]: +e.target.value }); };
     $('controls').onclick = e => { const b = e.target.closest('button'); if (!b) return; stop(); const c = step().controls[b.dataset.i]; if (b.dataset.by) return nudge(c, +b.dataset.by); go(c.run ? c.run(s, b.dataset.v) : { [c.key]: b.dataset.v }); };
-    $('nums').oninput = e => { stop(); const { k, n } = e.target.dataset, v = copy(s[k]), at = n.split('.'), x = parseFloat(e.target.value); if (!Number.isFinite(x)) return; (at.length > 1 ? v[at[0]] : v)[at.at(-1)] = Math.max(-LIMIT, Math.min(LIMIT, x)); go({ [k]: v }); };
+    $('nums').oninput = e => { stop(); const { k, n } = e.target.dataset, v = copy(s[k]), at = n.split('.'), x = parseFloat(e.target.value); if (!Number.isFinite(x)) return; (at.length > 1 ? v[at[0]] : v)[at.at(-1)] = Math.max(-limit(), Math.min(limit(), x)); go({ [k]: v }); };
     $('nums').addEventListener('focusout', e => { if (s[e.target.dataset.k]) e.target.value = +held(e.target).toFixed(2); }); // tidy up what was typed
     $('copy').onclick = async () => { try { await navigator.clipboard.writeText(L.code(s)); $('copy').textContent = 'Copied'; } catch { getSelection().selectAllChildren($('src')); $('copy').textContent = 'Selected, now press copy'; } setTimeout(() => { $('copy').textContent = 'Copy code'; }, 2000); };
     const root = document.documentElement, name = () => { const t = `Switch to the ${root.dataset.look ? 'gold' : 'paper'} theme`; $('look').title = t; $('look').setAttribute('aria-label', t); };
@@ -147,6 +151,7 @@ const Kit = (() => {
     const themeWatch = new MutationObserver(recolour); themeWatch.observe(root, { attributes: true, attributeFilter: ['data-theme', 'data-look'] });
     matchMedia('(prefers-color-scheme: dark)').addEventListener('change', recolour);
     addEventListener('resize', () => repaint?.());
+    document.fonts?.ready.then(() => repaint?.()); // text on a canvas waits for the fonts
     addEventListener('pagehide', () => { if (saving) store(); }); // a change made just before leaving counts too
     addEventListener('hashchange', () => { open(location.hash.slice(1)); scrollTo({ top: 0, behavior: 'instant' }); save(); });
     Blocks.init(saved?.blocks); open(location.hash.slice(1) || saved?.id);
@@ -154,4 +159,4 @@ const Kit = (() => {
   }
   return { add: l => lessons.push(l), start, go, lessons, copy, state: () => s, lesson: () => L, save, space: () => space, open };
 })();
-if (typeof module !== 'undefined') module.exports = { Kit, arrow, path, area, dots, O };
+if (typeof module !== 'undefined') module.exports = { Kit, arrow, path, area, dots, segs, O };
