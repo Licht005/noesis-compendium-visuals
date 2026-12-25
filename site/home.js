@@ -108,6 +108,15 @@
           view: { mode: '2d', bare: true, r: 2.3, c: [0, 1.2] }, text: `Drag the circled point. If ${Math.round(p * 100)}% are sick, a positive test is right in ${Math.round(100 * p * 0.95 / (p * 0.95 + (1 - p) * 0.1))}% of cases.` };
       });
     },
+    'chapter-06/': box => {
+      // Two kinds of fruit and one unknown. Its five nearest neighbours vote.
+      const KNOWN = [[[-1.9, -0.6], [-1.5, 0.9], [-1.1, -1.2], [-0.8, 0.1], [-0.4, -0.7], [-2.3, 0.3], [-0.1, 0.6], [-1.6, -1.7], [0.3, -1.3]], [[1.9, 0.9], [1.3, 0.2], [0.9, 1.4], [0.5, 0.2], [1.6, -0.6], [2.4, 0.1], [0.1, 1.5], [2.1, 1.7], [1, -0.4]]], all = KNOWN.flatMap((l, k) => l.map(p => ({ p, k })));
+      scene(box, { new: [0, 0] }, s => {
+        const near = all.map(e => ({ ...e, d: V.len(V.sub(e.p, s.new)) })).sort((a, b) => a.d - b.d).slice(0, 5), orange = near.filter(e => e.k).length;
+        return { items: [...near.map((e, i) => ({ id: 'l' + i, type: 'path', pts: [s.new, e.p], col: e.k ? 'k' : 'q', w: 2.5 })), ...KNOWN.map((pts, k) => ({ id: 'c' + k, type: 'dots', pts, col: k ? 'k' : 'q', size: 6 })), { id: 'new', type: 'dots', pts: [s.new], col: 'ink', size: 8, grab: 'new' }],
+          view: { mode: '2d', r: 2.6, c: [0, 0] }, text: `Drag the ringed dot. Of its five nearest neighbours, ${orange} ${orange === 1 ? 'is' : 'are'} orange, so it is called ${orange > 2 ? 'orange' : 'blue'}.` };
+      });
+    },
     'attention/': box => {
       box.innerHTML = `<div class="shares" role="img" aria-label="Table of how much each word looks at the others" style="grid-template-columns:4.6em repeat(${words.length},minmax(0,1fr))">${shares[0].map((r, i) => `<span>${words[i]}</span>` + r.map(v => `<i style="--w:${v.toFixed(3)}" title="${pct(v)}"></i>`).join('')).join('')}</div>`;
     },
@@ -118,7 +127,7 @@
   $('ready').innerHTML = [...ready, ...partly].sort((a, b) => number(a) - number(b)).map(c => {
     const url = c.url || c.part[1];
     return `<article class="chapter">${PICTURES[url] ? `<div class="picture" data-url="${url}"></div>` : ''}<div class="about"><h3>${number(c)}. ${c.name}</h3><p>${c.url ? c.about : `One lesson is ready so far: ${c.part[0].toLowerCase()}.`}</p>${
-      c.lessons ? `<ul>${c.lessons.map(([id, title]) => `<li><a href="${url}#${id}">${title}</a></li>`).join('')}</ul>` : ''}<a class="button" href="${url}">${c.url ? `Open ${c.name.toLowerCase()}` : 'Open the lesson'}</a></div></article>`;
+      c.lessons ? `<ul>${c.lessons.map(([id, title]) => `<li><a href="${url}#${id}">${title}</a></li>`).join('')}${c.url && c.part ? `<li><a href="${c.part[1]}">${c.part[0]}</a></li>` : ''}</ul>` : ''}<a class="button" href="${url}">${c.url ? `Open ${c.name.toLowerCase()}` : 'Open the lesson'}</a></div></article>`;
   }).join('');
   $('later').innerHTML = later.map(c => `<li><i>${number(c)}</i><b>${c.name}</b><span>${c.about}</span></li>`).join('');
   document.querySelectorAll('.picture').forEach(e => PICTURES[e.dataset.url](e));

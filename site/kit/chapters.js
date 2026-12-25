@@ -1,7 +1,7 @@
 // The one list of chapters. The Chapters menu on every page and the home page are both built from it.
 // Every page has a <button id="chapters"> in its header and loads this file.
 // When a chapter is ready, give it a url (from the site folder), a note and its lessons, each as [id, title].
-// Nothing else needs to change. If only one lesson of a chapter is ready, use part: [name, url] instead.
+// Nothing else needs to change. If only one lesson of a chapter is ready, use part: [name, url] instead. With both, part is one more page that belongs to the chapter.
 const CHAPTERS = [
   { name: 'Vectors', about: 'Arrows, lengths, distances, products and basis', url: 'chapter-01/', note: '5 lessons',
     lessons: [['vector-spaces', 'Vector spaces'], ['vector-properties', 'Vector properties'], ['norms-and-metrics', 'Norms and metrics'], ['products', 'Vector products'], ['basis-and-duality', 'Basis and duality']] },
@@ -13,7 +13,8 @@ const CHAPTERS = [
     lessons: [['fundamentals', 'Fundamentals of statistics'], ['measures', 'Statistical measures'], ['sampling', 'Sampling'], ['hypothesis-testing', 'Hypothesis testing'], ['inference', 'Statistical inference']] },
   { name: 'Probability', about: 'Counting, distributions, Bayes and bits', url: 'chapter-05/', note: '5 lessons',
     lessons: [['counting', 'Counting'], ['probability-concepts', 'Probability concepts'], ['distributions', 'Probability distributions'], ['bayesian', 'Bayesian methods and sequences'], ['information-theory', 'Information theory']] },
-  { name: 'Machine learning', about: 'Classical methods, deep learning and reinforcement learning', part: ['How attention works', 'attention/'] },
+  { name: 'Machine learning', about: 'Classical methods, deep learning and reinforcement learning', url: 'chapter-06/', note: '5 lessons', part: ['How attention works', 'attention/'],
+    lessons: [['classical', 'Classical machine learning'], ['gradient', 'Learning with gradients'], ['deep-learning', 'Deep learning'], ['reinforcement-learning', 'Reinforcement learning'], ['distributed', 'Training on many machines']] },
   { name: 'Computational linguistics', about: 'Language, transformers and language models' },
   { name: 'Computer vision', about: 'Images, detection, segmentation and diffusion' },
   { name: 'Signal processing', about: 'Sampling, convolution, Fourier and filters' },
@@ -45,7 +46,7 @@ if (typeof document !== 'undefined') {
     return `<a href="${u.href}"${now ? ' aria-current="page"' : ''}><b>${name}</b><span>${now ? 'You are here' : note}</span></a>`;
   };
   const row = c => {
-    if (c.url) return `<li class="ready">${link(c.name, c.note, c.url)}</li>`;
+    if (c.url) return `<li class="ready">${link(c.name, c.note, c.url)}${c.part ? link(c.part[0], 'Part of this chapter', c.part[1]) : ''}</li>`;
     if (c.part) return `<li><p>${c.name}<span>Partly ready</span></p>${link(c.part[0], 'Ready', c.part[1])}</li>`;
     return `<li><p>${c.name}<span>Not ready yet</span></p></li>`;
   };
