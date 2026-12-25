@@ -8,6 +8,7 @@ const rowsOf = v => norms(v).map(([l, x, col]) => [l, x, { max: 12, col }]);
 
 Kit.add({
   id: 'norms-and-metrics', tab: 'Norms', title: 'Norms and metrics',
+  intro: 'There is more than one way to measure how long or how far. Compare them on the same picture.',
   state: { v: [4, 3], p: 2, a: [3, 1], b: [-1, 3], tri: 'two', from: [-3, -1], to: [2, 2], met: 'two' },
   names: { a: 'u', b: 'v', from: 'u', to: 'v' },
   eq: [[0, '‖<i>v</i>‖<sub>p</sub>'], '= (', [1, '|<i>v</i><sub>1</sub>|<sup>p</sup>'], '+ … + |<i>v</i><sub>n</sub>|<sup>p</sup> )', [3, '<sup>1/p</sup>']],
@@ -20,7 +21,7 @@ Kit.add({
       text: 'In a city you cannot walk through buildings. The <b>Manhattan norm</b>, or L1, counts the blocks along each street. Every route that never doubles back has the same length. Equal sizes now form a diamond.',
       draw: s => [path('ball', ring(1, V.norm(s.v, 1)), 'k', { w: 2 }), path('st', streets(s.v), 'k', { w: 6, alpha: 0.8 }), arrow('v', O, s.v, 'ink', `v, L1 = ${n2(V.norm(s.v, 1))}`, { grab: 'v', w: 3 })],
       rows: s => rowsOf(s.v), worked: s => `|${n2(s.v[0])}| + |${n2(s.v[1])}| = ${n2(V.norm(s.v, 1))}`, nums: ['v'],
-      try: { say: 'find a v where L1 and L2 agree.', ok: s => V.len(s.v) > 0 && Math.abs(V.norm(s.v, 1) - V.len(s.v)) < 1e-9, won: 'With only one street to walk, both routes are the same.' } },
+      try: { say: 'find a v where L1 and L2 agree.', show: { v: [4, 0] }, ok: s => V.len(s.v) > 0 && Math.abs(V.norm(s.v, 1) - V.len(s.v)) < 1e-9, won: 'With only one street to walk, both routes are the same.' } },
     { name: 'L∞', title: 'Only the biggest one counts', r: 5.4, c: [1, 1],
       text: 'The <b>max norm</b>, or L∞, looks at the largest entry and ignores the rest. Equal sizes form a square. Move the tip along one side of the square and the size does not change.',
       draw: s => { const i = longest(s.v), leg = i ? [[s.v[0], 0], s.v] : [[0, 0], [s.v[0], 0]]; return [path('ball', ring(Infinity, V.norm(s.v, Infinity)), 'v', { w: 2 }), path('st', leg, 'v', { w: 7, alpha: 0.8 }), arrow('v', O, s.v, 'ink', `v, L∞ = ${n2(V.norm(s.v, Infinity))}`, { grab: 'v', w: 3 })]; },
@@ -37,7 +38,7 @@ Kit.add({
       rows: s => { const p = ps[s.tri]; return [['‖u‖', V.norm(s.a, p), { max: 24, col: 'q' }], ['‖v‖', V.norm(s.b, p), { max: 24, col: 'k' }], ['‖u‖ + ‖v‖', V.norm(s.a, p) + V.norm(s.b, p), { max: 24, col: 'ink' }], ['‖u + v‖', V.norm(V.add(s.a, s.b), p), { max: 24, col: 'v' }]]; },
       worked: s => { const p = ps[s.tri], gap = V.norm(s.a, p) + V.norm(s.b, p) - V.norm(V.add(s.a, s.b), p); return gap < -1e-9 ? '<b>Rule broken.</b> The shortcut came out longer than the detour, so p = ½ does not give a norm.' : gap < 1e-9 ? 'Exactly equal here: the detour costs nothing extra.' : `The detour is ${n2(gap)} longer.`; },
       controls: [{ type: 'choice', key: 'tri', label: 'Measure with', options: [['one', 'L1'], ['two', 'L2'], ['max', 'L∞'], ['half', 'p = ½']] }], nums: ['a', 'b'],
-      try: { say: 'find a setting that breaks the triangle rule.', ok: s => { const p = ps[s.tri]; return V.norm(V.add(s.a, s.b), p) > V.norm(s.a, p) + V.norm(s.b, p) + 1e-9; }, won: 'This is why p has to be at least 1.' } },
+      try: { say: 'find a setting that breaks the triangle rule.', show: { a: [3, 0], b: [0, 3], tri: 'half' }, ok: s => { const p = ps[s.tri]; return V.norm(V.add(s.a, s.b), p) > V.norm(s.a, p) + V.norm(s.b, p) + 1e-9; }, won: 'This is why p has to be at least 1.' } },
     { name: 'Distance', title: 'From size to distance', r: 5, c: [0, 0.5],
       text: 'A <b>metric</b> says how far apart two vectors are. The easiest way to get one: subtract, then measure what is left with a norm. Distance is never negative, is 0 only for the same point, and is the same in both directions.',
       draw: s => { const d = V.sub(s.to, s.from), i = longest(d), sh = pts => pts.map(p => V.add(s.from, p)), way = s.met === 'one' ? streets(d) : s.met === 'two' ? [[0, 0], d] : i ? [[d[0], 0], d] : [[0, 0], [d[0], 0]]; return [path('box', sh([[0, 0], [d[0], 0], d]), 'soft', { dash: [3, 6] }), path('way' + s.met, sh(way), 'v', { w: 6 }), dots('a', [s.from], 'q', { size: 8, grab: 'from', label: `u ${vec(s.from)}` }), dots('b', [s.to], 'k', { size: 8, grab: 'to', label: `v ${vec(s.to)}` })]; },

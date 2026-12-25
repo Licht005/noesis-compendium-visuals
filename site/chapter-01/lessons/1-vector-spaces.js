@@ -1,7 +1,11 @@
 // A lesson is one object. Copy this file to start a new one.
 //   state     the numbers a learner can change
 //   eq        the equation at the top. [2, 'c'] is a part that jumps to step 2 (steps count from 0)
+//             leave it out to list the step names instead
+//   intro     one plain sentence on what the lesson is about
 //   steps     each step says what to draw, which rows of numbers to show and which controls to offer
+//             sweep is what Play moves, more holds side notes, extra marks a step that is fine to skip
+//             try is a task: say asks, ok checks, show holds one answer for the "Show me" button
 //   lab       one free experiment under the lesson
 //   builder   the blocks to connect, and what each task should compute
 //   code      NumPy that gives the same numbers
@@ -35,6 +39,7 @@ const sheet = s => { const up = V.scale(s.shift, NORMAL), a = V.add(up, V.scale(
 
 Kit.add({
   id: 'vector-spaces', tab: 'Spaces', title: 'Vector spaces',
+  intro: 'A vector is an arrow, and it is also a list of numbers. See how arrows are added and stretched, and which sets of them hold together.',
   state: { a: [3, 2, 4], u: [3, 1], v: [1, 2], c: 1.5, order: 'uv', rule: 'dist', set: 'plane', p: 1, q: 1, shift: 0 },
   eq: [[2, '<i class="v">c</i>'], '(', [1, '<i>u</i> + <i class="k">v</i>'], ')', [3, '='], '<i class="v">c</i><i>u</i> + <i class="v">c</i><i class="k">v</i>', [4, '∈ <i>V</i>']],
   // A learner drags a tip: return what should change. Leave this out if the state key and the grab name match.
@@ -45,7 +50,7 @@ Kit.add({
       draw: s => { const [x, y, z] = s.a; return [path('x', [O, [x, 0, 0]], 'k', { w: 3 }), path('y', [[x, 0, 0], [x, y, 0]], 'k', { w: 3 }), path('z', [[x, y, 0], [x, y, z]], 'k', { w: 3 }), arrow('a', O, s.a, 'q', `a ${vec(s.a)}`, { grab: 'a', w: 6 })]; },
       rows: s => s.a.map((x, i) => ['along ' + 'xyz'[i], x, { max: 6, both: true }]),
       worked: s => `a = ${vec(s.a)}`, nums: ['a'],
-      try: { say: 'lay the arrow flat on the floor.', ok: s => s.a[2] === 0 && V.len(s.a) > 0, won: 'With z = 0 only two directions are left.' } },
+      try: { say: 'lay the arrow flat on the floor.', show: { a: [3, 2, 0] }, ok: s => s.a[2] === 0 && V.len(s.a) > 0, won: 'With z = 0 only two directions are left.' } },
     { name: 'Add', title: 'Add: one walk, then the next', r: 4.6, c: [1.5, 1.5],
       text: 'Treat each vector as walking directions. Follow the first, then start the second where you stopped. The pink arrow goes straight from start to finish: that is <b>u + v</b>. Swap the order and you still arrive at the same place.',
       draw: s => { const sum = V.add(s.u, s.v), first = s.order === 'uv'; return [area('p', [O, s.u, sum, s.v], 'v', { alpha: 0.5, edge: false }),
@@ -53,14 +58,14 @@ Kit.add({
       rows: s => [['x', `${br(s.u[0])} + ${br(s.v[0])} = ${n2(s.u[0] + s.v[0])}`], ['y', `${br(s.u[1])} + ${br(s.v[1])} = ${n2(s.u[1] + s.v[1])}`]],
       worked: 'Add matching numbers. Subtracting works the same way: u − v is u + (−v).',
       controls: [{ type: 'choice', key: 'order', label: 'Walk order', options: [['uv', 'u, then v'], ['vu', 'v, then u']] }], nums: ['u', 'v'],
-      try: { say: 'make u and v cancel, so you end where you began.', ok: s => V.len(V.add(s.u, s.v)) === 0 && V.len(s.u) > 0, won: 'v is now the inverse of u, written −u.' } },
+      try: { say: 'make u and v cancel, so you end where you began.', show: { u: [3, 1], v: [-3, -1] }, ok: s => V.len(V.add(s.u, s.v)) === 0 && V.len(s.u) > 0, won: 'v is now the inverse of u, written −u.' } },
     { name: 'Scale', title: 'Scale: stretch, shrink or flip', r: 6, c: [0, 0],
       text: 'Multiply every number by the same <b>scalar</b> c. The arrow stays on its own line. It gets longer when c is above 1, shorter between 0 and 1, and turns round when c is negative.',
       draw: s => { const far = V.scale(20, V.unit(s.u)); return [path('l', [V.scale(-1, far), far], 'soft', { dash: [3, 6], alpha: 0.7 }), arrow('cu', O, V.scale(s.c, s.u), 'v', `cu ${vec(V.scale(s.c, s.u))}`, { w: 8, alpha: 0.85 }), arrow('u', O, s.u, 'q', 'u', { grab: 'u', w: 3.5 })]; },
       rows: s => s.u.map((x, i) => ['xy'[i], `${n2(s.c)} × ${br(x)} = ${n2(s.c * x)}`]),
       worked: s => (s.c === 0 ? 'c = 0 gives the zero vector, whatever u was.' : s.c === -1 ? 'c = −1 gives the inverse: same length, opposite way.' : s.c === 1 ? 'c = 1 changes nothing.' : `The arrow is ${n2(Math.abs(s.c))} times as long${s.c < 0 ? ' and points the other way' : ''}.`),
       controls: [{ key: 'c', label: 'c =', min: -2, max: 2, step: 0.1 }], nums: ['u'], sweep: { key: 'c', path: [1, 2, -1.5, 0, 1.5], ms: 6000 },
-      try: { say: 'turn u into the zero vector without moving u.', ok: s => s.c === 0 && V.len(s.u) > 0, won: '0 times any vector is the zero vector.' } },
+      try: { say: 'turn u into the zero vector without moving u.', show: { u: [3, 1], c: 0 }, ok: s => s.c === 0 && V.len(s.u) > 0, won: '0 times any vector is the zero vector.' } },
     { name: 'Rules', title: 'Rules that never break', r: 6.4, c: [2, 2],
       text: s => RULES[s.rule].text,
       draw: s => RULES[s.rule].draw(s), rows: s => { const [l, r] = RULES[s.rule].sides(s); return [[RULES[s.rule].names[0], vec(l)], [RULES[s.rule].names[1], vec(r)]]; },
@@ -72,7 +77,7 @@ Kit.add({
       rows: s => { const { S, u, v } = inside(s), t = p => `${vec(p)} ${S.has(p) ? 'inside' : '<b>outside</b>'}`; return [['u + v', t(V.add(u, v))], ['cu', t(V.scale(s.c, u))], ['zero vector', t([0, 0])]]; },
       worked: s => SETS[s.set].note,
       controls: [{ type: 'choice', key: 'set', label: 'Set', options: [['plane', 'Whole plane'], ['ints', 'Whole numbers'], ['half', 'Upper half'], ['line', 'Line through 0'], ['off', 'Shifted line']], }, { key: 'c', label: 'c =', min: -2, max: 2, step: 0.1 }],
-      try: { say: 'pick the whole numbers and find a c that breaks out.', ok: s => s.set === 'ints' && !SETS.ints.has(V.scale(s.c, inside(s).u)), won: 'So whole numbers are not a vector space over the real numbers.' } },
+      try: { say: 'pick the whole numbers and find a c that breaks out.', show: { set: 'ints', u: [3, 1], c: 0.5 }, ok: s => s.set === 'ints' && !SETS.ints.has(V.scale(s.c, inside(s).u)), won: 'So whole numbers are not a vector space over the real numbers.' } },
     { name: 'Subspaces', title: 'A smaller space inside', mode: '3d', r: 5.2, c: [0.5, 0.5, 1.2],
       text: 'Think of 3D space as a room, and a flat sheet through its centre as a <b>subspace</b>. Any mix of two arrows on the sheet stays on the sheet. Move the sheet off centre and that stops working, because the zero vector is no longer on it.',
       draw: s => { const { a, b, sum, up } = sheet(s), k = 1.5, at = (x, y) => V.add(up, V.add(V.scale(x, SA), V.scale(y, SB))); return [area('s', [at(-k, -k), at(k, -k), at(k, k), at(-k, k)], 'q', { alpha: 0.8 }), arrow('a', O, a, 'q', 'u'), arrow('b', O, b, 'k', 'v'), arrow('sum', O, sum, 'v', s.shift ? 'u + v has left the sheet' : 'u + v', { w: 6 }), dots('o', [O], 'ink', { size: 6, label: 'zero' })]; },

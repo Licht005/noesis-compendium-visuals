@@ -7,6 +7,7 @@ const has = v => V.len(v) > 0;
 
 Kit.add({
   id: 'vector-properties', tab: 'Properties', title: 'Vector properties',
+  intro: 'How long is an arrow, where does it point, and does it add anything new to the arrows you already have?',
   state: { a: [3, 2, 4], d: [3, 2], at: [-4, 1], b: [2, 1], k: -1.5, p: [3, 1], q: [1, 3], m: 0.8, n: 0.6, lift: 0, b3: PB, f: [3, 4], t: 1 },
   names: { d: 'v', p: 'u', q: 'v', f: 'a' },
   eq: [[5, '<i>â</i>'], '=', [1, '<i>a</i>'], '/', [0, '‖<i>a</i>‖']],
@@ -16,7 +17,7 @@ Kit.add({
       draw: s => { const [x, y] = s.a, foot = [x, y, 0]; return [area('t', [O, foot, s.a], 'q', { alpha: 0.6, edge: false }), path('x', [O, [x, 0, 0], foot], 'soft', { w: 2 }), path('fl', [O, foot], 'k', { w: 3.5, at: 'mid', label: n2(Math.hypot(x, y)) }), path('up', [foot, s.a], 'soft', { w: 2 }), arrow('a', O, s.a, 'q', `a, length ${n2(V.len(s.a))}`, { grab: 'a', w: 6 })]; },
       rows: s => s.a.map((x, i) => [`${'xyz'[i]}²`, x * x, { max: 36 }]), nums: ['a'],
       worked: s => `√(${s.a.map(x => n2(x * x)).join(' + ')}) = √${n2(V.dot(s.a, s.a))} = ${n2(V.len(s.a))}`,
-      try: { say: 'find an arrow whose length is exactly 3 and that is not on an axis.', ok: s => Math.abs(V.len(s.a) - 3) < 1e-6 && s.a.filter(x => x).length > 1, won: '1² + 2² + 2² = 9 is one way to do it.' } },
+      try: { say: 'find an arrow whose length is exactly 3 and that is not on an axis.', show: { a: [1, 2, 2] }, ok: s => Math.abs(V.len(s.a) - 3) < 1e-6 && s.a.filter(x => x).length > 1, won: '1² + 2² + 2² = 9 is one way to do it.' } },
     { name: 'Equality', title: 'Same arrow, different place', r: 6, c: [0, 1],
       text: 'A vector is a movement, not a location. Both arrows say “go this far across, this far up”, so they are <b>equal</b> even though they start in different places. Drag the start of the second one anywhere.',
       draw: s => [arrow('v', O, s.d, 'q', `v ${vec(s.d)}`, { grab: 'd', w: 6 }), arrow('w', s.at, V.add(s.at, s.d), 'k', `w ${vec(s.d)}`, { w: 6 }), dots('at', [s.at], 'k', { size: 6, grab: 'at', label: 'start' })],
@@ -33,7 +34,7 @@ Kit.add({
       draw: s => { const ok = has(s.p) && has(s.q), g = ok ? V.angle(s.p, s.q) : 0, r = ok ? Math.min(1.1, V.len(s.p) * 0.6, V.len(s.q) * 0.6) : 0, U = V.unit(s.p), W = V.unit(s.q), sq = ok && Math.abs(g - 90) < 1e-6; return [ok && sq ? path('arc', [V.scale(0.5, U), V.scale(0.5, V.add(U, W)), V.scale(0.5, W)], 'v', { w: 3, label: '90°', at: 'mid' }) : path('arc', ok ? arc(s.p, s.q, r) : [O, O], 'v', { w: 3 }), arrow('u', O, s.p, 'q', 'u', { grab: 'p', w: 6 }), arrow('v', O, s.q, 'k', 'v', { grab: 'q', w: 6 })]; },
       rows: s => (has(s.p) && has(s.q) ? [['Degrees', V.angle(s.p, s.q), { max: 180, col: 'v' }]] : [['Angle', 'a zero vector has no direction']]),
       worked: s => { if (!has(s.p) || !has(s.q)) return ''; const g = V.angle(s.p, s.q); return Math.abs(g - 90) < 1e-6 ? 'Exactly 90°: orthogonal.' : g < 0.01 ? '0°: parallel, same way.' : g > 179.99 ? '180°: parallel, opposite ways.' : g < 90 ? 'Below 90°: they partly agree.' : 'Above 90°: they partly oppose each other.'; },
-      nums: ['p', 'q'], try: { say: 'make a right angle without using either axis.', ok: s => has(s.p) && has(s.q) && Math.abs(V.dot(s.p, s.q)) < 1e-9 && s.p[0] * s.p[1] !== 0, won: 'Swap the two numbers of a vector and change one sign. It always works.' } },
+      nums: ['p', 'q'], try: { say: 'make a right angle without using either axis.', show: { p: [3, 1], q: [-1, 3] }, ok: s => has(s.p) && has(s.q) && Math.abs(V.dot(s.p, s.q)) < 1e-9 && s.p[0] * s.p[1] !== 0, won: 'Swap the two numbers of a vector and change one sign. It always works.' } },
     { name: 'Independence', title: 'Does it add anything new?', mode: '3d', r: 4.2, c: [1, 1, 1],
       text: 'Scaling and adding <b>a</b> and <b>b</b> can reach every point on this sheet. If <b>c</b> lies on the sheet it can be built from them, so the three are <b>linearly dependent</b>. Lift c off the sheet and it brings a new direction.',
       draw: s => { const at = (x, y) => V.add(V.scale(x, PA), V.scale(y, PB)), c = third(s), foot = at(s.m, s.n); return [area('s', [at(-0.6, -0.6), at(1.5, -0.6), at(1.5, 1.5), at(-0.6, 1.5)], 'soft', { alpha: 0.7 }), path('r', [O, V.scale(s.m, PA), foot], 'v', { w: 2.5, dash: [5, 5] }), path('l', [foot, c], 'v', { w: 2, dash: [2, 5] }), arrow('a', O, PA, 'q', 'a'), arrow('b', O, PB, 'k', 'b'), arrow('c', O, c, 'v', 'c', { w: 6 })]; },
@@ -46,7 +47,7 @@ Kit.add({
       rows: s => { const l = V.len(s.f); return l ? s.f.map((x, i) => ['xy'[i], `${br(x)} ÷ ${n2(l)} = ${n2(x / l)}`]) : []; },
       worked: s => (has(s.f) ? `Length before: ${n2(V.len(s.f))}. Length after: 1.` : 'The zero vector has no direction, so it cannot be normalised.'),
       nums: ['f'], controls: [{ key: 't', label: 'Shrink to length 1', min: 0, max: 1, step: 0.01, show: t => Math.round(t * 100) + '%' }], sweep: { key: 't', path: [0, 1], ms: 2600 },
-      try: { say: 'find an a that is already a unit vector.', ok: s => Math.abs(V.len(s.f) - 1) < 1e-6, won: 'Dividing by 1 leaves it alone.' } },
+      try: { say: 'find an a that is already a unit vector.', show: { f: [0.6, 0.8] }, ok: s => Math.abs(V.len(s.f) - 1) < 1e-6, won: 'Dividing by 1 leaves it alone.' } },
   ],
   lab: {
     html: `<div class="split"><div><h2>Sparse or dense?</h2><p>A vector is <b>sparse</b> when most of its numbers are zero, and <b>dense</b> when most are not. For a sparse vector you can skip the zeros and keep only a position and a value for each number that is left.</p>
