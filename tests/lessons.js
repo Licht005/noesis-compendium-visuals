@@ -2,7 +2,7 @@
 const fs = require('fs'), path = require('path'), vm = require('vm'), A = require('assert'), site = path.join(__dirname, '../site');
 module.exports = folder => {
   const box = { console, out: {} }, read = f => fs.readFileSync(path.join(site, f), 'utf8'), files = fs.readdirSync(path.join(site, folder, 'lessons')).sort(); vm.createContext(box);
-  vm.runInContext([...['vec', 'mat', 'calc', 'stat', 'table', 'lesson', 'blocks'].map(f => read(`kit/${f}.js`)), ...files.map(f => read(`${folder}/lessons/${f}`)), 'Object.assign(out,{V,M,BLOCKS,lessons:Kit.lessons,graph,solves,used,evaluate,inputsOf,Stat})'].join('\n'), box);
+  vm.runInContext([...['vec', 'mat', 'calc', 'stat', 'chance', 'table', 'lesson', 'blocks'].map(f => read(`kit/${f}.js`)), ...files.map(f => read(`${folder}/lessons/${f}`)), 'Object.assign(out,{V,M,BLOCKS,lessons:Kit.lessons,graph,solves,used,evaluate,inputsOf,Stat,Chance})'].join('\n'), box);
   const { V, M, BLOCKS, lessons, graph, solves, used } = box.out; A.strictEqual(lessons.length, files.length);
   const html = read(folder + '/index.html'); for (const f of files) A(html.includes('lessons/' + f), `${f} is not loaded by the page`);
   let seed = 3; const rnd = () => Math.round(((seed = (seed * 16807) % 2147483647) / 2147483647) * 24 - 12) / 2; let drawn = 0;
