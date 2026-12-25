@@ -29,6 +29,7 @@ jobs:
       - run: node tests/chapter-03.test.js
       - run: node tests/chapter-04.test.js
       - run: node tests/chapter-05.test.js
+      - run: node tests/chapter-06.test.js
       - run: node tests/chapters.test.js
       - uses: actions/upload-pages-artifact@v5
         with:
