@@ -30,6 +30,7 @@ const BLOCKS = {
   max: { name: 'Largest entry', ins: [''], about: 'Keeps only the largest entry of one vector.', run([a]) { needVec(a); return Math.max(...a); } },
   mean: { name: 'Average', ins: [''], about: 'Adds up a vector and divides by how many numbers it has.', run([a]) { needVec(a); return a.reduce((x, y) => x + y, 0) / a.length; } },
   centre: { name: 'Minus average', ins: [''], about: 'Subtracts the average of a vector from each of its numbers.', run([a]) { needVec(a); const m = a.reduce((x, y) => x + y, 0) / a.length; return a.map(x => x - m); } },
+  bits: { name: 'Surprisal', ins: [''], about: 'Minus the base 2 logarithm of every chance, so 1/8 becomes 3 bits.', run: each(x => { if (x <= 0) throw Error('Only chances above 0 have a surprisal.'); return -Math.log2(x) + 0; }) },
   root: { name: 'Square root', ins: [''], about: 'The square root of a number.', run([x]) { needNum(x); if (x < 0) throw Error('A negative number has no real square root.'); return Math.sqrt(x); } },
   over: { name: 'One over', ins: [''], about: 'Turns x into 1 ÷ x.', run([x]) { needNum(x); return divide(1, x); } },
   times: { name: 'Multiply', ins: ['A', 'B'], about: 'Multiplies two single numbers.', run([a, b]) { needNum(a, b); return a * b; } },
