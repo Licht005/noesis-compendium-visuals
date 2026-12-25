@@ -92,12 +92,12 @@ const Kit = (() => {
   function nudge(c, by) { put(c, s[c.key] + by * ((c.step || 0.1) < 0.05 ? 0.1 : c.step || 0.1)); }
   const put = (c, x) => { const size = c.step || 0.1; go({ [c.key]: +Math.max(c.min, Math.min(c.max, Math.round(x / size) * size)).toFixed(4) }); };
   function stop() { clearTimeout(timer); cancelAnimationFrame(raf); playing = false; $('play').textContent = played ? 'Play again' : 'Play'; }
-  // Play runs the motion of this step once and stops there, so there is time to read before going on.
+  // Play runs the motion of this step once and stops there, so there is time to read before going on. A sweep with whole: true keeps to whole numbers, with whole: 10 to multiples of ten.
   function play() {
     unaid(); playing = true; $('play').textContent = 'Stop';
-    const p = step(), { key, path: way, ms = 3600, whole } = p.sweep, t0 = performance.now(), set = x => go({ [key]: whole ? Math.round(x) : +x.toFixed(3) }), end = () => { played = true; stop(); render(); };
+    const p = step(), { key, path: way, ms = 3600, whole } = p.sweep, t0 = performance.now(), set = x => go({ [key]: whole ? Math.round(x / whole) * whole : +x.toFixed(3) }), end = () => { played = true; stop(); render(); };
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) { // show the main positions one by one instead of moving
-      const far = way.at(-1) - way[0], count = Math.min(8, Math.abs(far)), stops = whole ? Array.from({ length: count + 1 }, (_, i) => way[0] + far * i / count) : way; let i = 0;
+      const far = way.at(-1) - way[0], count = Math.min(8, Math.abs(far / whole)), stops = whole && way.length === 2 ? Array.from({ length: count + 1 }, (_, i) => way[0] + far * i / count) : way; let i = 0;
       const next = () => { set(stops[i++]); timer = setTimeout(i < stops.length ? next : end, 1200); }; return next();
     }
     const tick = t => {
@@ -128,11 +128,12 @@ const Kit = (() => {
     for (const l of lessons) { states[l.id] = { step: 0, done: {}, ...copy(l.state) }; for (const [k, x] of Object.entries(saved?.states?.[l.id] || {})) if (fits(l, k, x)) states[l.id][k] = x; }
     $('tabs').innerHTML = lessons.map(l => `<a href="#${l.id}">${l.tab}</a>`).join('');
     // A tip is grabbed by the name of its vector, or by "A.0" for the first column of the matrix A.
+    // For a plain list of numbers, "y.2" is the height of its third point.
     // If the name belongs to a slider, dragging moves the slider: to the x of the point, or to drag(point) if the slider has that.
     space = Space($('space'), { onDrag(key, p) {
       stop(); const [k, col] = key.split('.'), c = step().controls?.find(c => c.key === k); if (c) return put(c, c.drag ? c.drag(p) : p[0]);
       const v = p.slice(0, s[k].length).map(x => Math.max(-limit(), Math.min(limit(), snap(x))));
-      go(col === undefined ? L.grab?.(s, key, v) || { [k]: v } : { [k]: s[k].map((r, i) => r.map((x, j) => (j === +col ? v[i] : x))) });
+      go(col === undefined ? L.grab?.(s, key, v) || { [k]: v } : { [k]: s[k].map((r, i) => (Array.isArray(r) ? r.map((x, j) => (j === +col ? v[i] : x)) : i === +col ? v[1] : r)) });
     } });
     if (typeof Table !== 'undefined') sheets = Table($('space'), { onTap(cell) { stop(); go(step().tap(s, cell) || {}); } });
     for (const id of ['eq', 'steps']) $(id).onclick = e => { const b = e.target.closest('[data-s]'); if (b) { stop(); go({ step: +b.dataset.s }); } };
