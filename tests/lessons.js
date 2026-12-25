@@ -2,7 +2,7 @@
 const fs = require('fs'), path = require('path'), vm = require('vm'), A = require('assert'), site = path.join(__dirname, '../site');
 module.exports = folder => {
   const box = { console, out: {} }, read = f => fs.readFileSync(path.join(site, f), 'utf8'), files = fs.readdirSync(path.join(site, folder, 'lessons')).sort(); vm.createContext(box);
-  vm.runInContext([...['vec', 'mat', 'calc', 'table', 'lesson', 'blocks'].map(f => read(`kit/${f}.js`)), ...files.map(f => read(`${folder}/lessons/${f}`)), 'Object.assign(out,{V,M,BLOCKS,lessons:Kit.lessons,graph,solves,used,evaluate,inputsOf})'].join('\n'), box);
+  vm.runInContext([...['vec', 'mat', 'calc', 'stat', 'table', 'lesson', 'blocks'].map(f => read(`kit/${f}.js`)), ...files.map(f => read(`${folder}/lessons/${f}`)), 'Object.assign(out,{V,M,BLOCKS,lessons:Kit.lessons,graph,solves,used,evaluate,inputsOf,Stat})'].join('\n'), box);
   const { V, M, BLOCKS, lessons, graph, solves, used } = box.out; A.strictEqual(lessons.length, files.length);
   const html = read(folder + '/index.html'); for (const f of files) A(html.includes('lessons/' + f), `${f} is not loaded by the page`);
   let seed = 3; const rnd = () => Math.round(((seed = (seed * 16807) % 2147483647) / 2147483647) * 24 - 12) / 2; let drawn = 0;
@@ -17,14 +17,14 @@ module.exports = folder => {
       if (p.sweep) options.push(...p.sweep.path.flatMap((x, i, all) => (i && !p.sweep.whole ? [x, (x + all[i - 1]) / 2] : [x])).map(x => ({ [p.sweep.key]: x })));
       for (const c of [{}, ...options]) {
         const s = { ...start, step, done: {}, ...c }, text = [p.text, p.worked, p.title, p.more].map(t => (typeof t === 'function' ? t(s) : t || '')).join(' ') + JSON.stringify(p.rows?.(s) || []) + L.code(s) + (typeof L.eq === 'function' ? L.eq(s) : L.eq || []).flat().join('');
-        A(!/NaN|undefined|Infinity|\[object/.test(text), `${name}: ${text}`); A(!/\u2014/.test(text + L.about + L.lab.html), `${name} has an em dash`); drawn++;
+        A(!/NaN|undefined|Infinity|\[object/.test(text), `${name}: ${text}`); for (const [label, value, bar] of p.rows?.(s) || []) A(!bar || typeof value === 'number', `${name}: the bar for ${label} needs a number`); A(!/\u2014/.test(text + L.about + L.lab.html), `${name} has an em dash`); drawn++;
         if (p.mode === 'grid') {
           const t = p.table(s); A(new Set(t.items.map(i => i.id)).size === t.items.length, `${name}: two items share an id`);
           for (const i of t.items) { A([i.x, i.y, i.w || 1, i.h || 1].every(Number.isFinite) && (i.kind === 'bracket' || typeof i.text === 'string') && !/NaN|undefined/.test(i.text || ''), `${name}, item ${i.id}`); if (i.kind !== 'note') A(i.x > -0.1 && i.y > -0.01 && i.x + (i.w || 1) < t.w + 0.1 && i.y + (i.h || 1) < t.h + 0.01, `${name}, item ${i.id} is outside the picture`); }
           if (!n) for (const i of t.items.filter(i => i.tap)) for (const j of p.table({ ...s, ...p.tap(s, i) }).items) A(!/NaN|undefined/.test(j.text || ''), `${name}, after a click on ${i.id}`);
         } else {
           for (const v of p.lattice?.(s) || []) A(v.every(Number.isFinite), `${name}, lattice`);
-          for (const i of p.draw(s)) A(i.pts.flat().every(Number.isFinite) && !/NaN|undefined/.test(i.label || ''), `${name}, item ${i.id}`);
+          for (const i of p.draw(s)) A(i.pts.flat().every(Number.isFinite) && !/NaN|undefined|Infinity/.test((i.label || '') + (i.type === 'text' ? i.text : '')), `${name}, item ${i.id}`);
         }
         A.strictEqual(typeof !!p.try?.ok(s), 'boolean');
       }
