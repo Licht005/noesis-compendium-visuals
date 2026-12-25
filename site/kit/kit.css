@@ -8,7 +8,7 @@ header strong a{text-decoration:none}
 #try b{flex:none;width:18px;height:18px;margin-top:3px;border-radius:50%;border:2px solid var(--soft);position:relative}
 #try.won b{background:var(--ink);border-color:var(--ink)}#try.won b::after{content:"";position:absolute;left:4px;top:1px;width:4px;height:8px;border:solid var(--card);border-width:0 2px 2px 0;transform:rotate(40deg)}
 .dials{display:flex;flex-wrap:wrap;gap:14px 28px;align-items:end;margin-top:18px;min-height:74px}
-#controls{display:flex;flex-wrap:wrap;gap:14px 28px;align-items:end;flex:1 1 420px}#controls label{flex:1 1 200px;max-width:380px;font-size:15px}output{font-weight:600;font-variant-numeric:tabular-nums}
+#controls{display:flex;flex-wrap:wrap;gap:14px 28px;align-items:end;flex:1 1 420px}.dial{flex:1 1 230px;max-width:400px;font-size:15px}.dial>div{display:flex;align-items:center;gap:8px}.dial input{flex:1}.dial button{flex:none;width:40px;min-height:40px;padding:0;font-size:20px;line-height:1}output{font-weight:600;font-variant-numeric:tabular-nums}
 .pick{font-size:15px}.pick>div{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
 [aria-pressed=true]:is(.pick button,.lab button){background:var(--solid)!important;color:var(--onsolid)!important;border-color:var(--solid)!important}
 #nums{display:flex;flex-wrap:wrap;gap:12px 20px}fieldset{border:0;margin:0;padding:0;display:flex;gap:6px;flex-wrap:wrap}legend{font-size:15px;padding:0;margin-bottom:4px}
@@ -56,3 +56,14 @@ input[type=number]{font:inherit;font-variant-numeric:tabular-nums;width:74px;hei
 .tablet button{width:100%;min-height:0;height:44px;padding:0;border-radius:8px;border-color:transparent;background:var(--bg)}.tablet button.on{background:color-mix(in oklab,var(--k) 45%,var(--card));font-weight:600}.tablet button:disabled{opacity:1}
 .network{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:20px;align-items:center}.network .tablet th{height:auto}
 @media(max-width:560px){.network{grid-template-columns:minmax(0,1fr)}.network .plot{max-width:290px;margin:auto}.network .tablet{border-spacing:3px}}
+
+/* What to do next: where you are, one task, and help when stuck. */
+#stepNo{font-size:14px;color:var(--soft);margin:12px 0 0}#stepNo+h2{margin-top:4px}#stepNo span{display:inline-block;margin-left:6px;padding:1px 9px;border-radius:99px;border:1px solid var(--line);font-size:13px}
+#try strong{font-weight:600}#try:not(.won){background:color-mix(in oklab,#ffcb30 20%,var(--card))}
+#try .link.link.link{border:0;background:none;min-height:32px;padding:0 4px;margin:-4px 0;text-decoration:underline;text-underline-offset:3px;font-weight:600;border-radius:6px}
+#more{font-size:14px;margin-top:6px}#more summary{cursor:pointer;padding:8px 0;color:var(--soft);width:max-content}#more div{padding-bottom:8px;line-height:1.5}
+#intro{flex:1 0 100%;order:3;margin:0;font-size:18px;max-width:62ch}#intro:empty{display:none}[data-look=paper] #intro{flex:none;order:0}
+.eq.names{font:500 15px/1.2 "Hanken Grotesk",system-ui,sans-serif;border-radius:16px}.eq.names button{padding:8px 9px;min-height:36px}
+.play #next.solid,.play #play{flex:1}.play #play.quiet{flex:0 1 auto}.play #play[hidden]+#next.quiet{margin-left:auto}
+#world.arming .port.in::before{border-color:var(--q);box-shadow:0 0 0 5px color-mix(in srgb,var(--q) 25%,transparent)}
+@media(max-width:560px){.eq.names{display:none}#intro{font-size:16px}}

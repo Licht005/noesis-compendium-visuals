@@ -51,15 +51,17 @@ function Space(canvas, { onDrag }) {
   }
   const trace = pts => { ctx.beginPath(); pts.forEach((p, i) => { const q = proj(p); i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y); }); };
   function line(pts, colour, w, dash = []) { trace(pts); ctx.strokeStyle = colour; ctx.lineWidth = w; ctx.setLineDash(dash); ctx.stroke(); ctx.setLineDash([]); }
+  // Many straight lines in one stroke, which is much quicker than one stroke each.
+  function lines(list, colour, w) { ctx.beginPath(); for (const [a, b] of list) { const p = proj(a), q = proj(b); ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y); } ctx.strokeStyle = colour; ctx.lineWidth = w; ctx.stroke(); }
   function draw() {
     if (!W || !view) return;
     S = Math.min(W * 0.47, H * 0.44) / view.r; ctx.clearRect(0, 0, W, H); ctx.lineCap = ctx.lineJoin = 'round';
     const flat = Math.max(0, (cam.pitch - 1.2) / (Math.PI / 2 - 1.2)), [cx, cy] = view.c.map(Math.round);
     const G = Math.ceil(flat > 0.5 ? Math.max(W, H) / 2 / S + 1 : view.r * 1.15);
-    for (let i = -G; i <= G; i++) for (const p of [[[cx + i, cy - G, 0], [cx + i, cy + G, 0]], [[cx - G, cy + i, 0], [cx + G, cy + i, 0]]]) line(p, rgba(colours.soft, 0.2), 1);
+    const sheet = []; for (let i = -G; i <= G; i++) sheet.push([[cx + i, cy - G, 0], [cx + i, cy + G, 0]], [[cx - G, cy + i, 0], [cx + G, cy + i, 0]]); lines(sheet, rgba(colours.soft, 0.2), 1);
     if (lattice?.alpha > 0.01) {
       const [a, b] = lattice.now, shortest = Math.max(0.35, Math.min(V.len(a), V.len(b)) * Math.abs(V.det2(V.unit(a), V.unit(b)))), N = Math.min(40, Math.ceil(G * 1.5 / shortest) + 1);
-      for (let i = -N; i <= N; i++) for (const [m, n] of [[a, b], [b, a]]) line([V.add(V.scale(i, m), V.scale(-N, n)), V.add(V.scale(i, m), V.scale(N, n))], rgba(colours.v, 0.34 * lattice.alpha), 1.2);
+      const net = []; for (let i = -N; i <= N; i++) for (const [m, n] of [[a, b], [b, a]]) net.push([V.add(V.scale(i, m), V.scale(-N, n)), V.add(V.scale(i, m), V.scale(N, n))]); lines(net, rgba(colours.v, 0.34 * lattice.alpha), 1.2);
     }
     const boxes = [], R = flat > 0.5 ? G + 5 : view.r * 1.15;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = '500 13px "Hanken Grotesk",sans-serif';

@@ -88,6 +88,8 @@ const Blocks = (() => {
   const node = id => g.nodes.find(n => n.id === id), inWire = (id, p) => g.wires.find(e => e.to === id && e.port === p);
   const def = n => (n.type.startsWith('in:') ? { ins: [], ...L.builder.inputs[n.type.slice(3)] } : BLOCKS[n.type]);
   const T = () => L.builder.tasks[task];
+  // Blocks the task starts without and that are not back yet, with the place they belong.
+  const gaps = () => { const full = graph(L, T().recipe), left = g.nodes.map(n => n.type); return full.nodes.filter(n => { const i = left.indexOf(n.type); if (i < 0) return true; left.splice(i, 1); return false; }); };
   const beginning = i => { const t = L.builder.tasks[i], full = graph(L, t.recipe); return { nodes: full.nodes.filter(n => !t.remove?.includes(n.id)), wires: full.wires.filter(e => !t.remove?.includes(e.from) && !t.remove?.includes(e.to) && !t.unplug?.includes(e.from + '>' + e.to)) }; };
   function thumb(v) {
     if (isMat(v)) return `<div class="value grid" style="grid-template-columns:repeat(${v[0].length},auto)">${v.flat().map(x => `<span>${n2(x)}</span>`).join('')}</div>`;
@@ -101,10 +103,10 @@ const Blocks = (() => {
   const curve = (a, b) => { const d = Math.max(28, Math.abs(b[0] - a[0]) / 2); return `M${a}C${a[0] + d} ${a[1]} ${b[0] - d} ${b[1]} ${b}`; };
   function verdict() {
     if (warn) return [warn, 'bad'];
-    if (armed) return [`Now pick the left dot that ${def(node(armed)).name} should feed.`];
+    if (armed) return [`Now click the block that ${def(node(armed)).name} should go into, or one of its left dots.`];
     const bad = g.nodes.find(n => res[n.id].err); if (bad) return [`${def(bad).name}: ${res[bad.id].err}`, 'bad'];
     const out = g.nodes.find(n => n.type === 'out'), v = out && res[out.id].val, s = Kit.state(), goal = T().goal(s);
-    if (v === undefined) return [`${T().say} Nothing reaches the result yet.`];
+    const gone = gaps().length; if (v === undefined) return [`${T().say} ${gone ? `${gone === 1 ? 'One block is' : gone + ' blocks are'} missing. Add ${gone === 1 ? 'it' : 'them'} with the dashed buttons.` : 'Now connect the dots until something reaches the result.'}`];
     if (solves(L, T(), g, s)) return T().must && !T().must.ok(used(g)) ? [T().must.say] : [`That works. ${T().done}`, 'good'];
     if (V.near(v, goal)) return [`This gives ${show(v)}, which is right for these numbers but not for others. Look for a version that always holds.`];
     return [`${T().say} You have ${show(v)} and the answer here is ${show(goal)}.`];
@@ -122,7 +124,7 @@ const Blocks = (() => {
         + (b.end ? '' : `<button class="port ${armed === n.id ? 'armed' : ''}" data-out="${n.id}" data-f="o${n.id}" style="left:100%;top:78.5px" aria-label="${b.name} output"></button>`);
       world.append(el);
     }
-    drawWires(); if (focus) world.querySelector(`[data-f="${focus}"]`)?.focus({ preventScroll: true });
+    world.classList.toggle('arming', !!armed); drawWires(); if (focus) world.querySelector(`[data-f="${focus}"]`)?.focus({ preventScroll: true });
     const [text, cls] = verdict(); if ($('verdict').textContent !== text) $('verdict').textContent = text; $('verdict').className = cls || '';
     $('undo').disabled = !past.length; $('remove').disabled = !sel;
     [...$('presets').children].forEach((b, i) => b.setAttribute('aria-pressed', i === task));
@@ -152,6 +154,8 @@ const Blocks = (() => {
     };
     run = requestAnimationFrame(tick);
   }
+  // With an output picked, a click anywhere on another block fills its first free input.
+  function feed(id) { const ins = def(node(id)).ins; if (!armed || armed === id || !ins.length) return false; connect(armed, id, Math.max(0, ins.findIndex((_, p) => !inWire(id, p)))); return true; }
   const point = e => { const r = world.getBoundingClientRect(); return [(e.clientX - r.left) / zoom, (e.clientY - r.top) / zoom]; };
   const put = (n, x, y) => { n.x = Math.max(8, Math.min(1108, x)); n.y = Math.max(4, Math.min(468, y)); };
   function begin(e) {
@@ -168,7 +172,7 @@ const Blocks = (() => {
         const over = document.elementFromPoint(e.clientX, e.clientY), box = over?.closest('.node');
         const hit = over?.closest('[data-in]') || (box && (box.querySelector('[data-in]:not(.full)') || box.querySelector('[data-in]'))); // dropping on a block uses its first free input
         if (was.far) { if (hit) connect(was.from, hit.dataset.in, +hit.dataset.p); else draw(); } else { armed = armed === was.from ? null : was.from; draw(); }
-      } else if (was.far) { past.push(was.was); keep(); refresh(); } else { sel = was.move.id; draw(); }
+      } else if (was.far) { past.push(was.was); keep(); refresh(); } else if (!feed(was.move.id)) { sel = was.move.id; draw(); }
     };
     addEventListener('pointermove', move); addEventListener('pointerup', end); addEventListener('pointercancel', end);
   }
@@ -185,7 +189,7 @@ const Blocks = (() => {
     Object.assign(store, saved); world = $('world'); svg = $('wires');
     $('presets').onclick = e => { const b = e.target.closest('button'); if (b) edit(() => { task = +b.dataset.i; g = beginning(task); sel = armed = null; }); };
     $('palette').onclick = e => { const b = e.target.closest('button'); if (!b) return; edit(() => {
-      let k = 1; while (node('n' + k)) k++; let x = 324, y = 14; const taken = () => g.nodes.some(n => Math.abs(n.x - x) < 134 && Math.abs(n.y - y) < 146);
+      let k = 1; while (node('n' + k)) k++; const gap = gaps().find(n => n.type === b.dataset.t); let { x, y } = gap || { x: 324, y: 14 }; const taken = () => g.nodes.some(n => Math.abs(n.x - x) < 134 && Math.abs(n.y - y) < 146);
       for (let i = 0; i < 40 && taken(); i++) { x += 70; if (x > 1108) { x = 170; y = Math.min(465, y + 65); } }
       g.nodes.push({ id: 'n' + k, type: b.dataset.t, x, y }); sel = 'n' + k; }); };
     $('undo').onclick = () => { stopRun(); warn = ''; const p = past.pop(); if (p) { ({ g, task } = p); if (sel && !node(sel)) sel = null; armed = null; keep(); refresh(); } };
@@ -193,9 +197,10 @@ const Blocks = (() => {
     $('answer').onclick = () => { edit(() => { g = graph(L, T().recipe); sel = armed = null; }); animate(); };
     world.addEventListener('pointerdown', begin);
     world.addEventListener('click', e => {
-      const i = e.target.closest('[data-in]'), o = e.target.closest('[data-out]'), h = e.target.closest('.head');
+      const i = e.target.closest('[data-in]'), o = e.target.closest('[data-out]'), h = e.target.closest('.head'), over = e.target.closest('.node')?.querySelector('.head').dataset.id;
       if (i) { const id = i.dataset.in, p = +i.dataset.p; if (armed) connect(armed, id, p); else if (inWire(id, p)) edit(() => { g.wires = g.wires.filter(w => !(w.to === id && w.port === p)); }); }
       // detail is 0 when the click came from the keyboard. Pointer clicks are handled above.
+      else if (e.detail && armed && !o && !h && over) feed(over);
       else if (!e.detail && o) { armed = armed === o.dataset.out ? null : o.dataset.out; draw(); } else if (!e.detail && h) { sel = h.dataset.id; draw(); }
     });
     world.addEventListener('keydown', e => {
