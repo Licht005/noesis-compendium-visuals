@@ -6,11 +6,11 @@ Learn how intelligent systems work by moving the parts yourself. Read an idea, s
 
 ![The home page: a sentence with lines from one word to the words it looks at](docs/images/home.png)
 
-**Try it in your browser:** [home page](https://licht005.github.io/noesis-compendium-visuals/), [attention](https://licht005.github.io/noesis-compendium-visuals/attention/), [chapter 1, vectors](https://licht005.github.io/noesis-compendium-visuals/chapter-01/), [chapter 2, matrices](https://licht005.github.io/noesis-compendium-visuals/chapter-02/), [chapter 3, calculus](https://licht005.github.io/noesis-compendium-visuals/chapter-03/), [chapter 4, statistics](https://licht005.github.io/noesis-compendium-visuals/chapter-04/) or [chapter 5, probability](https://licht005.github.io/noesis-compendium-visuals/chapter-05/).
+**Try it in your browser:** [home page](https://licht005.github.io/noesis-compendium-visuals/), [attention](https://licht005.github.io/noesis-compendium-visuals/attention/), [chapter 1, vectors](https://licht005.github.io/noesis-compendium-visuals/chapter-01/), [chapter 2, matrices](https://licht005.github.io/noesis-compendium-visuals/chapter-02/), [chapter 3, calculus](https://licht005.github.io/noesis-compendium-visuals/chapter-03/), [chapter 4, statistics](https://licht005.github.io/noesis-compendium-visuals/chapter-04/), [chapter 5, probability](https://licht005.github.io/noesis-compendium-visuals/chapter-05/) or [chapter 6, machine learning](https://licht005.github.io/noesis-compendium-visuals/chapter-06/).
 
 ## What works today
 
-The project is at an early stage. Six parts are ready: **chapter 1, vectors**, **chapter 2, matrices**, **chapter 3, calculus**, **chapter 4, statistics**, **chapter 5, probability**, and one concept from later on, **transformer attention**.
+The project is at an early stage. Six chapters are ready: **vectors**, **matrices**, **calculus**, **statistics**, **probability** and **machine learning**. A page of its own on **transformer attention** belongs to the last one.
 
 ### Chapter 1: vectors
 
@@ -68,7 +68,19 @@ Five lessons: counting, probability concepts, distributions, Bayesian methods, a
 - **Hidden weather.** Work out what happened outside from umbrellas alone, with a small hidden Markov model.
 - **New experiments**, such as three doors and one prize, a spam filter that counts words, the shortest tour through a map, and how many bits your own text carries.
 
-### Transformer attention
+### Chapter 6: machine learning
+
+![A small network has learned a closed border around the points inside a ring](docs/images/chapter-06.png)
+
+Five lessons: classical machine learning, learning with gradients, deep learning, reinforcement learning, and training on many machines. New in this chapter:
+
+- **Models that really train.** Trees, forests, support vector machines and small neural networks learn in your browser, and the background shows what they would answer at every place.
+- **Backpropagation one number at a time**, and a view of what happens to it in a network with 20 layers.
+- **A small world for robots.** Play the game yourself first, then watch Q-learning find the way without a map.
+- **How large models are trained**, from the memory of one GPU to rings, pipelines and mixtures of experts.
+- **New experiments**, such as painting your own data, teaching a model to read your drawings, a playground for neural networks, a robot you can raise, and a planner for a training run.
+
+### Transformer attention, part of chapter 6
 
 ![The attention lesson: a query arrow and key arrows in a 3D scene, beside their scores](docs/images/lesson.png)
 
@@ -106,6 +118,7 @@ node tests/chapter-02.test.js
 node tests/chapter-03.test.js
 node tests/chapter-04.test.js
 node tests/chapter-05.test.js
+node tests/chapter-06.test.js
 node tests/chapters.test.js
 ```
 
@@ -130,19 +143,20 @@ node tests/chapters.test.js
 | `tests/math.test.js` | Checks on the maths |
 | `site/chapter-01/index.html` | The vectors page |
 | `site/chapter-01/lessons/` | One file per lesson, with its text, pictures, tasks and code |
-| `site/chapter-02/`, `site/chapter-03/`, `site/chapter-04/`, `site/chapter-05/` | The same two parts for the matrices, calculus, statistics and probability chapters |
+| `site/chapter-02/`, `site/chapter-03/`, `site/chapter-04/`, `site/chapter-05/`, `site/chapter-06/` | The same two parts for the matrices, calculus, statistics, probability and machine learning chapters |
 | `site/kit/chapters.js` | The list of chapters and what is ready. The Chapters menu and the home page are built from it |
 | `site/kit/vec.js` | Vector helpers |
 | `site/kit/mat.js` | Matrix helpers, from products to the SVD |
 | `site/kit/calc.js` | Curves, areas, surfaces and level lines, plus slopes and areas from numbers |
 | `site/kit/stat.js` | Averages, spreads, repeatable random samples and the usual distributions |
 | `site/kit/chance.js` | Counting, the distributions of probability, and bits |
+| `site/kit/learn.js` | Small data sets, trees, support vector machines, clustering and small neural networks |
 | `site/kit/table.js` | Grids of numbers in the scene |
 | `site/kit/space.js` | The 2D and 3D scene for chapters |
 | `site/kit/lesson.js` | Runs a chapter: steps, controls and the experiment |
 | `site/kit/blocks.js` | The block builder for numbers, vectors and matrices |
 | `site/kit/kit.css` | Styles that chapters add to `site/style.css` |
-| `tests/chapter-01.test.js` | Checks the maths of chapter 1. Chapters 2 to 5 have their own files |
+| `tests/chapter-01.test.js` | Checks the maths of chapter 1. Chapters 2 to 6 have their own files |
 | `tests/lessons.js` | Runs every step and circuit of a chapter without a browser |
 
 ## Contributing
@@ -172,6 +186,6 @@ The plan is to go through the source compendium chapter by chapter, starting fro
 
 Noesis Compendium Visuals is designed and built by [Lucas W. Kpatah](https://github.com/Licht005).
 
-The source text it follows is the [Intelligent Systems Compendium](https://github.com/HenryNdubuaku/intelligent-systems-compendium) by Henry Ndubuaku, under the Apache License 2.0. The vectors, matrices, calculus, statistics and probability chapters follow chapters 1 to 5, and the end of each lesson says what was added. The attention lesson draws on its deep learning and transformers files. The toy model, 3D scene, block builder and √dₖ experiment are new here.
+The source text it follows is the [Intelligent Systems Compendium](https://github.com/HenryNdubuaku/intelligent-systems-compendium) by Henry Ndubuaku, under the Apache License 2.0. The vectors, matrices, calculus, statistics, probability and machine learning chapters follow chapters 1 to 6, and the end of each lesson says what was added. The attention lesson draws on its deep learning and transformers files. The toy model, 3D scene, block builder and √dₖ experiment are new here.
 
 This project is also under the [Apache License 2.0](LICENSE).
