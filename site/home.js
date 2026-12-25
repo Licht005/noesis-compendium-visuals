@@ -89,6 +89,16 @@
           view: { mode: '3d', r: 2.9, c: [0, 0, 0.8], cam: { yaw: 0.35, pitch: 0.75 } }, text: `Drag the circled ball. From here it rolls into the ${V.len(V.sub(end, [-1, 0])) < 0.3 ? 'deeper valley' : V.len(V.sub(end, [1, 0.3])) < 0.35 ? 'shallow valley' : 'low ground between'}.` };
       });
     },
+    'chapter-04/': box => {
+      const bell = x => Math.exp(-x * x / 2), line = (from, to, n = 60) => Array.from({ length: n + 1 }, (_, i) => { const x = from + (to - from) * i / n; return [x, 2.6 * bell(x)]; });
+      // The share of the bell between -z and z, added up from thin strips.
+      const within = z => { let sum = 0; for (let i = 0; i < 600; i++) sum += bell((i + 0.5) / 600 * z); return sum * z / 300 / Math.sqrt(2 * Math.PI); };
+      scene(box, { point: [1, 0] }, ({ point }) => {
+        const z = Math.abs(point[0]), under = line(-z, z);
+        return { items: [{ id: 'part', type: 'poly', pts: [[-z, 0], ...under, [z, 0]], col: 'v', alpha: 1.6 }, { id: 'bell', type: 'path', pts: line(-3.3, 3.3, 120), col: 'q', w: 4 }, { id: 'floor', type: 'path', pts: [[-3.3, 0], [3.3, 0]], col: 'soft', w: 1.6 }, { id: 'point', type: 'dots', pts: [[point[0], 2.6 * bell(z)]], col: 'k', size: 7, grab: 'point' }],
+          view: { mode: '2d', bare: true, r: 2.3, c: [0, 1.2] }, text: `Drag the circled point. ${Math.round(within(z) * 100)}% of all values lie this close to the average.` };
+      });
+    },
     'attention/': box => {
       box.innerHTML = `<div class="shares" role="img" aria-label="Table of how much each word looks at the others" style="grid-template-columns:4.6em repeat(${words.length},minmax(0,1fr))">${shares[0].map((r, i) => `<span>${words[i]}</span>` + r.map(v => `<i style="--w:${v.toFixed(3)}" title="${pct(v)}"></i>`).join('')).join('')}</div>`;
     },
