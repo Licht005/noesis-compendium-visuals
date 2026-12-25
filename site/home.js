@@ -99,6 +99,15 @@
           view: { mode: '2d', bare: true, r: 2.3, c: [0, 1.2] }, text: `Drag the circled point. ${Math.round(within(z) * 100)}% of all values lie this close to the average.` };
       });
     },
+    'chapter-05/': box => {
+      // A square of all people: the sick on the left, and in colour everyone whose test is positive.
+      const L = -1.9, W = 3.8, part = (id, a, b, h, col) => ({ id, type: 'poly', pts: [[a, 0], [b, 0], [b, h * 2.6], [a, h * 2.6]], col, alpha: 2.2 });
+      scene(box, { edge: [L + 0.1 * W, 2.6] }, ({ edge }) => {
+        const p = Math.max(0.01, Math.min(0.99, (edge[0] - L) / W)), x = L + p * W;
+        return { items: [{ id: 'all', type: 'poly', pts: [[L, 0], [L + W, 0], [L + W, 2.6], [L, 2.6]], col: 'soft', alpha: 0.5 }, part('hit', L, x, 0.95, 'k'), part('wrong', x, L + W, 0.1, 'v'), { id: 'line', type: 'path', pts: [[x, 0], [x, 2.6]], col: 'ink', w: 2.5 }, { id: 'edge', type: 'dots', pts: [[x, 2.6]], col: 'ink', size: 6, grab: 'edge' }],
+          view: { mode: '2d', bare: true, r: 2.3, c: [0, 1.2] }, text: `Drag the circled point. If ${Math.round(p * 100)}% are sick, a positive test is right in ${Math.round(100 * p * 0.95 / (p * 0.95 + (1 - p) * 0.1))}% of cases.` };
+      });
+    },
     'attention/': box => {
       box.innerHTML = `<div class="shares" role="img" aria-label="Table of how much each word looks at the others" style="grid-template-columns:4.6em repeat(${words.length},minmax(0,1fr))">${shares[0].map((r, i) => `<span>${words[i]}</span>` + r.map(v => `<i style="--w:${v.toFixed(3)}" title="${pct(v)}"></i>`).join('')).join('')}</div>`;
     },
