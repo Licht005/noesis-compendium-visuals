@@ -1,0 +1,113 @@
+// The home page: a sentence to try, a small circuit, and the chapters from kit/chapters.js.
+{
+  const $ = id => document.getElementById(id), root = document.documentElement;
+  const pct = v => (v < 0.005 ? '<1%' : Math.round(v * 100) + '%');
+  const onLook = [];
+
+  // 1. The sentence. The shares come from the toy model of the attention lesson.
+  const words = DATA.tokens(0), X = DATA.embed(0);
+  const shares = DATA.heads.map(h => M.attention(M.mul(X, h.WQ), M.mul(X, DATA.WK), M.mul(X, DATA.WV)).W);
+  let word = DATA.sentences[0].start, head = 0;
+  $('sentence').insertAdjacentHTML('beforeend', words.map((w, i) => `<button data-i="${i}"><span>${w}</span><small></small></button>`).join(''));
+  $('heads').innerHTML = '<span>The word asks:</span>' + DATA.heads.map((h, i) => `<button data-i="${i}">${h.name}</button>`).join('');
+  const buttons = [...$('sentence').querySelectorAll('button')];
+  function arcs() {
+    const at = b => ({ x: b.offsetLeft + b.offsetWidth / 2, top: b.offsetTop, end: b.offsetTop + b.offsetHeight }), from = at(buttons[word]);
+    $('arcs').innerHTML = shares[head][word].map((s, i) => {
+      if (i === word || s < 0.02) return '';
+      const to = at(buttons[i]), style = `stroke-width="${(1.5 + s * 15).toFixed(1)}" opacity="${(0.3 + 0.7 * Math.sqrt(s)).toFixed(2)}" pathLength="1"`;
+      // On one line the arc goes over the words. Between lines it runs through the gap.
+      if (to.top === from.top) { const lift = Math.min(from.top < 200 ? from.top - 8 : 56, 26 + Math.abs(to.x - from.x) * 0.24); return `<path ${style} d="M${from.x} ${from.top + 2}C${from.x} ${from.top - lift * 1.3} ${to.x} ${to.top - lift * 1.3} ${to.x} ${to.top + 2}"/>`; }
+      const up = to.top < from.top, y0 = up ? from.top + 2 : from.end + 2, y1 = up ? to.end + 2 : to.top + 2, mid = (y0 + y1) / 2;
+      return `<path ${style} d="M${from.x} ${y0}C${from.x} ${mid} ${to.x} ${mid} ${to.x} ${y1}"/>`;
+    }).join('');
+  }
+  function sentence() {
+    const row = shares[head][word], best = row.indexOf(Math.max(...row));
+    buttons.forEach((b, i) => { b.setAttribute('aria-pressed', i === word); b.classList.toggle('most', i === best); b.lastElementChild.textContent = pct(row[i]); });
+    $('heads').querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', i === head));
+    const other = best === word ? 'itself' : `“${words[best]}”`;
+    $('says').textContent = row[best] >= 0.5 ? `“${words[word]}” looks mostly at ${other}, which gets ${pct(row[best])} of its attention.`
+      : `“${words[word]}” spreads its attention out. The biggest share, ${pct(row[best])}, goes to ${other}.`;
+    arcs();
+  }
+  $('sentence').onclick = e => { const b = e.target.closest('button'); if (b) { word = +b.dataset.i; sentence(); } };
+  $('heads').onclick = e => { const b = e.target.closest('button'); if (b) { head = +b.dataset.i; sentence(); } };
+
+  // 2. The circuit: two vectors, a dot product, and one wire that is missing.
+  const vectors = { a: [2, 1], b: [1, 3] };
+  let joined = false;
+  for (const k of ['a', 'b']) $(k).lastElementChild.innerHTML = [0, 1].map(i => `<button data-k="${k}" data-i="${i}"></button>`).join('');
+  function wires() {
+    const box = id => { const e = $(id); return { l: e.offsetLeft, r: e.offsetLeft + e.offsetWidth, y: e.offsetTop + e.offsetHeight / 2, h: e.offsetHeight }; };
+    const a = box('a'), b = box('b'), d = box('dot'), o = box('out'), port = d.y + d.h * 0.24;
+    const wire = (x0, y0, x1, y1, c = '') => `<path class="${c}" d="M${x0} ${y0}C${(x0 + x1) / 2} ${y0} ${(x0 + x1) / 2} ${y1} ${x1} ${y1}"/>`;
+    $('wires').innerHTML = wire(a.r, a.y, d.l, d.y - d.h * 0.24) + wire(b.r, b.y, d.l, port, joined ? '' : 'open') + wire(d.r, d.y, o.l, o.y, joined ? '' : 'open');
+    $('join').style.left = d.l + 'px'; $('join').style.top = port + 'px';
+  }
+  function circuit() {
+    const { a, b } = vectors;
+    document.querySelectorAll('#circuit [data-k]').forEach(e => { const x = vectors[e.dataset.k][e.dataset.i]; e.textContent = n2(x); e.setAttribute('aria-label', `${e.dataset.k}, number ${+e.dataset.i + 1}: ${x}. Press to change it`); });
+    $('join').className = joined ? 'on' : ''; $('join').setAttribute('aria-label', joined ? 'Unplug b from the dot product' : 'Connect b to the dot product');
+    $('out').lastElementChild.textContent = joined ? n2(V.dot(a, b)) : '?';
+    $('told').textContent = joined ? `${br(a[0])} × ${br(b[0])} + ${br(a[1])} × ${br(b[1])} = ${n2(V.dot(a, b))}. Now press any number in a or b to change it.` : 'The dot product needs two vectors, and b is not connected yet. Press the blue dot to join it.';
+    wires();
+  }
+  $('circuit').onclick = e => {
+    const n = e.target.closest('[data-k]');
+    if (n) { const v = vectors[n.dataset.k], i = n.dataset.i; v[i] = v[i] >= 4 ? -2 : v[i] + 1; } else if (e.target.closest('#join')) joined = !joined; else return;
+    circuit();
+  };
+
+  // 3. The chapters. A picture is optional: a chapter without one here still gets its card.
+  const clamp = v => v.map(x => Math.max(-3, Math.min(3, Math.round(x * 2) / 2)));
+  const arrow = (id, b, col, more) => ({ id, type: 'arrow', pts: [[0, 0, 0], b], col, label: id, grab: id, ...more });
+  // s holds the arrows that can be dragged. draw returns the things to show, their settings and a line of text.
+  function scene(box, s, draw) {
+    box.innerHTML = '<canvas role="img"></canvas><p></p>';
+    const show = () => { const { items, view, text } = draw(s); space.set(items, view); box.lastElementChild.textContent = text; box.firstElementChild.setAttribute('aria-label', text); };
+    const space = Space(box.firstElementChild, { onDrag(key, p) { s[key] = clamp(p.slice(0, s[key].length)); show(); } });
+    show(); onLook.push(() => { space.readColours(); show(); });
+  }
+  const LETTER = [[0, 0], [0, 1.5], [1, 1.5], [1, 1.2], [0.35, 1.2], [0.35, 0.9], [0.8, 0.9], [0.8, 0.6], [0.35, 0.6], [0.35, 0]];
+  const PICTURES = {
+    'chapter-01/': box => scene(box, { a: [2, 0.5, 0], b: [0, 2, 0.5], c: [0.5, 0, 2] }, ({ a, b, c }) => {
+      const sides = [[a, b, c], [b, c, a], [a, c, b]].flatMap(([u, v, w]) => [[0, 0, 0], w].map(o => [o, V.add(o, u), V.add(V.add(o, u), v), V.add(o, v)]));
+      return { items: [...sides.map((pts, i) => ({ id: 'side' + i, type: 'poly', pts, col: 'q', alpha: 0.5 })), arrow('a', a, 'q'), arrow('b', b, 'k'), arrow('c', c, 'v')],
+        view: { mode: '3d', r: 3.1, c: [1.1, 1.1, 1.1] }, text: `Drag a circled tip. Volume of the box: ${n2(Math.abs(V.det3(a, b, c)))}` };
+    }),
+    'chapter-02/': box => scene(box, { i: [1.5, 0.5], j: [-0.5, 1.5] }, ({ i, j }) => ({
+      items: [{ id: 'F', type: 'poly', pts: LETTER.map(([x, y]) => V.add(V.scale(x, i), V.scale(y, j))), col: 'v', alpha: 1 }, arrow('i', i, 'q'), arrow('j', j, 'k')],
+      view: { mode: '2d', r: 2.7, c: [0.4, 1], lattice: [i, j] }, text: `Drag a circled tip. Areas are multiplied by ${n2(Math.abs(V.det2(i, j)))}.` })),
+    'attention/': box => {
+      box.innerHTML = `<div class="shares" role="img" aria-label="Table of how much each word looks at the others" style="grid-template-columns:4.6em repeat(${words.length},minmax(0,1fr))">${shares[0].map((r, i) => `<span>${words[i]}</span>` + r.map(v => `<i style="--w:${v.toFixed(3)}" title="${pct(v)}"></i>`).join('')).join('')}</div>`;
+    },
+  };
+  const number = c => CHAPTERS.indexOf(c) + 1, ready = CHAPTERS.filter(c => c.url), partly = CHAPTERS.filter(c => !c.url && c.part), later = CHAPTERS.filter(c => !c.url && !c.part);
+  const are = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+  $('count').textContent = `${are(ready.length, 'chapter is', 'chapters are')} ready${partly.length ? `, ${are(partly.length, 'has its first lesson', 'have a first lesson')}` : ''} and ${are(later.length, 'is', 'are')} still to come.`;
+  $('ready').innerHTML = [...ready, ...partly].sort((a, b) => number(a) - number(b)).map(c => {
+    const url = c.url || c.part[1];
+    return `<article class="chapter">${PICTURES[url] ? `<div class="picture" data-url="${url}"></div>` : ''}<div class="about"><h3>${number(c)}. ${c.name}</h3><p>${c.url ? c.about : `One lesson is ready so far: ${c.part[0].toLowerCase()}.`}</p>${
+      c.lessons ? `<ul>${c.lessons.map(([id, title]) => `<li><a href="${url}#${id}">${title}</a></li>`).join('')}</ul>` : ''}<a class="button" href="${url}">${c.url ? `Open ${c.name.toLowerCase()}` : 'Open the lesson'}</a></div></article>`;
+  }).join('');
+  $('later').innerHTML = later.map(c => `<li><i>${number(c)}</i><b>${c.name}</b><span>${c.about}</span></li>`).join('');
+  document.querySelectorAll('.picture').forEach(e => PICTURES[e.dataset.url](e));
+
+  // 4. Someone who has been here before goes on where they stopped. The lesson kit saves this in the browser.
+  for (const c of [...ready].reverse()) {
+    let saved = null; try { saved = JSON.parse(localStorage.getItem('noesis:' + new URL(c.url, location).pathname)); } catch {}
+    const lesson = c.lessons?.find(l => l[0] === saved?.id);
+    if (lesson) { $('begin').href = `${c.url}#${lesson[0]}`; $('begin').textContent = `Continue with ${lesson[1].toLowerCase()}`; break; }
+  }
+
+  // 5. The two themes, and everything that has to be measured again.
+  const name = () => { const t = `Switch to the ${root.dataset.look ? 'gold' : 'paper'} theme`; $('look').title = t; $('look').setAttribute('aria-label', t); };
+  $('look').onclick = () => { if (root.dataset.look) delete root.dataset.look; else root.dataset.look = 'paper'; try { localStorage.setItem('look', root.dataset.look || 'gold'); } catch {} name(); };
+  const recolour = () => onLook.forEach(f => f());
+  const themeWatch = new MutationObserver(recolour); themeWatch.observe(root, { attributes: true, attributeFilter: ['data-theme', 'data-look'] });
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', recolour);
+  const sizeWatch = new ResizeObserver(() => { arcs(); wires(); }); sizeWatch.observe($('sentence')); sizeWatch.observe($('circuit'));
+  document.fonts?.ready.then(() => { arcs(); wires(); });
+  name(); sentence(); circuit();
+}
