@@ -79,6 +79,16 @@
     'chapter-02/': box => scene(box, { i: [1.5, 0.5], j: [-0.5, 1.5] }, ({ i, j }) => ({
       items: [{ id: 'F', type: 'poly', pts: LETTER.map(([x, y]) => V.add(V.scale(x, i), V.scale(y, j))), col: 'v', alpha: 1 }, arrow('i', i, 'q'), arrow('j', j, 'k')],
       view: { mode: '2d', r: 2.7, c: [0.4, 1], lattice: [i, j] }, text: `Drag a circled tip. Areas are multiplied by ${n2(Math.abs(V.det2(i, j)))}.` })),
+    'chapter-03/': box => {
+      const f = ([x, y]) => 1.7 - 1.5 * Math.exp(-((x + 1) ** 2 + y * y) / 0.8) - 0.8 * Math.exp(-((x - 1) ** 2 + (y - 0.3) ** 2) / 0.6) + 0.08 * (x * x + y * y);
+      const side = Array.from({ length: 25 }, (_, i) => i / 6 - 2), land = side.flatMap(x => side.map(y => [x, y, f([x, y])])), slope = ([x, y]) => [f([x + 1e-4, y]) - f([x - 1e-4, y]), f([x, y + 1e-4]) - f([x, y - 1e-4])].map(d => d / 2e-4);
+      scene(box, { ball: [1.5, 1.5] }, ({ ball }) => {
+        const way = [ball.map(x => Math.max(-2, Math.min(2, x)))]; for (let i = 0; i < 60; i++) way.push(V.sub(way[i], V.scale(0.15, slope(way[i]))));
+        const on = way.map(p => [...p, f(p) + 0.03]), end = way.at(-1);
+        return { items: [{ id: 'land', type: 'mesh', n: 25, pts: land, col: 'q', to: 'k', alpha: 0.85 }, { id: 'way', type: 'path', pts: on, col: 'ink', w: 3 }, { id: 'end', type: 'dots', pts: [on.at(-1)], col: 'v', size: 7 }, { id: 'ball', type: 'dots', pts: [on[0]], col: 'ink', size: 7, grab: 'ball' }],
+          view: { mode: '3d', r: 2.9, c: [0, 0, 0.8], cam: { yaw: 0.35, pitch: 0.75 } }, text: `Drag the circled ball. From here it rolls into the ${V.len(V.sub(end, [-1, 0])) < 0.3 ? 'deeper valley' : V.len(V.sub(end, [1, 0.3])) < 0.35 ? 'shallow valley' : 'low ground between'}.` };
+      });
+    },
     'attention/': box => {
       box.innerHTML = `<div class="shares" role="img" aria-label="Table of how much each word looks at the others" style="grid-template-columns:4.6em repeat(${words.length},minmax(0,1fr))">${shares[0].map((r, i) => `<span>${words[i]}</span>` + r.map(v => `<i style="--w:${v.toFixed(3)}" title="${pct(v)}"></i>`).join('')).join('')}</div>`;
     },
