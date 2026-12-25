@@ -1,33 +1,36 @@
-// The Chapters menu. Every page has a <button id="chapters"> in its header and loads this file.
-// When a chapter is ready, give it a url (from the site folder) and a note. Nothing else needs to change.
-// If only one lesson of a chapter is ready, use part: [name, url] instead.
+// The one list of chapters. The Chapters menu on every page and the home page are both built from it.
+// Every page has a <button id="chapters"> in its header and loads this file.
+// When a chapter is ready, give it a url (from the site folder), a note and its lessons, each as [id, title].
+// Nothing else needs to change. If only one lesson of a chapter is ready, use part: [name, url] instead.
 const CHAPTERS = [
-  { name: 'Vectors', url: 'chapter-01/', note: '5 lessons' },
-  { name: 'Matrices', url: 'chapter-02/', note: '5 lessons' },
-  { name: 'Calculus' },
-  { name: 'Statistics' },
-  { name: 'Probability' },
-  { name: 'Machine learning', part: ['How attention works', './'] },
-  { name: 'Computational linguistics' },
-  { name: 'Computer vision' },
-  { name: 'Signal processing' },
-  { name: 'Audio and speech' },
-  { name: 'Cognitive science' },
-  { name: 'NeuroAI' },
-  { name: 'Multimodal learning' },
-  { name: 'Autonomous systems' },
-  { name: 'Graph neural networks' },
-  { name: 'Computing and OS' },
-  { name: 'Data structures and algorithms' },
-  { name: 'Production software engineering' },
-  { name: 'CUDA and GPU programming' },
-  { name: 'AI inference' },
-  { name: 'ML systems design' },
-  { name: 'AI in finance' },
-  { name: 'Molecule design' },
-  { name: 'BioAI' },
-  { name: 'Quantum machine learning' },
-  { name: 'Neuromorphic computing' },
+  { name: 'Vectors', about: 'Arrows, lengths, distances, products and basis', url: 'chapter-01/', note: '5 lessons',
+    lessons: [['vector-spaces', 'Vector spaces'], ['vector-properties', 'Vector properties'], ['norms-and-metrics', 'Norms and metrics'], ['products', 'Vector products'], ['basis-and-duality', 'Basis and duality']] },
+  { name: 'Matrices', about: 'Grids of numbers that stretch, turn and take space apart', url: 'chapter-02/', note: '5 lessons',
+    lessons: [['matrix-properties', 'Matrix properties'], ['matrix-types', 'Matrix types'], ['operations', 'Matrix operations'], ['linear-transformations', 'Linear transformations'], ['decompositions', 'Matrix decompositions']] },
+  { name: 'Calculus', about: 'Derivatives, integrals and gradient descent' },
+  { name: 'Statistics', about: 'Sampling, testing and confidence' },
+  { name: 'Probability', about: 'Counting, distributions and Bayes' },
+  { name: 'Machine learning', about: 'Classical methods, deep learning and reinforcement learning', part: ['How attention works', 'attention/'] },
+  { name: 'Computational linguistics', about: 'Language, transformers and language models' },
+  { name: 'Computer vision', about: 'Images, detection, segmentation and diffusion' },
+  { name: 'Signal processing', about: 'Sampling, convolution, Fourier and filters' },
+  { name: 'Audio and speech', about: 'Recognising, making and separating sound' },
+  { name: 'Cognitive science', about: 'Perception, memory and reasoning' },
+  { name: 'NeuroAI', about: 'Neurons, neural codes and brain-machine interfaces' },
+  { name: 'Multimodal learning', about: 'Models that join text, images and video' },
+  { name: 'Autonomous systems', about: 'Robots, self-driving cars and space robots' },
+  { name: 'Graph neural networks', about: 'Learning on networks and 3D shapes' },
+  { name: 'Computing and OS', about: 'How computers and operating systems work' },
+  { name: 'Data structures and algorithms', about: 'Big O, trees, graphs, sorting and search' },
+  { name: 'Production software engineering', about: 'Linux, Git, testing, Docker and monitoring' },
+  { name: 'CUDA and GPU programming', about: 'C++, GPU hardware and CUDA' },
+  { name: 'AI inference', about: 'Making models smaller, faster and cheaper to run' },
+  { name: 'ML systems design', about: 'Cloud, distributed systems and worked designs' },
+  { name: 'AI in finance', about: 'Markets, order books and forecasting' },
+  { name: 'Molecule design', about: 'Molecules as graphs, 3D shapes and drug targets' },
+  { name: 'BioAI', about: 'DNA models, protein folding and medical imaging' },
+  { name: 'Quantum machine learning', about: 'Qubits, quantum circuits and their limits' },
+  { name: 'Neuromorphic computing', about: 'Spiking networks, event cameras and brain-like chips' },
 ];
 
 if (typeof module !== 'undefined') module.exports = CHAPTERS;
@@ -49,6 +52,11 @@ if (typeof document !== 'undefined') {
   box.id = 'chapterList'; box.setAttribute('aria-labelledby', 'chapterTitle');
   box.innerHTML = `<div><h2 id="chapterTitle">Chapters</h2><button class="quiet">Close</button></div><ol>${CHAPTERS.map(row).join('')}</ol>`;
   document.body.append(box);
+  // A way back to the home page, at the start of the header.
+  const home = document.createElement('a');
+  home.id = 'home'; home.href = site.href; home.title = 'Home page'; home.setAttribute('aria-label', 'Home page');
+  home.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5.5v-6h-5v6H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
+  if (!here(site)) open.closest('header').prepend(home);
   open.setAttribute('aria-haspopup', 'dialog');
   open.onclick = () => box.showModal();
   box.querySelector('button').onclick = () => box.close();

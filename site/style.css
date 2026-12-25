@@ -147,3 +147,7 @@ header #chapters#chapters{border:0;background:none;color:#151515;padding:8px 10p
 #why{font-size:16px;line-height:1.5;flex:1 1 380px;max-width:560px;order:4}#why summary{font-weight:600;cursor:pointer;width:max-content;max-width:100%;padding:2px 0}#why p{margin:2px 0 0}
 [data-look=paper] #why{flex:none;order:0;max-width:62ch}[data-look=paper] #why summary{margin-inline:auto}
 @media(max-width:700px){#why{flex:1 0 100%}#why summary{padding:9px 0}.top{row-gap:10px}[data-look=paper] #why{flex:none}}
+
+/* The way back to the home page. kit/chapters.js puts it in the header of every other page. */
+#home{display:grid;place-items:center;width:40px;height:44px;margin:0 -14px 0 -12px;border-radius:12px;color:#151515}#home:hover{background:#0001}
+@media(max-width:560px){#home{margin:0 -2px 0 -4px;width:36px}}
