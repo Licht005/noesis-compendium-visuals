@@ -13,6 +13,14 @@ const MOON = Learn.moons(40, 0.35, 4), NEW = Learn.moons(200, 0.35, 104);
   for (const d of [1, 3, 6]) { const T = Learn.tree(MOON.X, MOON.y, d), L = Learn.leaves(T); A.equal(L.reduce((s, l) => s + l.n, 0), 80); for (const x of NEW.X) A.equal(L.filter(l => x.every((v, j) => v >= l.box[0][j] && v < l.box[1][j])).length, 1); }
   A.equal(Learn.share(MOON.X, MOON.y, x => Learn.ask(Learn.tree(MOON.X, MOON.y, 20), x)), 1); close([Learn.gini([1, 0]), Learn.gini([0.5, 0.5]), Learn.gini([0.7, 0.2, 0.1])], [0, 0.5, 0.46]);
 }
+{ // The drawing of a tree: every node once, parents midway above their two branches, and a trail that ends where the tree answers.
+  const T = Learn.tree(MOON.X, MOON.y, 5), S = Learn.spots(T), get = id => S.find(n => n.id === id); A.equal(S.filter(n => !n.T.l).length, Learn.leaves(T).length); for (const n of S.filter(n => n.T.l)) close((get(n.id + 'l').x + get(n.id + 'r').x) / 2, n.x);
+  for (const x of NEW.X) A.equal(get(Learn.trail(T, x).at(-1)).T.p, Learn.ask(T, x));
+  // The fruit tree: 17 plums leave after one question, then one group of 4 is mixed, then none.
+  close([0, 1, 2, 3].map(grown => +rows('classical', 'Grow a tree', { grown })['Fruits in mixed groups']), [40, 23, 4, 0]); for (let grown = 0; grown < 4; grown++) { const f = draw('classical', 'Grow a tree', { grown }).filter(i => /^f/.test(i.id)).flatMap(i => i.pts); A.equal(new Set(f.map(p => p.map(v => v.toFixed(3)).join())).size, 40, 'every fruit has its own place'); }
+  // The cards of the forest show the same votes as the forest itself.
+  for (const n of [1, 7, 60]) for (const fp of [[0.5, 0], [-2, 1], [2, 0.5]]) A.equal(draw('classical', 'Random forest', { n, fp, pic: 'tree' }).filter(i => /^t\d+c$/.test(i.id) && i.col === 'k').length, rows('classical', 'Random forest', { n, fp })['Votes for orange']);
+}
 { // Boosting: the weights always add up to 1, and every new tree is wrong on less than half of the weight.
   const B = Learn.boost(MOON, 20); for (const h of B) { close(h.w.reduce((a, b) => a + b, 0), 1); A(h.err < 0.5); close(h.a, Math.log((1 - h.err) / h.err) / 2); }
 }
@@ -49,6 +57,9 @@ for (const pad of ['0', '1']) for (const stride of ['1', '2']) { const n = Math.
 close(rows('deep-learning', 'Variational', { mu: 0, sig: 1 })['KL divergence'], 0); close(rows('deep-learning', 'Variational', { mu: 1, sig: 2 })['KL divergence'], (1 + 4 - 1 - Math.log(4)) / 2);
 A(!ok('deep-learning', 'Vanishing slopes', { skip: 'no' }));
 
+{ // The small pictures in the network differ from neuron to neuron, and none of them holds a hole.
+  for (const units of [1, 3, 6]) { const f = draw('deep-learning', 'A network learns', { units, ep: 40, pic: 'model' }).filter(i => i.type === 'field'); A.equal(f.length, units + 1); A.equal(new Set(f.map(i => i.vals.slice(0, 200).map(v => v.toFixed(2)).join())).size, units + 1); for (const i of f) A(i.vals.every(v => v >= 0 && v <= 1)); }
+}
 // Reinforcement learning: the best values obey the Bellman equation, checked by walking the shortest way.
 { const start = k => rows('reinforcement-learning', 'Value iteration', { k, slip: 0 })['Value of the start'], byHand = -[0, 1, 2, 3, 4, 5].reduce((s, i) => s + 0.9 ** i, 0) + 10 * 0.9 ** 6; close(start(40), byHand); close(start(7), byHand); A(start(6) < start(7)); }
 for (const eps of [0.1, 0.5]) A(rows('reinforcement-learning', 'Explore', { eps })['Average of 200 robots'] < 0.8);

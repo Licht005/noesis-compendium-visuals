@@ -26,7 +26,8 @@ module.exports = folder => {
           if (!n) for (const i of t.items.filter(i => i.tap)) for (const j of p.table({ ...s, ...p.tap(s, i) }).items) A(!/NaN|undefined/.test(j.text || ''), `${name}, after a click on ${i.id}`);
         } else {
           for (const v of p.lattice?.(s) || []) A(v.every(Number.isFinite), `${name}, lattice`);
-          for (const i of p.draw(s)) A(i.pts.flat().every(Number.isFinite) && !/NaN|undefined|Infinity/.test((i.label || '') + (i.type === 'text' ? i.text : '')), `${name}, item ${i.id}`);
+          const items = p.draw(s); A(new Set(items.map(i => i.id)).size === items.length, `${name}: two items share an id, so one of them is missing: ${items.map(i => i.id).find((x, i, all) => all.indexOf(x) !== i)}`);
+          for (const i of items) A(i.pts.flat().every(Number.isFinite) && !/NaN|undefined|Infinity/.test((i.label || '') + (i.type === 'text' ? i.text : '')), `${name}, item ${i.id}`);
         }
         A.strictEqual(typeof !!p.try?.ok(s), 'boolean');
       }
