@@ -39,6 +39,14 @@ const Learn = {
   ask: (T, x) => { while (T.l) T = x[T.f] < T.t ? T.l : T.r; return T.p; },
   // Every end of a tree as a rectangle.
   leaves: (T, box = [[-9, -9], [9, 9]], id = 'r') => (T.l ? [...Learn.leaves(T.l, [box[0], box[1].map((v, j) => (j === T.f ? T.t : v))], id + 'l'), ...Learn.leaves(T.r, [box[0].map((v, j) => (j === T.f ? T.t : v)), box[1]], id + 'r')] : [{ id, box, p: T.p, n: T.n }]),
+  // Where to draw every node: x from 0 to 1, with the ends side by side, and depth counted from the top. In breadth order.
+  spots(T) {
+    const all = [], ends = Learn.leaves(T).length; let n = 0;
+    const put = (T, id, depth, up) => { const me = { id, T, depth, up }; all.push(me); if (T.l) me.x = (put(T.l, id + 'l', depth + 1, me).x + put(T.r, id + 'r', depth + 1, me).x) / 2; else me.x = (n++ + 0.5) / ends; return me; };
+    put(T, 'r', 0, null); return all.sort((a, b) => a.depth - b.depth || a.x - b.x);
+  },
+  // The ids of the nodes that x passes on its way down.
+  trail(T, x) { const out = ['r']; while (T.l) { const left = x[T.f] < T.t; T = left ? T.l : T.r; out.push(out.at(-1) + (left ? 'l' : 'r')); } return out; },
   // Trees on samples drawn with replacement.
   forest({ X, y }, count, seed, depth = 12) { const r = Stat.rng(seed); return Array.from({ length: count }, () => { const at = X.map(() => Math.floor(r() * X.length)); return Learn.tree(at.map(i => X[i]), at.map(i => y[i]), depth, () => +(r() < 0.5)); }); },
   // AdaBoost with trees of one question. Each round keeps the weights it started with.
@@ -115,6 +123,13 @@ const Learn = {
 const field = (id, f, { r = 3.4, c = [0, 0], n = 56, ...more } = {}) => { const vals = []; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) vals.push(f([c[0] + r * 1.7 * ((j + 0.5) / n * 2 - 1), c[1] - r * 1.25 * ((i + 0.5) / n * 2 - 1)])); return { id, type: 'field', n, vals, pts: [[c[0] - r * 1.7, c[1] + r * 1.25], [c[0] + r * 1.7, c[1] - r * 1.25]], col: 'q', to: 'k', ...more }; };
 // Both classes of a data set as dots.
 const crowd = ({ X, y }, more) => ['q', 'k'].map((col, k) => dots('class' + k, X.filter((_, i) => y[i] === k), col, more));
+// A small drawing of a tree inside a rectangle. The way of the point x, if there is one, is drawn thick.
+const sketch = (id, T, [x0, x1, y0, y1], { x, size = 4, w = 1.4 } = {}) => {
+  const S = Learn.spots(T), deep = Math.max(1, ...S.map(n => n.depth)), at = n => [x0 + (x1 - x0) * n.x, y1 - (y1 - y0) * n.depth / deep], way = x ? Learn.trail(T, x) : [], on = S.filter(n => way.includes(n.id)), ends = S.filter(n => !n.T.l);
+  return [segs(id + 'e', S.filter(n => n.up).flatMap(n => [at(n.up), at(n)]), 'soft', { w, alpha: 0.7 }), ...(on.length > 1 ? [path(id + 'w', on.map(at), 'ink', { w: w * 2.4 })] : []), dots(id + 'n', S.filter(n => n.T.l).map(at), 'soft', { size: size * 0.6 }), ...[0, 1].map(k => { const own = ends.filter(n => +(n.T.p > 0.5) === k); return dots(id + 'l' + k, own.map(at), k ? 'k' : 'q', { size: own.map(n => size * (way.at(-1) === n.id ? 1.7 : 1)) }); })];
+};
+// n equal places in rows, for many small drawings side by side. Each is [left, right, bottom, top].
+const tiles = (n, [x0, x1, y0, y1], gap = 0.14) => { const cols = Math.max(2, Math.ceil(Math.sqrt(n * 1.15))), rows = Math.ceil(n / cols), w = (x1 - x0) / cols, h = Math.min((y1 - y0) / rows, w * 1.1); return Array.from({ length: n }, (_, i) => { const x = x0 + (i % cols) * w, y = y1 - Math.floor(i / cols) * h; return [x + w * gap / 2, x + w * (1 - gap / 2), y - h * (1 - gap / 2), y - h * gap / 2]; }); };
 // A straight line where w · x + b = 0.
 const edge = (id, w, b, col = 'ink', more) => { const l = V.len(w) || 1, u = V.scale(1 / l, w), p = V.scale(-b / l, u), d = [-u[1] * 12, u[0] * 12]; return path(id, [V.add(p, d), V.sub(p, d)], col, { w: 3, ...more }); };
 // An ellipse that holds the points within k spreads of a bell.

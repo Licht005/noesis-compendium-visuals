@@ -37,9 +37,9 @@ const Kit = (() => {
   function render() {
     const p = step();
     if (p.try && !playing && !aided && p.try.ok(s)) s.done[s.step] = true;
-    const flat = p.mode === 'grid', items = flat ? [] : p.draw(s);
+    const look = { ...p, ...p.view?.(s) }, flat = p.mode === 'grid', items = flat ? [] : p.draw(s);
     $('space').hidden = flat; sheets?.set(flat ? p.table(s) : null);
-    if (!flat) space.set(items, { mode: p.mode, r: p.r, c: p.c, names: p.names || (p.mode === '3d' ? ['x', 'y', 'z'] : []), lattice: p.lattice?.(s), cam: p.cam, bare: p.bare });
+    if (!flat) space.set(items, { mode: p.mode, r: look.r, c: look.c, names: look.names || (p.mode === '3d' ? ['x', 'y', 'z'] : []), lattice: p.lattice?.(s), cam: p.cam, bare: look.bare }); // a step with two pictures says in view(s) how to look at each
     $('stepTitle').textContent = say(p.title); $('stepText').innerHTML = say(p.text); $('worked').innerHTML = say(p.worked);
     $('stepNo').innerHTML = `Step ${s.step + 1} of ${L.steps.length}: ${p.name}${p.extra ? ' <span>Extra, fine to skip</span>' : ''}`;
     fill($('more').lastElementChild, say(p.more)); $('more').hidden = !p.more;
@@ -61,7 +61,7 @@ const Kit = (() => {
     if ($('eq').innerHTML !== html) { const had = $('eq').contains(document.activeElement); $('eq').innerHTML = html; if (had) $('eq').querySelector('[aria-pressed=true]')?.focus(); }
     controls(p);
     const tips = items.filter(i => i.grab);
-    $('hint').textContent = p.hint ? p.hint : flat ? (p.tap ? 'Click a number.' : '') : p.mode !== '3d' ? (tips.length ? 'Drag a circled tip.' : '') : tips.length ? 'Drag a circled tip, or drag to turn.' : 'Drag to turn.';
+    $('hint').textContent = p.hint ? say(p.hint) : flat ? (p.tap ? 'Click a number.' : '') : p.mode !== '3d' ? (tips.length ? 'Drag a circled tip.' : '') : tips.length ? 'Drag a circled tip, or drag to turn.' : 'Drag to turn.';
     clearTimeout(slow); slow = setTimeout(rest, 100);
   }
   // The code and the blocks are further down the page, so they can wait until the picture stands still.
