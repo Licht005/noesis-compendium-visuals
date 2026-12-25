@@ -3,7 +3,7 @@
 // If only one lesson of a chapter is ready, use part: [name, url] instead.
 const CHAPTERS = [
   { name: 'Vectors', url: 'chapter-01/', note: '5 lessons' },
-  { name: 'Matrices' },
+  { name: 'Matrices', url: 'chapter-02/', note: '5 lessons' },
   { name: 'Calculus' },
   { name: 'Statistics' },
   { name: 'Probability' },
