@@ -1,8 +1,10 @@
 // Draws arrows, areas, paths and dots in 2D or 3D on a canvas, and moves smoothly between what it is given.
 // x points right, y points away from you and z points up. The 2D view is the same space seen from straight above.
-// Item: { id, type: 'arrow' | 'poly' | 'path' | 'dots' | 'segs' | 'mesh' | 'text', pts: [[x, y, z?], ...], col, alpha, w, label, grab, from, dash }
+// Item: { id, type: 'arrow' | 'poly' | 'path' | 'dots' | 'segs' | 'mesh' | 'text' | 'field', pts: [[x, y, z?], ...], col, alpha, w, label, grab, from, dash }
 // { type: 'text', pts: [[x, y]], text, align } writes plain words, such as the numbers on an axis.
 // segs holds loose lines, two points each. mesh is a surface of n by n points, coloured from col (lowest) to the colour named in `to` (highest).
+// dots can have a list of sizes, or hollow: true for rings. With mix, a list of numbers from 0 to 1, each dot lies between col and the colour named in `to`.
+// field colours a flat rectangle between two corners from n by n numbers, see field() in learn.js.
 // bare: true hides the grid and the axes, for pictures that are diagrams.
 function Space(canvas, { onDrag }) {
   const ctx = canvas.getContext('2d'), still = matchMedia('(prefers-reduced-motion: reduce)');
@@ -66,11 +68,22 @@ function Space(canvas, { onDrag }) {
       ctx.fillStyle = rgba(V.mix(colours.card, c, 0.42), now.alpha); ctx.fill(); ctx.strokeStyle = rgba(c, now.alpha * 0.6); ctx.stroke();
     }
   }
+  // A coloured background. The small picture is painted once and then stretched.
+  const painted = new WeakMap();
+  function backdrop({ now, n, vals, to, cols }) {
+    const list = cols ? cols.map(c => colours[c]) : [now.col, colours[to]], key = list.flat().map(Math.round).join(); let e = painted.get(vals);
+    if (!e || e.key !== key) {
+      const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = c.height = n; const d = g.createImageData(n, n);
+      vals.forEach((v, i) => { const k = cols ? v % cols.length : +(v > 0.5); d.data.set([...list[k], cols ? 46 : 12 + 88 * Math.min(1, Math.abs(2 * v - 1))], i * 4); }); g.putImageData(d, 0, 0); e = { key, c }; painted.set(vals, e);
+    }
+    const p = proj(now.pts[0]), q = proj(now.pts[1]); ctx.globalAlpha = Math.min(1, now.alpha); ctx.drawImage(e.c, p.x, p.y, q.x - p.x, q.y - p.y); ctx.globalAlpha = 1;
+  }
   function draw() {
     if (!W || !view) return;
     S = Math.min(W * 0.47, H * 0.44) / view.r; ctx.clearRect(0, 0, W, H); ctx.lineCap = ctx.lineJoin = 'round';
     const flat = Math.max(0, (cam.pitch - 1.2) / (Math.PI / 2 - 1.2)), [cx, cy] = view.c.map(Math.round);
     const G = Math.ceil(flat > 0.5 ? Math.max(W, H) / 2 / S + 1 : view.r * 1.15);
+    if (flat > 0.98) for (const it of items.values()) if (it.type === 'field' && it.now.alpha > 0.01) backdrop(it);
     if (!bare) { const sheet = []; for (let i = -G; i <= G; i++) sheet.push([[cx + i, cy - G, 0], [cx + i, cy + G, 0]], [[cx - G, cy + i, 0], [cx + G, cy + i, 0]]); lines(sheet, rgba(colours.soft, 0.2), 1); }
     if (lattice?.alpha > 0.01) {
       const [a, b] = lattice.now, shortest = Math.max(0.35, Math.min(V.len(a), V.len(b)) * Math.abs(V.det2(V.unit(a), V.unit(b)))), N = Math.min(40, Math.ceil(G * 1.5 / shortest) + 1);
@@ -94,7 +107,7 @@ function Space(canvas, { onDrag }) {
     if (flat < 0.95) for (const { now } of of('arrow')) line(now.pts.map(p => [p[0], p[1], 0]), rgba(colours.ink, 0.11 * now.alpha * (1 - flat)), now.w * 1.2);
     for (const { now } of of('segs')) lines(now.pts.flatMap((p, i, all) => (i % 2 ? [[all[i - 1], p]] : [])), rgba(now.col, now.alpha), now.w);
     for (const { now, dash } of of('path')) line(now.pts, rgba(now.col, now.alpha), now.w, dash);
-    for (const { now, size } of of('dots')) for (const p of now.pts) { const q = proj(p); ctx.beginPath(); ctx.arc(q.x, q.y, (size || 5) * q.f, 0, 7); ctx.fillStyle = rgba(now.col, now.alpha); ctx.fill(); }
+    for (const { now, size, hollow, mix, to } of of('dots')) now.pts.forEach((p, i) => { const q = proj(p), c = rgba(mix ? V.mix(now.col, colours[to], mix[i]) : now.col, now.alpha); ctx.beginPath(); ctx.arc(q.x, q.y, ((Array.isArray(size) ? size[i] : size) || 5) * q.f, 0, 7); if (hollow) { ctx.strokeStyle = c; ctx.lineWidth = 2; ctx.stroke(); } else { ctx.fillStyle = c; ctx.fill(); } });
     for (const { now } of of('arrow').sort((m, n) => proj(V.mix(...m.now.pts, 0.5)).z - proj(V.mix(...n.now.pts, 0.5)).z)) {
       const p = proj(now.pts[0]), q = proj(now.pts[1]), dx = q.x - p.x, dy = q.y - p.y, L = Math.hypot(dx, dy), w = now.w * q.f;
       if (L < 2) { ctx.beginPath(); ctx.arc(q.x, q.y, w, 0, 7); ctx.fillStyle = rgba(now.col, now.alpha); ctx.fill(); continue; }
