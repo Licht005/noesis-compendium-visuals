@@ -15,7 +15,7 @@ module.exports = folder => {
     const states = [L.state, ...Array.from({ length: 40 }, () => change(L.state, rnd)), change(L.state, () => 0)];
     for (const [n, base] of states.entries()) for (let step = 0; step < L.steps.length; step++) {
       const p = L.steps[step], name = `${L.id} step ${step + 1}`, start = p.mode === 'grid' ? { ...L.state, ...own(base) } : base;
-      const options = (p.controls || []).flatMap(c => (c.options || (c.type === 'button' ? [[0]] : [[c.min], [c.max]])).map(o => (c.run ? c.run(start, o[0]) : { [c.key]: o[0] })));
+      const options = (p.controls || []).flatMap(c => (c.options?.map(o => [String(o[0])]) || (c.type === 'button' ? [[0]] : [[c.min], [c.max]])).map(o => (c.run ? c.run(start, o[0]) : { [c.key]: o[0] })));
       if (p.sweep) options.push(...p.sweep.path.flatMap((x, i, all) => (i && !p.sweep.whole ? [x, (x + all[i - 1]) / 2] : [x])).map(x => ({ [p.sweep.key]: x })));
       for (const c of [{}, ...options]) {
         const s = { ...start, step, done: {}, ...c }, text = [p.text, p.worked, p.title, p.more].map(t => (typeof t === 'function' ? t(s) : t || '')).join(' ') + JSON.stringify(p.rows?.(s) || []) + L.code(s) + (typeof L.eq === 'function' ? L.eq(s) : L.eq || []).flat().join('');
