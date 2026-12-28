@@ -117,6 +117,14 @@
           view: { mode: '2d', r: 2.6, c: [0, 0] }, text: `Drag the ringed dot. Of its five nearest neighbours, ${orange} ${orange === 1 ? 'is' : 'are'} orange, so it is called ${orange > 2 ? 'orange' : 'blue'}.` };
       });
     },
+    'chapter-07/': box => {
+      // King minus man plus woman: the same step, taken from another word.
+      scene(box, { man: [-1.5, -1], king: [-1, 1], woman: [1, -1.5] }, ({ man, king, woman }) => {
+        const queen = V.sub(V.add(king, woman), man), step = (id, a, b, alpha) => ({ id, type: 'arrow', pts: [a, b], col: 'k', label: '', w: 5, alpha }), word = (id, p, col) => ({ id: id + 't', type: 'text', pts: [V.add(p, [0.32, 0])], text: id, col, size: 16, align: 'left' });
+        return { items: [step('one', man, king, 1), step('two', woman, queen, 0.6), ...Object.entries({ man, king, woman }).flatMap(([id, p]) => [{ id, type: 'dots', pts: [p], col: 'q', size: 7, grab: id }, word(id, p, 'ink')]), { id: 'queen', type: 'dots', pts: [queen], col: 'v', size: 9 }, word('queen', queen, 'v')],
+          view: { mode: '2d', bare: true, r: 2.8, c: [0, 0] }, text: 'Drag a circled word. King minus man plus woman leads to queen, because the step is the same.' };
+      });
+    },
     'attention/': box => {
       box.innerHTML = `<div class="shares" role="img" aria-label="Table of how much each word looks at the others" style="grid-template-columns:4.6em repeat(${words.length},minmax(0,1fr))">${shares[0].map((r, i) => `<span>${words[i]}</span>` + r.map(v => `<i style="--w:${v.toFixed(3)}" title="${pct(v)}"></i>`).join('')).join('')}</div>`;
     },
