@@ -2,7 +2,7 @@
 const fs = require('fs'), path = require('path'), vm = require('vm'), A = require('assert'), site = path.join(__dirname, '../site');
 module.exports = folder => {
   const box = { console, out: {} }, read = f => fs.readFileSync(path.join(site, f), 'utf8'), files = fs.readdirSync(path.join(site, folder, 'lessons')).sort(); vm.createContext(box);
-  vm.runInContext([...['vec', 'mat', 'calc', 'stat', 'chance', 'learn', 'table', 'lesson', 'blocks'].map(f => read(`kit/${f}.js`)), ...files.map(f => read(`${folder}/lessons/${f}`)), 'Object.assign(out,{V,M,BLOCKS,lessons:Kit.lessons,graph,solves,used,evaluate,inputsOf,Stat,Chance,Learn})'].join('\n'), box);
+  vm.runInContext([...['vec', 'mat', 'calc', 'stat', 'chance', 'learn', 'lang', 'table', 'lesson', 'blocks'].map(f => read(`kit/${f}.js`)), ...files.map(f => read(`${folder}/lessons/${f}`)), 'Object.assign(out,{V,M,BLOCKS,lessons:Kit.lessons,graph,solves,used,evaluate,inputsOf,Stat,Chance,Learn,Lang})'].join('\n'), box);
   const { V, M, BLOCKS, lessons, graph, solves, used } = box.out; A.strictEqual(lessons.length, files.length);
   const html = read(folder + '/index.html'); for (const f of files) A(html.includes('lessons/' + f), `${f} is not loaded by the page`);
   // An id in an experiment that the page already uses would send its text to the wrong place.
@@ -33,7 +33,7 @@ module.exports = folder => {
       }
     }
     L.steps.forEach((p, i) => {
-      if (!p.try) return; const at = { ...L.state, step: i }; A(!p.try.ok(at), `${L.id} step ${i + 1}: the task is already solved at the start`);
+      if (!p.try) return; A(!/<b>/.test(p.try.say + p.try.won), `${L.id} step ${i + 1}: the page turns bold words in a task into the round mark`); const at = { ...L.state, step: i }; A(!p.try.ok(at), `${L.id} step ${i + 1}: the task is already solved at the start`);
       for (const k of Object.keys(p.try.show)) A(k in L.state, `${L.id} step ${i + 1}: show has an unknown ${k}`);
       for (const base of states.slice(0, 12)) A(p.try.ok({ ...base, step: i, ...p.try.show }), `${L.id} step ${i + 1}: "Show me" does not solve the task`);
       if (p.sweep) A(!p.try.ok({ ...at, [p.sweep.key]: p.sweep.path.at(-1) }), `${L.id} step ${i + 1}: Play would leave the task solved`);
