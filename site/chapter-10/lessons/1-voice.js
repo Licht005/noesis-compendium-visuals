@@ -6,6 +6,8 @@ const NOTES = [-3.4, 3.4, 0.6, 3.6], level = (F, f) => within((loud(Aud.throat(F
 const onMap = (f1, f2) => [-3 + 6 * (f2 - 600) / 1900, 4.4 - 4 * (f1 - 200) / 700], nearest = (f1, f2) => VOWELS.map(([k]) => [k, Math.hypot(Aud.mel(f1) - Aud.mel(Aud.SOUNDS[k].F[0]), Aud.mel(f2) - Aud.mel(Aud.SOUNDS[k].F[1]))]).sort((a, b) => a[1] - b[1])[0];
 // Step 3: "sah, shee" with pauses.
 const MIXED = Aud.say([['_', 0.08], ['s', 0.16], ['a', 0.24], ['_', 0.12], ['S', 0.16], ['i', 0.24], ['_', 0.08]]), LONG = MIXED.length / Aud.FS, TOPS = Math.max(...MIXED.map(Math.abs)), view3 = Stat.keep(at => { const a = within(Math.round(at * Aud.FS) - 200, 0, MIXED.length - 400), x = MIXED.slice(a, a + 400); return { x, r: Sig.rms(x), c: Aud.crossings(x) * Aud.FS }; }), kindOf = ({ r, c }) => (r < 0.004 ? 'silence' : c > 2500 ? 'hiss' : 'buzz');
+// Step 4: a voice of 160 Hz repeats after 100 samples.
+const VOICED = Aud.say([['e', 0.3]], { pitch: 160 }).slice(1600, 2400), TOP4 = Math.max(...VOICED.map(Math.abs)), ALIKE = Aud.self(VOICED, 230).map((v, k, R) => v / (800 - k) / (R[0] / 800));
 
 Kit.add({
   id: 'voice', tab: 'Hearing a voice', title: 'What a computer hears in a voice',
@@ -34,6 +36,13 @@ Kit.add({
       more: 'A pure tone of f Hz crosses zero 2 · f times per second, so counting crossings is a rough way to measure pitch. In a noisy street both clues fail. Lesson 3 shows how programs decide whether anybody is speaking at all.',
       controls: [{ key: 'spot', label: 'Window at', min: 0.02, max: 1.06, step: 0.01, show: x => `${n2(x)} s`, drag: p => (p[0] + 3.4) / 6.8 * LONG }, listen(() => hear(MIXED))], sweep: { key: 'spot', path: [0.02, 1.06], ms: 8000 },
       try: { say: 'put the window on a hiss.', show: { spot: 0.16 }, ok: s => kindOf(view3(s.spot)) === 'hiss', won: 'Thousands of crossings per second, and no regular pattern.' } },
+    { name: 'Find the pitch', title: 'Slide a copy until it fits', ...DESK, hint: 'Drag the pink dot.',
+      text: 'How high is a voice? Lay a <b>copy</b> (pink) over the recording and slide it to the right. After exactly one buzz the wave repeats, and the copy fits again. The curve at the bottom shows how well it fits at each shift. The first high peak is the length of one buzz.',
+      draw: s => { const P = [-3.4, 3.4, 3.6, 1], Q = [-3.4, 3.4, 1.15, 0.85], k = Math.round(s.lag); return [zero('z', P), path('x', VOICED.slice(0, 480).map((v, i) => inPane(P, i / 479, v / TOP4)), 'q', { w: 2.8 }), path('y', Sig.make(480, i => inPane(P, i / 479, (i < k ? 0 : VOICED[i - k]) / TOP4)), 'v', { w: 2, alpha: 0.85 }), title('t', Q, 2.3, 'how well the copy fits'), zero('z2', Q), wave('r', ALIKE, Q, 'k', { w: 3 }), segs('l', [inPane(Q, k / 230, -0.9), inPane(Q, k / 230, 1)], 'v', { w: 1.6 }), dots('d', [inPane(Q, k / 230, -0.9)], 'v', { size: 7, grab: 'lag' })]; },
+      rows: s => [['Fit', ALIKE[Math.round(s.lag)], { max: 1, both: true, col: 'k' }], ['Shift', `${n2(s.lag / 16)} ms`], ['Buzzes per second', n2(16000 / s.lag, 0)]],
+      more: 'This is <b>autocorrelation</b>: R[k] = Σ x[n] · x[n + k], a dot product of the sound with its own shifted copy. There is also a peak at twice the shift. A program that picks that one hears the voice an octave too low, a common mistake. Pitch trackers have extra rules against it.',
+      controls: [{ key: 'lag', label: 'Shift', min: 20, max: 230, step: 1, show: x => `${x} samples`, drag: p => (p[0] + 3.4) / 6.8 * 230 }, listen(() => hear(Aud.say([['e', 0.6]], { pitch: 160 })))], sweep: { key: 'lag', path: [20, 230], ms: 8000, whole: true },
+      try: { say: 'find the pitch of this voice.', show: { lag: 100 }, ok: s => Math.abs(s.lag - 100) <= 1, won: 'It fits after 100 samples. 16,000 ÷ 100 gives 160 Hz.' } },
   ],
   lab: { html: '', mount() {} },
   builder: {
