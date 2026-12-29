@@ -3,6 +3,8 @@
 const LOSE1 = 50, feel1 = s => (Mind.feel(within(s.win, 0, 200)) + Mind.feel(-LOSE1)) / 2;
 // Step 2: the chance at which feeling and truth agree.
 const chance2 = s => within(s.chance, 0.01, 0.99);
+// Step 3: a fair price of 5 for a rare prize, or 5 to be safe from a rare loss. odd is a power of ten.
+const odds3 = s => 10 ** within(s.odd, -3, -0.3), sides3 = s => { const p = odds3(s), big = Mind.weigh(p) * Mind.feel(5 / p), pay = -Mind.feel(-5); return s.deal === 'ticket' ? [pay, big] : [pay, big * 2.25]; }, buys3 = s => sides3(s)[1] > sides3(s)[0];
 
 Kit.add({
   id: 'choose', tab: 'Choosing', title: 'How you choose, and how you read others',
@@ -23,6 +25,13 @@ Kit.add({
       more: 'The formula is w(p) = p^γ ÷ (p^γ + (1 − p)^γ)^(1/γ) with γ about 0.65. It was fitted to the choices of many people. It describes what people do when chances are <b>told</b> to them. If they learn a chance by trying again and again, rare things often count too little instead.',
       controls: [{ key: 'chance', label: 'Real chance', min: 0.01, max: 0.99, step: 0.01, show: x => pct(x, 0), drag: p => (p[0] + 2.6) / 5.2 }], sweep: { key: 'chance', path: [0.01, 0.95], ms: 4500 },
       try: { say: 'find a chance that feels just as large as it is.', show: { chance: 0.36 }, ok: s => Math.abs(Mind.weigh(chance2(s)) - chance2(s)) < 0.006, won: 'Below this point chances feel too large, above it too small.' } },
+    { name: 'Ticket and insurance', title: 'Why the same person buys both', ...DESK,
+      text: 'A lottery ticket is a bet on a rare win. An insurance is the opposite, you pay to <b>avoid</b> a bet. Why do people buy both? Because a tiny chance feels large, for wins <b>and</b> for losses. Both cost 5 here, and the price is fair. Now make the chance less rare.',
+      draw: s => { const P = [-2.6, 2.6, 0.9, 3.3], v = sides3(s), top = 50; return [zero('z', P), ...bars('b', v.map(x => Math.min(1, x / top)), P, 'q', { fill: 0.55, tone: i => (i ? 'k' : 'q') }), word('l', slot(P, 0, 2)[0], 0.5, 'the price', 'q'), word('r', slot(P, 1, 2)[0], 0.5, s.deal === 'ticket' ? 'the hope' : 'the fear', 'k'), ...v.map((x, i) => tag('v' + i, slot(P, i, 2)[0], 1.13 + 3.3 * Math.min(1, x / top), n2(x, 1), { size: 14 })), tag('t', 0, 0.1, 'how strongly it is felt', { size: 13 })]; },
+      rows: s => [['Chance', `1 in ${n2(1 / odds3(s), 0)}`], [s.deal === 'ticket' ? 'Prize' : 'Possible loss', n2(5 / odds3(s), 0)], ['Most people', buys3(s) ? '<b>buy</b>' : '<b>do not buy</b>']],
+      more: 'On average nobody gains or loses here: 1 in 1000 for 5000 is worth exactly 5. Real tickets and insurances cost <b>more</b> than that. Together with the last two steps this gives four patterns: for rare gains and likely losses people like risk, for likely gains and rare losses they avoid it.',
+      controls: [{ type: 'choice', key: 'deal', label: 'What is for sale', options: [['ticket', 'Lottery ticket'], ['cover', 'Insurance']] }, { key: 'odd', label: 'How likely', min: -3, max: -0.3, step: 0.05, show: x => `1 in ${n2(10 ** -x, 0)}` }], sweep: { key: 'odd', path: [-3, -1.8], ms: 4000 },
+      try: { say: 'find a chance at which people no longer buy the insurance.', show: { deal: 'cover', odd: -0.3 }, ok: s => s.deal === 'cover' && !buys3(s), won: 'When the loss is likely, people rather hope to get away with it.' } },
   ],
   lab: { html: '<p>The experiment for this lesson comes next.</p>', mount() {} },
   builder: { inputs: {}, vary: [], blocks: [], tasks: [] },
