@@ -12,6 +12,8 @@ const spin5 = (pts, deg) => { const c = Math.cos(deg * Math.PI / 180), s = Math.
 const HOOK5 = [[-0.9, -0.9], [0.3, -0.9], [0.3, 0.9], [-0.3, 0.9], [-0.3, -0.3], [-0.9, -0.3]], other5 = pair => spin5(pair === 'two' ? HOOK5.map(([x, y]) => [-x, y]) : HOOK5, 130), fits5 = Stat.keep((pair, turn) => { const A = spin5(HOOK5, turn), B = other5(pair); let both = 0, any = 0; for (let x = -1.4; x <= 1.4; x += 0.07) for (let y = -1.4; y <= 1.4; y += 0.07) { const a = inside5([x, y], A), b = inside5([x, y], B); both += a && b; any += a || b; } return both / any; });
 // Step 6: a fact that was used several times.
 const ages6 = s => Sig.make(Math.round(within(s.uses, 1, 10)), i => within(s.since, 1, 60) + i * within(s.apart, 1, 10)), ready6 = s => Learn.sigmoid((Mind.ease(ages6(s)) + 0.5) / 0.4);
+// Step 10: forty scans with a tumour and forty without, each with one number for how suspicious it looks.
+const SCANS10 = [1.7, 0].map((m, k) => { const r = Stat.rng(31 + k); return Sig.make(40, i => [m + Stat.gauss(r), (i % 8) / 8]); }), calls10 = s => SCANS10.map(l => l.filter(([v]) => v > s.line).length);
 
 Kit.add({
   id: 'mind', tab: 'Minds', title: 'How do you measure a mind?',
@@ -86,6 +88,13 @@ Kit.add({
       more: '<b>Stevens’ power law</b> says S = a · Iᵇ. The bend b is about 0.33 for brightness, 0.67 for loudness, 1 for length and 3.5 for electric shock. Bends below 1 pack a huge range into a small one, from starlight to sunshine. A bend above 1 works like an alarm: pull your hand away now.',
       controls: [{ type: 'choice', label: 'Sense', options: [['0.33', 'Brightness'], ['0.67', 'Loudness'], ['1', 'Length'], ['3.5', 'Shock']], run: (s, v) => ({ bend: +v }), now: s => String(+s.bend.toFixed(2)) }, { key: 'bend', label: 'Bend', min: 0.2, max: 3.5, step: 0.01 }, { key: 'strong', label: 'How strong', min: 1, max: 4, step: 0.1 }], sweep: { key: 'strong', path: [1, 4], ms: 4000 },
       try: { say: 'find a setting where three times as strong feels more than 30 times as strong.', show: { bend: 3.5, strong: 3 }, ok: s => Math.abs(s.strong - 3) < 0.051 && s.strong ** s.bend > 30, won: 'No wonder we jump.' } },
+    { name: 'Signal or noise?', title: 'Eighty scans and one line', ...DESK, hint: 'Drag the pink line.',
+      text: 'A doctor looks at 80 scans. Forty show a <b>tumour</b> (orange), forty do <b>not</b> (blue), but nobody knows which. Each dot is one scan, further right means more suspicious. Everyone to the right of your line is called back. There is no perfect place for the line. What would you rather risk?',
+      draw: s => { const X = v => -3.3 + 6.6 * (v + 3) / 7.5, l = within(s.line, -3, 4.5); return [slab('a', [X(l), 3.4, 0.7, 4.5], 'v', { alpha: 0.5 }), ...SCANS10.map((L, k) => dots('s' + k, L.map(([v, j]) => [X(within(v, -3, 4.5)), (k ? 0.95 : 2.95) + 1.3 * j]), k ? 'q' : 'k', { size: 5 })), segs('l', [[X(l), 0.7], [X(l), 4.5]], 'v', { w: 3 }), dots('g', [[X(l), 0.7]], 'v', { size: 8, grab: 'line' }), word('c', Math.min(2.5, X(l) + 0.8), 4.75, 'called back', 'v', { size: 14 }), tag('x', 0, 0.3, 'how suspicious the scan looks', { size: 13 })]; },
+      rows: s => { const [h, f] = calls10(s); return [['Tumours found', h, { max: 40, col: 'k' }], ['Tumours missed', 40 - h, { max: 40, col: 'k' }], ['Healthy, called back', f, { max: 40, col: 'q' }], ['Healthy, left in peace', 40 - f, { max: 40, col: 'q' }]]; },
+      more: 'The four results are called <b>hit</b>, <b>miss</b>, <b>false alarm</b> and <b>correct rejection</b>. This way of thinking, <b>signal detection theory</b>, came from radar. It is the same choice as the threshold of a classifier in <a href="../chapter-06/">chapter 6</a>.',
+      controls: [{ key: 'line', label: 'Where the line is', min: -3, max: 4.5, step: 0.05, drag: p => (p[0] + 3.3) / 6.6 * 7.5 - 3 }], sweep: { key: 'line', path: [4, 1.6], ms: 4500 },
+      try: { say: 'find at least 38 of the 40 tumours. How many healthy people do you call back?', show: { line: -0.6 }, ok: s => calls10(s)[0] >= 38, won: 'A missed tumour is worse than a second scan, so doctors accept many false alarms.' } },
   ],
   lab: { html: '<p>The experiment for this lesson comes next.</p>', mount() {} },
   builder: { inputs: {}, vary: [], blocks: [], tasks: [] },
