@@ -11,6 +11,7 @@ const VOICED = Aud.say([['e', 0.3]], { pitch: 160 }).slice(1600, 2400), TOP4 = M
 const EASY = Aud.say([['y'], ['e', 0.1], ['s', 0.13]]);
 // Step 6: the "eh" before and after lifting. The gain of the filter at f Hz is |1 − a · e^(−jω)|.
 const lifted = (f, a) => loud(Aud.throat(Aud.SOUNDS.e.F, f) * Math.hypot(1 - a * Math.cos(TAU * f / 16000), a * Math.sin(TAU * f / 16000))), hill = Stat.keep((a, lo, hi) => Math.max(...span(lo, hi, 100).map(f => lifted(f, a))));
+const BEEP = f => Sig.make(6400, i => Math.sin(TAU * f * i / 16000));
 
 Kit.add({
   id: 'voice', tab: 'Hearing a voice', title: 'What a computer hears in a voice',
@@ -60,6 +61,13 @@ Kit.add({
       more: 'The formula is y[n] = x[n] − a · x[n − 1], and a is usually 0.97. It is called <b>pre-emphasis</b>. The older chains always had it. Large neural networks often leave it out, because they can learn to do the same.',
       controls: [{ key: 'a', label: 'How much to take away', min: 0, max: 0.97, step: 0.01 }], sweep: { key: 'a', path: [0, 0.6], ms: 5000 },
       try: { say: 'make the second peak at least as strong as the first.', show: { a: 0.97 }, ok: s => hill(s.a, 1500, 2200) >= hill(s.a, 300, 800), won: 'Now both peaks are easy to see.' } },
+    { name: 'Ruler of the ear', title: 'Your ear uses another ruler', ...DESK, hint: 'Drag the pink dot.',
+      text: 'From 200 to 400 Hz is a big jump for your ear. From 7000 to 7200 Hz you hardly hear a difference. The upper ruler counts in <b>Hz</b>. The lower one is spaced the way we <b>hear</b>. Low notes get a lot of room, high ones are squeezed together.',
+      draw: s => { const X = f => -3.3 + 6.6 * f / 8000, Y = f => -3.3 + 6.6 * Aud.mel(f) / Aud.mel(8000), T = [0, 500, 1000, 2000, 3000, 4000, 6000, 8000]; return [path('a', [[-3.3, 3.7], [3.3, 3.7]], 'soft', { w: 2 }), path('b', [[-3.3, 1.2], [3.3, 1.2]], 'soft', { w: 2 }), segs('l', T.flatMap(f => [[X(f), 3.7], [Y(f), 1.2]]), 'q', { w: 1.6, alpha: 0.7 }), ...T.map((f, i) => tag('t' + i, X(f), 3.98, String(f), { size: 12 })), ...T.map((f, i) => tag('u' + i, Y(f), 0.92, String(f), { size: 12, alpha: 0.9 })), tag('n1', -3.3, 4.45, 'spaced in Hz', { align: 'left' }), tag('n2', -3.3, 0.4, 'spaced as we hear it', { align: 'left' }), path('p', [[X(s.tone), 3.7], [Y(s.tone), 1.2]], 'v', { w: 3.4 }), dots('e', [[Y(s.tone), 1.2]], 'v', { size: 6 }), segs('mid', [[0, 1.0], [0, 1.45]], 'ink', { w: 2 }), dots('d', [[X(s.tone), 3.7]], 'v', { size: 8, grab: 'tone' })]; },
+      rows: s => [['Tone', `${many(s.tone)} Hz`], ['On the ear’s ruler', Aud.mel(s.tone), { max: Aud.mel(8000), col: 'v' }]], worked: 'The black mark on the lower ruler is its middle.',
+      more: 'This ruler is the <b>mel scale</b>: m = 2595 · log₁₀(1 + f ÷ 700). It comes from listening tests and there are several versions of it. Up to about 1000 Hz it is nearly even. Far above that, equal steps mean equal <b>ratios</b>, as with octaves.',
+      controls: [{ key: 'tone', label: 'Tone', min: 100, max: 8000, step: 20, show: x => `${many(x)} Hz`, drag: p => (p[0] + 3.3) / 6.6 * 8000 }, listen(s => hear(BEEP(s.tone)))],
+      try: { say: 'find the tone that lies in the middle of the ear’s ruler.', show: { tone: 1760 }, ok: s => Math.abs(Aud.mel(s.tone) / Aud.mel(8000) - 0.5) < 0.012, won: 'About 1,770 Hz. Three quarters of the Hz ruler lie above the middle of your hearing.' } },
   ],
   lab: { html: '', mount() {} },
   builder: {
