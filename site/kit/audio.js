@@ -102,6 +102,11 @@ Aud.unbell = (z, t) => Aud.turned(z, t).reduce((s, y) => s + Math.abs(Stat.momen
 // A row of m microphones, gap metres apart, that listens towards `aim`. How loud is a wave of f Hz from the direction `from`? Angles in degrees, 0 is straight ahead. Sound travels 343 m in a second.
 Aud.beam = (m, gap, f, aim, from) => { const d = TAU * f * gap * (Math.sin(from * Math.PI / 180) - Math.sin(aim * Math.PI / 180)) / 343; let a = 0, b = 0; for (let i = 0; i < m; i++) { a += Math.cos(i * d); b += Math.sin(i * d); } return Math.hypot(a, b) / m; };
 
+// To overlapping spectra and back, with the fast transform. 512 samples each, a new one every 128, faded with a Hann window.
+Aud.split = x => { const n = 512, w = Aud.FADE ||= Sig.window('hann', n), P = [...Array(n / 2).fill(0), ...x, ...Array(n / 2).fill(0)]; return Sig.make(Math.floor((P.length - n) / 128) + 1, m => { const re = w.map((v, i) => v * P[m * 128 + i]), im = Array(n).fill(0); Aud.fft(re, im); return { re, im }; }); };
+Aud.join = (F, len) => { const n = 512, w = Aud.FADE ||= Sig.window('hann', n), y = Array(len + 2 * n).fill(0), z = y.slice(); F.forEach((X, m) => { const re = X.re.slice(), im = X.im.map(v => -v); Aud.fft(re, im); for (let i = 0; i < n; i++) { y[m * 128 + i] += w[i] * re[i] / n; z[m * 128 + i] += w[i] ** 2; } }); return Sig.make(len, i => y[i + n / 2] / Math.max(1e-9, z[i + n / 2])); };
+Aud.sizes = X => X.re.map((v, k) => Math.hypot(v, X.im[k]));
+
 // Things to draw that all lessons of the chapter share. A frame B is [left, right, bottom, top].
 const DESK = { bare: true, r: 3.4, c: [0, 1.9] };
 const rim = (id, [a, b, c, d], col = 'soft', more) => path(id, [[a, c], [b, c], [b, d], [a, d], [a, c]], col, { w: 1.3, ...more });
