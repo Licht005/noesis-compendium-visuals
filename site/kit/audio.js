@@ -77,4 +77,17 @@ Aud.count = (word, moments) => { const abc = ['-', ...new Set(word)].join(''); r
 Aud.greedy = (P, abc) => P.map(p => abc[p.indexOf(Math.max(...p))]).join('');
 // Cut a recording into the letters of a word, in order. S[t][j] is how well moment t fits letter j, larger is better. Gives where each letter starts and the score.
 Aud.cut = S => { const n = S[0].length, D = [S[0].map((v, j) => (j ? -Infinity : v))], from = [[]]; for (let t = 1; t < S.length; t++) { D.push([]); from.push([]); for (let j = 0; j < n; j++) { const stay = D[t - 1][j], move = j ? D[t - 1][j - 1] : -Infinity; from[t][j] = move > stay ? 1 : 0; D[t][j] = Math.max(stay, move) + S[t][j]; } } const starts = []; let j = n - 1; for (let t = S.length - 1; t > 0; t--) if (from[t][j]) { starts.unshift(t); j--; } return { starts: [0, ...starts], score: D.at(-1)[n - 1] }; };
+
+// Comparing voices. A voice print is the average shape of the spectrum over all loud pieces, with the overall loudness left out, plus its pitch.
+Aud.BANK = Stat.keep(n => Aud.bank(n, 512, 16000, 60, 7600));
+Aud.shapes = (x, bands = 26, keep = 13) => { const L = Aud.logmel(Aud.power(Aud.lift(x), 400, 320), Aud.BANK(bands)); return L.map(v => Aud.dct(v, keep)); };
+Aud.pitchOf = x => { const R = Aud.self(x, 230); let best = 40; for (let k = 40; k <= 230; k++) if (R[k] / (x.length - k) > R[best] / (x.length - best) * 1.02) best = k; return 16000 / best; };
+Aud.print = x => { const C = Aud.shapes(x), top = Math.max(...C.map(c => c[0])), on = C.filter(c => c[0] > top - 12), mid = Math.floor(x.length / 2); return [...Sig.make(12, k => Stat.mean(on.map(c => c[k + 1])) / 4), 5 * Math.log2(Aud.pitchOf(x.slice(Math.max(0, mid - 800), mid + 800)) / 140)]; };
+// Joins the two closest groups again and again, until the closest two are farther apart than `far`. X holds arrows, the distance is 1 − cosine between group averages.
+Aud.groups = (X, far) => { let G = X.map((x, i) => [i]); const mid = g => V.unit(g.reduce((s, i) => V.add(s, V.unit(X[i])), X[0].map(() => 0))); while (G.length > 1) { let b = null; for (let i = 0; i < G.length; i++) for (let j = i + 1; j < G.length; j++) { const d = 1 - V.dot(mid(G[i]), mid(G[j])); if (!b || d < b.d) b = { i, j, d }; } if (b.d > far) break; G[b.i] = [...G[b.i], ...G[b.j]]; G.splice(b.j, 1); } G = G.map(g => g.sort((a, b) => a - b)).sort((a, b) => a[0] - b[0]); return X.map((_, i) => G.findIndex(g => g.includes(i))); };
+// Every note belongs to one of twelve names, whatever its octave. midi 69 is the A with 440 Hz.
+Aud.NOTES = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
+Aud.note = midi => 440 * 2 ** ((midi - 69) / 12);
+Aud.midi = f => 69 + 12 * Math.log2(f / 440);
+Aud.chroma = (x, fs, lo = 100, hi = 2000) => { const n = Sig.power2(x.length) / (Number.isInteger(Math.log2(x.length)) ? 1 : 2), w = Sig.window('hann', n), X = Sig.dft(w.map((v, i) => v * x[i])), c = Array(12).fill(0); for (let k = Math.ceil(lo * n / fs); k <= hi * n / fs; k++) c[((Math.round(Aud.midi(k * fs / n)) % 12) + 12) % 12] += X.re[k] ** 2 + X.im[k] ** 2; const m = Math.max(...c) || 1; return c.map(v => v / m); };
 if (typeof module !== 'undefined') module.exports = { Aud };
