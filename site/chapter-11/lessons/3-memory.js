@@ -138,7 +138,38 @@ Kit.add({
       { name: 'Learn from surprise', say: 'Find the surprise (what comes minus what was expected), multiply it by the speed, and add it to the old expectation.', goal: s => s.hope + s.pace * (s.real - s.hope), recipe: { e: ['sub', 'L', 'V'], c: ['times', 'a', 'e'], y: ['add', 'V', 'c'], o: ['out', 'y'] }, remove: ['e'], done: 'No surprise, no change. That is all of blocking in one circuit.' },
       { name: 'The dopamine number', say: 'Multiply the next value by the patience, add the reward, and take away the value now.', goal: s => s.gift + 0.9 * s.next - s.now, recipe: { d: ['times', 'g', 'n'], q: ['add', 'r', 'd'], y: ['sub', 'q', 'v'], o: ['out', 'y'] }, remove: ['q'], done: 'Above 0 means better than expected, below 0 means worse.' },
     ] },
-  code: () => 'import numpy as np',
-  about: '<p>This lesson is still growing.</p>',
+  code: s => `import numpy as np
+
+# three reviews before a test on day 30
+def known(days, test=30.0, S=1.5):
+    last = 0.0
+    for d in sorted(days):
+        left = np.exp(-(d - last) / S)
+        S *= 1 + 2.8 * (1 - left)          # firmer if it was nearly gone
+        last = d
+    return np.exp(-(test - last) / S), S
+
+for name, days in [("crammed", [0.5, 1, 1.5]), ("yours", [${[s.r1, s.r2, s.r3].map(v => n2(v, 1)).join(', ')}])]:
+    print("%-8s knows %.0f%%, firmness %.1f days" % (name, *(np.array(known(days)) * [100, 1])))
+
+# blocking: tone alone first, then tone and light together
+def blocking(first):
+    V = np.zeros(2)
+    for i in range(40):
+        on = np.array([1, 0]) * first if i < 20 else np.array([1, 1])
+        if on.any():
+            V += 0.15 * on * (1 - V @ on)
+    return V
+print("tone, light with a first part:   ", blocking(1).round(2))
+print("tone, light without a first part:", blocking(0).round(2))
+
+# the surprise moves from the juice (step 7) to the light (step 2)
+V, g = np.zeros(10), 0.95
+for trial in range(${Math.round(s.trials)}):
+    for t in range(3, 8):
+        V[t - 1] += 0.25 * ((t == 7) + g * V[t] - V[t - 1])
+before = np.append(0, V[:-1])
+print("surprise:", ((np.arange(10) == 7) + g * V - before).round(2))`,
+  about: '<p>The order follows the original: the stores of memory, chunking, working memory, kinds of long-term memory, forgetting, spacing, two learning systems, Rescorla and Wagner, blocking, and dopamine. The models behind the letters, the word list and the two parking days are simplified. The digit test, the plan for three reviews and the block builder are additions.</p>',
 });
 }
