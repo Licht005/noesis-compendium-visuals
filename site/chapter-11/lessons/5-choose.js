@@ -23,6 +23,8 @@ const fine10 = (p, q) => q * (1 - p) ** 2 + (1 - q) * p * p;
 const GOAL12 = [['café', -2.7, 4.1, 'q'], ['park', 0.4, 4.3, 'k'], ['station', 2.8, 3.1, 'v']], FROM12 = [0, 0.7], guess12 = s => Mind.goals(FROM12, [within(s.walker[0], -3.3, 3.3), within(s.walker[1], 0.5, 4.5)], GOAL12.map(g => [g[1], g[2]]), 4);
 // Step 13: three students, and how many of them passed.
 const SAID13 = ['none', 'some', 'all'], TRUE13 = [[1, 0, 0, 0], [0, 1, 1, 1], [0, 0, 0, 1]], hears13 = s => Mind.speech(TRUE13, within(s.care, 0, 5))[s.ear === 'word' ? 'L0' : 'L1'][Math.max(0, SAID13.indexOf(s.said))];
+// Step 14: every generation keeps a share of what the last one knew and adds something.
+const know14 = (keep, fresh) => { const L = [0]; for (let i = 0; i < 60; i++) L.push(keep * L.at(-1) + fresh); return L; }, SMART14 = know14(0.5, 5), ours14 = s => know14(within(s.keep, 0.3, 0.99), within(s.fresh, 0.5, 5));
 
 Kit.add({
   id: 'choose', tab: 'Choosing', title: 'How you choose, and how you read others',
@@ -121,6 +123,13 @@ Kit.add({
       more: 'This is the <b>rational speech acts</b> model of Michael Frank and Noah Goodman. A listener thinks about a speaker, who thinks about a listener. It has three layers: someone who takes words literally, a speaker who wants to be <b>helpful</b> to them, and you, who know that the speaker is helpful. A lot of what we say is only understood this way.',
       controls: [{ type: 'choice', key: 'said', label: 'The teacher says', options: [['none', 'None'], ['some', 'Some'], ['all', 'All']] }, { type: 'choice', key: 'ear', label: 'You listen', options: [['word', 'Word for word'], ['mind', 'Thinking along']] }, { key: 'care', label: 'How careful the speaker is', min: 0, max: 5, step: 0.5 }],
       try: { say: 'let "some" mean almost surely "not all": less than 5% for three.', show: { said: 'some', ear: 'mind', care: 3 }, ok: s => s.said === 'some' && hears13(s)[3] < 0.05, won: 'The more careful the speaker, the more a missing word tells you.' } },
+    { name: 'Nobody alone', title: 'Copying beats being clever', ...DESK,
+      text: 'Alone on an island you would never invent a telescope. Two peoples: the <b>clever</b> ones (blue) find five new things per generation, but hand on only half of what they know. The others (orange) find <b>one</b>, but are good at <b>teaching</b>. Who knows more after 60 generations? Improve the teaching.',
+      draw: s => { const P = [-3.3, 3.3, 0.9, 3.6], O = ours14(s), top = Math.max(20, O.at(-1) * 1.1), go = (id, L, col) => path(id, L.map((v, i) => inPane(P, i / 60, v / top)), col, { w: 3.6 }); return [zero('z', P), go('a', SMART14, 'q'), go('b', O, 'k'), ...marks('m', P, 0.55, 0, 60, [0, 20, 40, 60]), tag('x', 0, 0.1, 'generations', { size: 13 }), tag('y', -3.3, 4.7, 'things they know', { size: 13, align: 'left' }), dots('e', [inPane(P, 1, SMART14[60] / top)], 'q', { size: 7 }), dots('f', [inPane(P, 1, O[60] / top)], 'k', { size: 7 })]; },
+      rows: s => [['Clever, poor teachers', SMART14[60], { max: 60, col: 'q' }], ['Your people', ours14(s)[60], { max: 60, col: 'k' }]],
+      more: 'Michael Tomasello calls this the <b>cultural ratchet</b>: what is gained does not slip back. In this small model knowledge settles at new ÷ (1 − kept). So keeping 98% instead of 50% is worth 25 times as much. Writing, schools, and books about how to build minds are all part of the ratchet.',
+      controls: [{ key: 'keep', label: 'Handed on', min: 0.3, max: 0.99, step: 0.01, show: x => pct(x, 0) }, { key: 'fresh', label: 'New per generation', min: 0.5, max: 5, step: 0.5 }], sweep: { key: 'keep', path: [0.3, 0.85], ms: 4500 },
+      try: { say: 'overtake the clever people with one new thing per generation or fewer.', show: { keep: 0.95, fresh: 1 }, ok: s => s.fresh <= 1 && ours14(s)[60] > SMART14[60], won: 'Our strength is not one brilliant head. It is that we learn from each other.' } },
   ],
   lab: { html: '<p>The experiment for this lesson comes next.</p>', mount() {} },
   builder: { inputs: {}, vary: [], blocks: [], tasks: [] },
