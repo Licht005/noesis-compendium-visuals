@@ -19,6 +19,8 @@ const THINGS9 = [['X', 'q'], ['T', 'k'], ['O', 'v'], ['T', 'q'], ['X', 'k'], ['T
 const WORDS10 = [['table', 0.8], ['Tuesday', 0.72], ['fire!', 0.42], ['your name', 0.24]], through10 = s => WORDS10.filter(w => within(s.open, 0, 1) >= w[1]);
 // Step 11: two things in view that hold each other down.
 const fire11 = s => { const a = 0.6 * within(s.boost, 0, 5), b = s.rival === 'yes' ? 1 : 0; return [a / (0.25 + a + b), b / (0.25 + a + b)]; };
+// Step 12: attention is shared between two sides. A side with a small share is slow.
+const side12 = a => 200 + 40 / a, wait12 = (a, v) => v * side12(a) + (1 - v) * side12(1 - a), best12 = v => Math.sqrt(v) / (Math.sqrt(v) + Math.sqrt(1 - v));
 
 Kit.add({
   id: 'see', tab: 'Seeing', title: 'Seeing is a very good guess',
@@ -103,6 +105,13 @@ Kit.add({
       more: 'This is <b>biased competition</b>. Each answer is divided by the sum of all: R = g · c₁ ÷ (σ + g · c₁ + c₂). The attention of a language model looks similar, a softmax also makes values compete for a fixed total. But a transformer first compares <b>everything</b> with everything. The brain saves that effort and leaves most things out.',
       controls: [{ key: 'boost', label: 'Push', min: 0, max: 5, step: 0.05, show: x => `${n2(x)} times` }, { type: 'choice', key: 'rival', label: 'Bright thing', options: [['yes', 'There'], ['no', 'Gone']] }], sweep: { key: 'boost', path: [0.3, 1.5], ms: 3500 },
       try: { say: 'let the dim thing win while the bright one is there.', show: { rival: 'yes', boost: 2.5 }, ok: s => s.rival === 'yes' && fire11(s)[0] > fire11(s)[1], won: 'And the bright one has become weaker, although nobody touched it.' } },
+    { name: 'Bet your attention', title: 'An arrow says: look right', ...DESK,
+      text: 'You stare at the middle. An arrow hints where a light will appear, but it is not always right. Without moving your eyes, you can shift <b>attention</b> to one side. That side gets faster, the other slower. How much should you bet on the arrow? Find the lowest point of the pink curve.',
+      draw: s => { const a = within(s.share, 0.05, 0.95), P = [-3.2, 3.2, 0.65, 1], Y = t => 0.65 + 1.7 * within((t - 265) / 95, 0, 1), bx = (id, c, v) => [slab(id + 'f', [c - 0.7, c + 0.7, 3, 3 + 1.4 * v], 'k', { alpha: 2.4 }), rim(id, [c - 0.7, c + 0.7, 3, 4.4])]; return [...bx('l', -2.3, 1 - a), ...bx('r', 2.3, a), arrow('w', [-0.6, 3.7], [0.6, 3.7], 'ink', '', { w: 4 }), tag('lt', -2.3, 4.65, pct(1 - a, 0), { size: 14 }), tag('rt', 2.3, 4.65, pct(a, 0), { size: 14 }), zero('z', P), path('c', span(0.05, 0.95, 180).filter(v => wait12(v, s.right) < 360).map(v => [-3.2 + 6.4 * v, Y(wait12(v, s.right))]), 'v', { w: 3.4 }), dots('d', [[-3.2 + 6.4 * a, Y(wait12(a, s.right))]], 'v', { size: 8, grab: 'share' }), tag('t', 0, 0.3, 'attention on the right side', { size: 13 }), tag('u', -3.2, 2.65, 'average time to react', { size: 13, align: 'left' })]; },
+      rows: s => { const a = within(s.share, 0.05, 0.95); return [['Light on the right', `${n2(side12(a), 0)} ms`], ['Light on the left', `${n2(side12(1 - a), 0)} ms`], ['On average', `<b>${n2(wait12(a, s.right), 1)} ms</b>`]]; },
+      more: 'Michael Posner used such arrows to show that attention can move <b>without the eyes</b>. The times here come from a simple model: 200 ms plus 40 ms divided by the share of attention. There is also a second kind of attention that you do not steer: a sudden flash pulls it over at once.',
+      controls: [{ key: 'share', label: 'Attention on the right', min: 0.05, max: 0.95, step: 0.01, show: x => pct(x, 0), drag: p => (p[0] + 3.2) / 6.4 }, { key: 'right', label: 'The arrow is right', min: 0.5, max: 0.95, step: 0.05, show: x => pct(x, 0) }], sweep: { key: 'share', path: [0.1, 0.9], ms: 4500 },
+      try: { say: 'take an arrow that is right 80% of the time and find the fastest split.', show: { right: 0.8, share: 0.67 }, ok: s => Math.abs(s.right - 0.8) < 0.01 && Math.abs(s.share - best12(s.right)) < 0.025, won: 'About two thirds. It pays to keep some attention on the other side.' } },
   ],
   lab: { html: '<p>The experiment for this lesson comes next.</p>', mount() {} },
   builder: { inputs: {}, vary: [], blocks: [], tasks: [] },
