@@ -10,6 +10,8 @@ const TRUE3 = [1.5, 1.2], cloud3 = Stat.keep(seed => { const r = Stat.rng(seed *
 const GUESS4 = [152, 148, 155, 236, 251, 243, 149, 151, 146, 153], CLEAR4 = [0.9, 1, 0.8, 0.15, 0.1, 0.2, 0.85, 0.95, 0.9, 0.8], pooled4 = s => { const w = Learn.softmax(CLEAR4.map(c => c * s.trust)); return { w, v: V.dot(w, GUESS4) }; };
 // Step 5: three people as directions on a circle, and one recording of the first.
 const HOME5 = [90, 210, 330], rad = d => d * Math.PI / 180, sure5 = (angle, margin) => Learn.softmax(HOME5.map((h, i) => { const d = Math.acos(within(Math.cos(rad(angle - h)), -1, 1)); return 3 * Math.cos(i ? d : Math.min(Math.PI, d + rad(margin))); }))[0];
+// Step 6: fourteen pieces of a talk between three people, each with a direction in degrees.
+const TALK6 = (r => [0, 0, 1, 1, 0, 2, 2, 2, 1, 0, 0, 2, 1, 1].map(p => ({ p, d: [100, 25, 160][p] + 5.5 * Stat.gauss(r) })))(Stat.rng(21)), sorted6 = Stat.keep(far => Aud.groups(TALK6.map(t => [Math.cos(t.d * Math.PI / 180), Math.sin(t.d * Math.PI / 180)]), far)), COL6 = ['q', 'k', 'v', 'ink', 'soft'];
 
 Kit.add({
   id: 'who', tab: 'Who and what', title: 'Who is speaking, and what is playing',
@@ -52,6 +54,13 @@ Kit.add({
       more: 'This is the <b>additive angular margin</b>: cos(θ + m) in place of cos(θ), only for the right person and only in training. The scores are also multiplied by a fixed number, here 3. Real networks use about 30. The result is tight groups with wide gaps, which is what the limit in step 2 needs.',
       controls: [{ key: 'angle', label: 'Direction of the recording', min: 0, max: 180, step: 1, show: x => `${Math.round(Math.abs(x - 90))}° from Ann` }, { key: 'margin', label: 'Extra angle', min: 0, max: 40, step: 1, show: x => `${x}°` }], sweep: { key: 'margin', path: [0, 20], ms: 3500, whole: true },
       try: { say: 'use an extra angle of 30° and move the dot until training is 95% sure as well.', show: { margin: 30, angle: 85 }, ok: s => s.margin >= 30 && sure5(s.angle, s.margin) >= 0.95, won: 'It has to come much closer to Ann than before.' } },
+    { name: 'Who spoke when?', title: 'Sort a conversation', ...DESK,
+      text: 'A meeting was recorded. Nobody told the program <b>who</b> was there, not even how many. It cuts the recording into pieces and gives each one an arrow (the dots above). Then it joins the two closest groups, again and again, until the next two are too <b>far apart</b>. You decide what is too far.',
+      draw: s => { const G = sorted6(s.far), n = TALK6.length; return [path('c', span(0, 180, 60).map(d => [2.6 * Math.cos(d * Math.PI / 180), 1.9 + 2.6 * Math.sin(d * Math.PI / 180)]), 'soft', { w: 1.2 }), ...TALK6.map((t, i) => dots('d' + i, [[2.6 * Math.cos(t.d * Math.PI / 180), 1.9 + 2.6 * Math.sin(t.d * Math.PI / 180)]], COL6[Math.min(4, G[i])], { size: 7 })), ...TALK6.map((t, i) => { const x = -3.4 + 6.8 * i / n; return area('b' + i, [[x + 0.02, 0.7], [x + 6.8 / n - 0.02, 0.7], [x + 6.8 / n - 0.02, 1.4], [x + 0.02, 1.4]], COL6[Math.min(4, G[i])], { alpha: 2.4, edge: false }); }), tag('t', 0, 0.4, 'the conversation, from start to end', { size: 13 })]; },
+      rows: s => { const n = new Set(sorted6(s.far)).size; return [['People found', `<b>${n}</b>`], ['Pieces', String(TALK6.length)]]; }, worked: 'Equal colours mean the same person.',
+      more: 'This task is called <b>diarisation</b>. It answers "who spoke when", without names. The joining method is <b>agglomerative clustering</b>. How good it is, is measured by the share of time that is missed, wrongly added, or given to the wrong person. The number of groups is the hard part, just as here.',
+      controls: [{ key: 'far', label: 'Too far apart', min: 0.001, max: 1, step: 0.001, show: x => n2(x) }], sweep: { key: 'far', path: [0.001, 0.02], ms: 4000 },
+      try: { say: 'find the setting that gives three people.', show: { far: 0.15 }, ok: s => new Set(sorted6(s.far)).size === 3, won: 'A wide range of settings gives three. That is a good sign.' } },
   ],
   lab: { html: '', mount() {} },
   builder: {
