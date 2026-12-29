@@ -9,6 +9,9 @@ const secs4 = s => (0.1 + 0.16 * within(s.syllables, 1, 5)) / within(s.speed, 0.
 const STORE5 = [['Paris is the capital of France', 0], ['Your first day at school', 1], ['Riding a bicycle', 2], ['A triangle has three corners', 0], ['Typing without looking', 2]], good5 = s => STORE5.filter(([, k], i) => s.kinds[i] === String(k)).length;
 // Step 7: three reviews in thirty days.
 const plan7 = s => Mind.reviews([s.r1, s.r2, s.r3].map(d => within(d, 0.5, 29)));
+// Step 8: a small network learns job A, then job B, which asks for the opposite answers. With replay, some examples of A are mixed in.
+const JOB8 = [0, 1].map(k => { const r = Stat.rng(7 + k), X = [], y = []; for (let i = 0; i < 40; i++) { const side = i % 2; X.push([(side ? 1.5 : -1.5) + 0.4 * Stat.gauss(r), k]); y.push(k ? 1 - side : side); } return { X, y }; });
+const run8 = Stat.keep(replay => { const net = Learn.net([2, 8, 1], 3), score = J => Learn.share(J.X, J.y, x => Learn.sigmoid(Learn.run(net, x, 'tanh').at(-1).h[0])), [A, B] = JOB8, first = Learn.trainer(net, A.X, A.y, 'tanh', 0.05); for (let i = 0; i < 60; i++) first.step(); const mix = replay === 'yes' ? { X: [...B.X, ...A.X.slice(0, 20)], y: [...B.y, ...A.y.slice(0, 20)] } : B, next = Learn.trainer(net, mix.X, mix.y, 'tanh', 0.03), out = [[score(A), score(B)]]; for (let i = 0; i < 80; i++) { next.step(); out.push([score(A), score(B)]); } return out; });
 
 Kit.add({
   id: 'memory', tab: 'Memory', title: 'Why you forget, and why that is fine',
@@ -64,6 +67,13 @@ Kit.add({
       more: 'Spreading out is the <b>spacing effect</b>. Its partner is the <b>testing effect</b>: close the book and try to say it, and you learn more than by reading it again. Rereading only <b>feels</b> good. The rule for the firmness here is S × (1 + 2.8 · (1 − R)), a simple model. Flashcard programs use finer ones.',
       controls: [1, 2, 3].map(i => ({ key: 'r' + i, label: `Review ${i}`, min: 0.5, max: 29, step: 0.5, show: x => `day ${n2(x, 1)}`, drag: p => (p[0] + 3.3) / 6.6 * 30 })),
       try: { say: 'know at least 60% on day 30, with the last review on day 20 or earlier.', show: { r1: 3, r2: 9, r3: 18 }, ok: s => Math.max(s.r1, s.r2, s.r3) <= 20 && plan7(s).at(30) >= 0.6, won: 'Growing gaps work well. Each one is as long as the memory can just take.' } },
+    { name: 'New wipes out old', title: 'A network that forgets everything', ...DESK,
+      text: 'A small network has learned job <b>A</b> perfectly. Now it practises job <b>B</b>, where the answers are the other way round. Press Play. It learns B, but A <b>collapses</b>, because both use the same connections. The cure: while it learns B, show it some old examples of A again.',
+      draw: s => { const P = [-3.3, 3.3, 0.9, 3.4], H = run8(s.replay), n = Math.round(within(s.more, 0, 80)), go = (id, k, col) => [path(id + 'f' + s.replay, H.map((h, i) => inPane(P, i / 80, h[k])), col, { w: 1.4, alpha: 0.35 }), path(id, Sig.make(81, i => inPane(P, Math.min(i, n) / 80, H[Math.min(i, n)][k])), col, { w: 4 }), dots(id + 'd', [inPane(P, n / 80, H[n][k])], col, { size: 7 })]; return [zero('z', P), ...go('a', 0, 'q'), ...go('b', 1, 'k'), ...marks('m', P, 0.55, 0, 80, [0, 20, 40, 60, 80]), tag('x', 0, 0.1, 'rounds of practice on job B', { size: 13 }), word('l', -3.3, 4.75, 'job A', 'q', { align: 'left' }), word('k', -2.3, 4.75, 'job B', 'k', { align: 'left' })]; },
+      rows: s => { const h = run8(s.replay)[Math.round(within(s.more, 0, 80))]; return [['Job A, old', h[0] * 100, { max: 100, col: 'q' }], ['Job B, new', h[1] * 100, { max: 100, col: 'k' }]]; }, worked: 'Share of right answers in percent. The network really is trained on this page.',
+      more: 'This is <b>catastrophic forgetting</b>. Brains seem to avoid it with two systems. The <b>hippocampus</b> stores a day quickly. During sleep it <b>replays</b> it, mixed with older things, and the <b>cortex</b> learns slowly from that. Game-playing programs have a replay memory for the same reason.',
+      controls: [{ type: 'choice', key: 'replay', label: 'Old examples mixed in', options: [['no', 'No'], ['yes', 'Yes']] }, { key: 'more', label: 'Practice on job B', min: 0, max: 80, step: 1 }], sweep: { key: 'more', path: [0, 60], ms: 5000, whole: true },
+      try: { say: 'get both jobs to 95% or more.', show: { replay: 'yes', more: 80 }, ok: s => run8(s.replay)[Math.round(within(s.more, 0, 80))].every(v => v >= 0.95), won: 'A few old examples are enough to keep the old job while the new one is learned.' } },
   ],
   lab: { html: '<p>The experiment for this lesson comes next.</p>', mount() {} },
   builder: { inputs: {}, vary: [], blocks: [], tasks: [] },
