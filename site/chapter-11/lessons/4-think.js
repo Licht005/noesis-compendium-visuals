@@ -134,7 +134,16 @@ Kit.add({
       $('rule11').onclick = e => { const b = e.target.closest('button'); if (!b || over) return; const i = +b.dataset.i, out = L.findIndex(([t, ok]) => RULES[i][1](t) !== ok), no = L.filter(x => !x[1]).length; over = true; rounds++; if (i === now) { wins++; note = `Right! You tested ${L.length - 1} and got ${no} times a no.${no ? '' : ' That was lucky: without a no, several rules still fitted.'}`; } else note = out >= 0 ? `No. ${L[out][0].join(', ')} had already ruled that one out. It was: ${RULES[now][0].toLowerCase()}.` : `No. Your guess fits all your tests, but so does the right one: ${RULES[now][0].toLowerCase()}. A test that gets a no would have told them apart.`; draw(); };
       $('new11').onclick = () => { fresh(); draw(); }; fresh(); draw(); return draw;
     } },
-  builder: { inputs: {}, vary: [], blocks: [], tasks: [] },
+  builder: {
+    inputs: { d: { name: 'Distance', cls: 'q', about: 'How far the new thing is from a stored example.', get: s => s.gap ** 2 }, c: { name: 'Minus sharpness', cls: 'k', about: 'How sharp the memory is, with a minus sign.', get: s => -(s.c ** 2) / 4 - 0.1 },
+      s: { name: 'Similarities', cls: 'v', about: 'How much the new thing resembles kind A and kind B.', get: s => s.near.map(v => v * v + 0.2) }, a: { name: 'Pick A', about: 'The arrow [1, 0]. A dot product with it takes the first number.', get: () => [1, 0] },
+      h: { name: 'Before', cls: 'q', about: 'How likely each of three rules was at the start.', get: s => s.odds.map(v => v * v + 0.2) }, l: { name: 'Fit', cls: 'k', about: 'How well each rule explains the examples.', get: s => s.fit.map(v => v * v + 0.1) } },
+    vary: ['gap', 'c', 'near', 'odds', 'fit'], blocks: ['times', 'exp', 'dot', 'sum', 'divide', 'entries', 'over', 'scale'],
+    tasks: [
+      { name: 'Similarity', say: 'Multiply the distance by minus the sharpness and take e to that power.', goal: s => Math.exp((-(s.c ** 2) / 4 - 0.1) * s.gap ** 2), recipe: { p: ['times', 'c', 'd'], y: ['exp', 'p'], o: ['out', 'y'] }, remove: ['p'], done: 'Distance 0 gives 1. The farther away, the closer to 0.' },
+      { name: 'Is it an A?', say: 'Take the similarity with A and divide it by the sum of both similarities.', goal: s => { const [a, b] = s.near.map(v => v * v + 0.2); return a / (a + b); }, recipe: { p: ['dot', 'a', 's'], t: ['sum', 's'], y: ['divide', 'p', 't'], o: ['out', 'y'] }, remove: ['t'], done: 'This is how exemplar theory answers.' },
+      { name: 'Which rule?', say: 'Multiply before and fit entry by entry. Then scale the result so that it adds up to 1.', goal: s => { const p = s.odds.map((v, i) => (v * v + 0.2) * (s.fit[i] ** 2 + 0.1)), t = p.reduce((a, b) => a + b, 0); return p.map(v => v / t); }, recipe: { p: ['entries', 'h', 'l'], t: ['sum', 'p'], r: ['over', 't'], y: ['scale', 'r', 'p'], o: ['out', 'y'] }, remove: ['t'], done: 'This is Bayes’ rule for several explanations at once.' },
+    ] },
   code: () => 'import numpy as np',
   about: '<p>This lesson is still growing.</p>',
 });
