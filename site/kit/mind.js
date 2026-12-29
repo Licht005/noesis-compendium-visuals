@@ -26,6 +26,13 @@ const Mind = {
   learn(V, on, outcome, rate) { const miss = outcome - V.reduce((s, v, i) => s + (on[i] ? v : 0), 0); return V.map((v, i) => v + (on[i] ? rate * miss : 0)); },
   // Learning inside a trial. The cue comes at step `cue`, juice at step `juice`. Gives the surprise at every step after `trials` rounds. V[t] is what is expected just after step t.
   surprise(trials, { steps = 10, cue = 2, juice = 7, gamma = 0.95, rate = 0.25, missing = false } = {}) { const V = Array(steps).fill(0), go = (gift, learn) => Array.from({ length: steps }, (_, t) => { const before = t ? V[t - 1] : 0, d = (t === juice ? gift : 0) + gamma * V[t] - before; if (learn && t - 1 >= cue && t <= juice) V[t - 1] += rate * d; return d; }); for (let k = 0; k < trials; k++) go(1, true); return { d: go(missing ? 0 : 1, false), V: V.slice() }; },
+
+  // Similarity to every stored example, with weights w for the two directions, and the share that speaks for class 1.
+  like: (a, b, c, w = [0.5, 0.5]) => Math.exp(-c * 2 * Math.hypot(w[0] * (a[0] - b[0]), w[1] * (a[1] - b[1]))),
+  recalled({ X, y }, p, c, w) { let one = 0, all = 0; X.forEach((x, i) => { const s = Mind.like(x, p, c, w); all += s; if (y[i]) one += s; }); return all > 1e-300 ? one / all : 0.5; },
+  // Rules about the numbers 1 to 100. Shorter rules start with a better chance, and a rule with few numbers gains more from every example that fits.
+  RULES: [['even', x => x % 2 === 0, 1], ['odd', x => x % 2 === 1, 1], ['multiples of 3', x => x % 3 === 0, 1.5], ['multiples of 4', x => x % 4 === 0, 1.5], ['multiples of 5', x => x % 5 === 0, 1.5], ['multiples of 10', x => x % 10 === 0, 1.5], ['powers of 2', x => [2, 4, 8, 16, 32, 64].includes(x), 2], ['squares', x => Number.isInteger(Math.sqrt(x)), 2], ...Array.from({ length: 91 }, (_, i) => [`${i + 1} to ${i + 10}`, x => x > i && x <= i + 10, 5.5]), ['all numbers', () => true, 2]].map(([name, has, long]) => ({ name, long, set: Array.from({ length: 100 }, (_, i) => i + 1).filter(has) })),
+  rules(seen) { const p = Mind.RULES.map(h => (seen.every(x => h.set.includes(x)) ? Math.exp(-h.long) / h.set.length ** seen.length : 0)), t = p.reduce((a, b) => a + b, 0), P = p.map(v => (t ? v / t : 0)); return { P, next: Array.from({ length: 100 }, (_, i) => P.reduce((s, v, k) => s + (Mind.RULES[k].set.includes(i + 1) ? v : 0), 0)) }; },
 };
 // Words inside the picture, larger than the marks of an axis.
 const word = (id, x, y, text, col = 'ink', more) => tag(id, x, y, text, { col, size: 16, ...more });
