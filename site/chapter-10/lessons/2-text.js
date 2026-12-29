@@ -22,6 +22,8 @@ const EASY9 = Aud.say([['i', 0.24], ['z', 0.16], ['i', 0.26]]), FILM9 = Aud.look
 const sees10 = (i, j, s) => { const c = Math.max(1, Math.round(s.chunk)), block = Math.floor(i / c) * c; return j < block + c && j >= block - Math.round(s.past); }, seen10 = s => { let n = 0; for (let i = 0; i < 16; i++) for (let j = 0; j < 16; j++) n += sees10(i, j, s); return n; };
 // Step 11: strips that hide parts of a picture. Two in time and two in pitch, at places drawn from the seed.
 const SHOW11 = Aud.say([['S', 0.16], ['o', 0.2], ['u', 0.1], ['_', 0.05], ['m', 0.09], ['i', 0.26]]), FILM11 = Aud.look(SHOW11, { ear: true, rows: 40, top: 7600 }), strips = Stat.keep((seed, wide, tall) => { const r = Stat.rng(seed * 7 + 3), T = FILM11[0].length, at = (n, w) => Math.floor(r() * (n - w)), a = [at(T / 2, wide), Math.floor(T / 2) + at(T / 2, wide)], b = [at(20, tall), 20 + at(20, tall)]; return FILM11.map((_, i) => Sig.make(T, t => a.some(x => t >= x && t < x + wide) || b.some(y => i >= y && i < y + tall))); }), hidden11 = s => Stat.mean(strips(s.seed, s.wide, s.tall).flat().map(Number)) * 100;
+// Step 12: what was said and four attempts to write it down. pairs lines them up with the fewest changes.
+const SAID12 = 'turn on the light', HEARD12 = ['turn on the light', 'turn on the right light', 'turn the light', 'turnip on delight', 'to earn on the lie to night'], pairs = Stat.keep(i => { const A = SAID12.split(' '), B = HEARD12[i].split(' '); return Lang.editWay(A, B).map(([a, b, k]) => [k === 'add' ? '' : A[a - 1], k === 'drop' ? '' : B[b - 1], { keep: '', swap: 'wrong', drop: 'missing', add: 'extra' }[k]]); }), slips12 = s => pairs(+s.guess).filter(p => p[2]).length;
 
 Kit.add({
   id: 'text', tab: 'Sound to text', title: 'From sound to text',
@@ -107,6 +109,13 @@ Kit.add({
       more: 'This is <b>SpecAugment</b>. It needs no new recordings, takes almost no time and helps a lot. The covered parts are set to zero or to the average. Other tricks change the speed a little, or mix in noise and echo. When the program is finished and used, nothing is covered.',
       controls: [{ key: 'wide', label: 'Strips in time', min: 0, max: 16, step: 1 }, { key: 'tall', label: 'Strips in pitch', min: 0, max: 12, step: 1 }, { type: 'button', label: 'Other places', run: s => ({ seed: s.seed % 40 + 1 }) }], sweep: { key: 'wide', path: [0, 6], ms: 4000, whole: true },
       try: { say: 'cover about half of the picture, between 45 and 55 percent.', show: { wide: 11, tall: 6 }, ok: s => hidden11(s) >= 45 && hidden11(s) <= 55, won: 'Could you still read the word? Real training covers less than this.' } },
+    { name: 'Count the mistakes', title: 'How good is it?', mode: 'grid',
+      text: 'We put what was <b>said</b> above what was <b>written</b>, so that as much as possible fits. Then we count three kinds of slips: a <b>wrong</b> word, a <b>missing</b> word and an <b>extra</b> word. Divide by the number of words that were said, and you have the usual score. Lower is better.',
+      table: s => { const P = pairs(+s.guess), W = 9 / Math.max(6, P.length); return { w: P.length * W + 0.1, h: 3.9, items: P.flatMap(([a, b, k], i) => [{ id: 'a' + i, x: i * W + 0.05, y: 0.4, w: W - 0.1, h: 0.95, text: a || ' ', tone: a ? 'q' : '', dim: !a }, { id: 'b' + i, x: i * W + 0.05, y: 1.5, w: W - 0.1, h: 0.95, text: b || ' ', tone: k && b ? 'k' : '', dim: !b }, note('k' + i, i * W + 0.05, 2.6, k || ' ', { w: W - 0.1, h: 0.7, tone: 'k' })]) }; },
+      rows: s => { const P = pairs(+s.guess), c = k => P.filter(p => p[2] === k).length; return [['Wrong, missing, extra', `${c('wrong')} + ${c('missing')} + ${c('extra')}`], ['Word error rate', slips12(s) / 4 * 100, { max: 150, col: 'k' }]]; }, worked: 'In percent of the four words that were said.',
+      more: 'WER = (wrong + missing + extra) ÷ words said. It does not know what matters: "light" for "lights" counts as much as leaving out a "not". For languages without spaces between words, people count <b>characters</b> instead. Numbers and capital letters are made equal first, so that "5" and "five" do not count as a slip.',
+      controls: [{ type: 'choice', key: 'guess', label: 'What was written', options: [['0', 'All right'], ['1', 'A word more'], ['2', 'A word less'], ['3', 'Turnip'], ['4', 'Bad line']] }],
+      try: { say: 'find a text with an error rate above 100%.', show: { guess: '4' }, ok: s => slips12(s) > 4, won: 'More slips than words. Extra words count too, so there is no upper limit.' } },
   ],
   lab: { html: '', mount() {} },
   builder: {
