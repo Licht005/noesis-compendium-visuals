@@ -8,6 +8,8 @@ const SPELT = { mama: { say: ['m', 'a', 'm', 'a'], parts: [['m', ['m']], ['a', [
 const MONEY = Aud.say([['m', 0.13], ['a', 0.2], ['n', 0.14], ['i', 0.29]]), FIT2 = shape(MONEY).map(c => ['m', 'a', 'n', 'i'].map(k => -farOff(c, typical(k, 120)))), N2 = FIT2.length, BEST2 = Aud.cut(FIT2).starts, FILM2 = Aud.look(MONEY, { ear: true, rows: 36 }), borders = s => [s.b1, s.b2, s.b3].map(v => within(v, 3, 97)).sort((a, b) => a - b), partOf = (t, C) => C.filter(c => t >= c).length, agree = s => { const C = borders(s).map(v => Math.round(v / 100 * N2)); return Stat.mean(FIT2.map((_, t) => +(partOf(t, C) === partOf(t, BEST2.slice(1))))) * 100; };
 const LETTERS3 = '-helo';
 const table4 = Stat.keep((word, T) => { const abc = ['-', ...new Set(word)].join(''); return Aud.ways(Sig.make(T, () => Array(abc.length).fill(1)), abc, word); });
+// Step 5: two moments, each with chance p for "a" and 1 − p for nothing.
+const both5 = s => { const p = within(s.pa, 0, 1); return { p, a: 1 - (1 - p) ** 2, none: (1 - p) ** 2, greedy: p > 0.5 ? 'a' : '', best: 1 - (1 - p) ** 2 > 0.5 ? 'a' : '' }; };
 
 Kit.add({
   id: 'text', tab: 'Sound to text', title: 'From sound to text',
@@ -44,6 +46,13 @@ Kit.add({
       more: 'In training the boxes hold <b>chances</b> instead of ones. The sum is then the chance of the word over all ways, and the program learns to make it larger. This is the <b>forward algorithm</b>. The same letter twice needs a dash in between, so "see" allows fewer ways than "cat".',
       controls: [{ type: 'choice', key: 'target', label: 'Word', options: [['go', 'go'], ['cat', 'cat'], ['see', 'see']] }, { key: 'moments', label: 'Moments', min: 3, max: 8, step: 1 }], sweep: { key: 'moments', path: [3, 8], ms: 5000, whole: true },
       try: { say: 'find the shortest recording in which "see" still fits, in just one way.', show: { target: 'see', moments: 4 }, ok: s => s.target === 'see' && Math.round(s.moments) === 4, won: 'Four moments: s, e, dash, e. In three moments there is no room for the dash.' } },
+    { name: 'Greedy or careful', title: 'The best signs can give the wrong word', ...DESK,
+      text: 'Two moments. At each one the program is unsure: "a" or nothing. The <b>quick</b> way is to take the more likely sign each time. But three different ways lead to the word "a": first, second, or both. Their chances <b>add up</b>. The orange area is all of them together.',
+      draw: s => { const { p } = both5(s), x0 = -1.9, y0 = 0.6, L = 3.8, x = x0 + L * p, y = y0 + L * p, cell = (id, a, b, c, d, col, t) => [area(id, [[a, c], [b, c], [b, d], [a, d]], col, { alpha: 1.6 }), tag(id + 't', (a + b) / 2, (c + d) / 2, t, { col: 'ink', size: 15, alpha: Math.min(b - a, d - c) > 0.5 ? 1 : 0.011 })]; return [...cell('aa', x0, x, y0, y, 'k', 'a a'), ...cell('an', x0, x, y, y0 + L, 'k', 'a −'), ...cell('na', x, x0 + L, y0, y, 'k', '− a'), ...cell('nn', x, x0 + L, y, y0 + L, 'q', '− −'), tag('b1', 0, 0.28, 'first moment', { size: 13 }), tag('b2', -2.05, 2.5, 'second moment', { size: 13, align: 'right' })]; },
+      rows: s => { const b = both5(s); return [['Chance of "a"', b.a, { max: 1, col: 'k' }], ['Chance of nothing', b.none, { max: 1, col: 'q' }], ['Quick way writes', b.greedy ? '<b>a</b>' : 'nothing'], ['Better answer', b.best ? '<b>a</b>' : 'nothing']]; },
+      more: 'With a chance of 0.4 for "a", the quick way takes nothing twice: 0.6 · 0.6 = 0.36. But "a" has 1 − 0.36 = 0.64. Real programs keep a handful of beginnings and add up the ways that lead to the same text. That is <b>beam search</b>. The quick way is right most of the time, and much faster.',
+      controls: [{ key: 'pa', label: 'Chance of "a" at each moment', min: 0.02, max: 0.98, step: 0.02 }], sweep: { key: 'pa', path: [0.02, 0.28], ms: 3000 },
+      try: { say: 'find a chance where the quick way gives the wrong answer.', show: { pa: 0.4 }, ok: s => both5(s).greedy !== both5(s).best, won: 'Each single choice is right, but the word is wrong.' } },
   ],
   lab: { html: '', mount() {} },
   builder: {
