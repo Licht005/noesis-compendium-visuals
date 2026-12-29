@@ -151,7 +151,16 @@ Kit.add({
       $('doors11').onclick = e => { const b = e.target.closest('button'); if (!b || L.length >= N) return; const k = +b.dataset.k; L.push([k, score(k, Math.random)]); if (L.length === N) ends = rivals(); draw(); $('doors11').children[k]?.focus({ preventScroll: true }); };
       $('new11').onclick = () => { fresh(); draw(); }; fresh(); draw(); return draw;
     } },
-  builder: { inputs: {}, vary: [], blocks: [], tasks: [] },
+  builder: {
+    inputs: { w: { name: 'Felt chances', cls: 'q', about: 'How likely three outcomes feel.', get: s => s.w.map(v => v * v / 40 + 0.05) }, f: { name: 'Feelings', cls: 'k', about: 'How good or bad each outcome feels.', get: s => s.felt }, c: { name: 'Pain of paying', cls: 'v', about: 'How much the price of the bet hurts.', get: s => s.price },
+      I: { name: 'Identity', about: 'Ones on the diagonal: you are where you are.', get: () => [[1, 0, 0], [0, 1, 0], [0, 0, 1]] }, T: { name: 'Steps', cls: 'q', about: 'Half of the chance to go from room to room. The half is the discount, 0.5.', get: s => s.moves.map(r => { const a = r.map(v => v * v + 0.2), t = a.reduce((x, y) => x + y, 0); return a.map(v => 0.5 * v / t); }) }, r: { name: 'Rewards', cls: 'k', about: 'What each room is worth.', get: s => s.gifts },
+      p: { name: 'You said', cls: 'q', about: 'How sure you were in three cases.', get: s => s.told.map(v => Learn.sigmoid(v)) }, y: { name: 'It happened', cls: 'k', about: '1 if you were right, 0 if not.', get: s => s.came.map(v => +(v > 0.5)) } },
+    vary: ['w', 'felt', 'price', 'moves', 'gifts', 'told', 'came'], blocks: ['dot', 'sub', 'square', 'mean', 'inverse', 'matmul', 'sum'],
+    tasks: [
+      { name: 'Take the bet?', say: 'Weigh the feelings with the felt chances and add up. Then take away the pain of paying.', goal: s => V.dot(s.w.map(v => v * v / 40 + 0.05), s.felt) - s.price, recipe: { d: ['dot', 'w', 'f'], z: ['sub', 'd', 'c'], o: ['out', 'z'] }, remove: ['d'], done: 'Above 0 people take the bet, below 0 they leave it.' },
+      { name: 'Map of the future', say: 'Take the steps away from the identity, turn it around with an inverse, and multiply by the rewards.', goal: s => { const T = s.moves.map(r => { const a = r.map(v => v * v + 0.2), t = a.reduce((x, y) => x + y, 0); return a.map(v => 0.5 * v / t); }); return M.inv(T.map((q, i) => q.map((v, j) => +(i === j) - v))).map(q => V.dot(q, s.gifts)); }, recipe: { d: ['sub', 'I', 'T'], m: ['inverse', 'd'], z: ['matmul', 'm', 'r'], o: ['out', 'z'] }, remove: ['m'], done: 'If a reward moves, only the last block has to run again.' },
+      { name: 'The fine', say: 'Subtract what happened from what you said, square it, and take the average.', goal: s => { const e = s.told.map((v, i) => (Learn.sigmoid(v) - +(s.came[i] > 0.5)) ** 2); return e.reduce((a, b) => a + b, 0) / 3; }, recipe: { d: ['sub', 'p', 'y'], q: ['square', 'd'], z: ['mean', 'q'], o: ['out', 'z'] }, remove: ['q'], done: 'This is the Brier score. 0 is perfect, always saying 50% gives 0.25.' },
+    ] },
   code: () => 'import numpy as np',
   about: '<p>This lesson is still growing.</p>',
 });
