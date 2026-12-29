@@ -1,4 +1,6 @@
 {
+// Step 2: six round pictures, shaded from one side. The fifth one is shaded the other way round.
+const disc2 = Stat.keep((deg, flip) => { const n = 72, a = deg * Math.PI / 180, k = flip ? -1 : 1; return Sig.make(n * n, i => { const x = (i % n + 0.5) / n * 2 - 1, y = 1 - (Math.floor(i / n) + 0.5) / n * 2; return x * x + y * y > 1 ? null : 0.52 + 0.44 * k * (x * Math.cos(a) + y * Math.sin(a)); }); }, 900), up2 = s => Math.sin(s.sun * Math.PI / 180);
 
 Kit.add({
   id: 'see', tab: 'Seeing', title: 'Seeing is a very good guess',
@@ -13,6 +15,13 @@ Kit.add({
       more: 'From world to picture there is one answer. From picture to world there are endlessly many. That is called an <b>inverse problem</b>. To solve it anyway, the brain uses what it <b>expects</b>: how large people usually are, that things farther away are often higher up, and so on. The camera in <a href="../chapter-08/">chapter 8</a> has the same problem.',
       controls: [{ key: 'far', label: 'Distance', min: 1, max: 5.6, step: 0.1 }, { key: 'size', label: 'Size', min: 0.2, max: 4, step: 0.1 }], sweep: { key: 'far', path: [1, 5], ms: 4000 },
       try: { say: 'make the thing at least twice as large as now, but keep a picture of size 0.5.', show: { far: 5, size: 2.5 }, ok: s => s.size >= 2 && Math.abs(s.size / s.far - 0.5) < 0.02, won: 'The eye cannot tell this one from the first.' } },
+    { name: 'Light from above', title: 'Bumps or dents?', ...DESK,
+      text: 'These are flat discs, painted from light to dark. Still, you see <b>bumps</b> that stick out, and one <b>dent</b>. Why? Your brain expects light to come from <b>above</b>, as the sun does. Bright on top must then be a bump. Turn the shading around and watch them flip.',
+      draw: s => Sig.make(6, i => { const x = -2.2 + (i % 3) * 2.2, y = i < 3 ? 3.45 : 1.25; return { id: 'd' + i, type: 'pixels', rows: 72, cols: 72, vals: disc2(Math.round(s.sun), i === 4), edge: false, pts: [[x - 0.85, y + 0.85], [x + 0.85, y + 0.85], [x - 0.85, y - 0.85]] }; }),
+      rows: s => [['Most people see', up2(s) > 0.4 ? '<b>five bumps, one dent</b>' : up2(s) < -0.4 ? '<b>five dents, one bump</b>' : 'hard to say']], worked: 'If they do not flip for you, look away for a moment and look again.',
+      more: 'An illusion like this is not a fault. It shows an assumption that is nearly always true. Another one: the <b>inside</b> of a face mask looks like a normal face, because you have never met a face that points inwards. Buttons on a screen use the light-from-above trick when they look raised.',
+      controls: [{ key: 'sun', label: 'Bright side', min: 0, max: 360, step: 1, show: x => `${Math.round(x)}°` }], sweep: { key: 'sun', path: [90, 10], ms: 3500, whole: true },
+      try: { say: 'turn the shading until most people see five dents.', show: { sun: 270 }, ok: s => up2(s) < -0.4, won: 'Nothing changed but the direction from light to dark.' } },
   ],
   lab: { html: '<p>The experiment for this lesson comes next.</p>', mount() {} },
   builder: { inputs: {}, vary: [], blocks: [], tasks: [] },
