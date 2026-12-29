@@ -1,6 +1,8 @@
 {
 // Step 1: a coin toss that may cost 50.
 const LOSE1 = 50, feel1 = s => (Mind.feel(within(s.win, 0, 200)) + Mind.feel(-LOSE1)) / 2;
+// Step 2: the chance at which feeling and truth agree.
+const chance2 = s => within(s.chance, 0.01, 0.99);
 
 Kit.add({
   id: 'choose', tab: 'Choosing', title: 'How you choose, and how you read others',
@@ -14,6 +16,13 @@ Kit.add({
       more: 'This is the heart of <b>prospect theory</b> by Daniel Kahneman and Amos Tversky. The curve: x^0.88 for gains, −2.25 · (−x)^0.88 for losses. Three things matter. We feel <b>changes</b>, not totals. The next 100 counts less than the first. And losses weigh more. How much more differs between people and situations.',
       controls: [{ key: 'win', label: 'You can win', min: 0, max: 200, step: 1, drag: p => (p[0] + 3.3) / 6.6 * 300 - 100 }], sweep: { key: 'win', path: [0, 100], ms: 4000, whole: true },
       try: { say: 'raise the prize until most people say yes.', show: { win: 130 }, ok: s => feel1(s) > 0, won: 'About 126 against 50. Two and a half times as much.' } },
+    { name: 'Small chances', title: 'One in a hundred feels like more', ...DESK, hint: 'Drag the pink dot.',
+      text: 'If chances felt as large as they are, this curve would be the <b>dashed line</b>. It is not. A tiny chance feels <b>larger</b> than it is, a good chance feels <b>smaller</b>. And the last step from 99% to 100% feels huge. That is why "certain" is such a strong word.',
+      draw: s => { const P = [-2.6, 2.6, 0.7, 3.9], p = chance2(s); return [path('d', [inPane(P, 0, 0), inPane(P, 1, 1)], 'soft', { w: 1.6, dash: [6, 6] }), rim('r', [-2.6, 2.6, 0.7, 4.6]), path('c', span(0, 1, 200).map(u => inPane(P, u, Mind.weigh(u))), 'v', { w: 3.4 }), segs('s', [inPane(P, p, p), inPane(P, p, Mind.weigh(p))], 'k', { w: 4 }), dots('t', [inPane(P, p, Mind.weigh(p))], 'v', { size: 8, grab: 'chance' }), ...marks('m', P, 0.4, 0, 1, [0, 0.5, 1], x => pct(x, 0)), tag('x', 0, 0.02, 'how likely it is', { size: 13 }), tag('y', -2.45, 4.4, 'how likely it feels', { size: 13, align: 'left' })]; },
+      rows: s => [['It is', chance2(s) * 100, { max: 100, col: 'soft' }], ['It feels like', Mind.weigh(chance2(s)) * 100, { max: 100, col: 'v' }]], worked: 'In percent.',
+      more: 'The formula is w(p) = p^γ ÷ (p^γ + (1 − p)^γ)^(1/γ) with γ about 0.65. It was fitted to the choices of many people. It describes what people do when chances are <b>told</b> to them. If they learn a chance by trying again and again, rare things often count too little instead.',
+      controls: [{ key: 'chance', label: 'Real chance', min: 0.01, max: 0.99, step: 0.01, show: x => pct(x, 0), drag: p => (p[0] + 2.6) / 5.2 }], sweep: { key: 'chance', path: [0.01, 0.95], ms: 4500 },
+      try: { say: 'find a chance that feels just as large as it is.', show: { chance: 0.36 }, ok: s => Math.abs(Mind.weigh(chance2(s)) - chance2(s)) < 0.006, won: 'Below this point chances feel too large, above it too small.' } },
   ],
   lab: { html: '<p>The experiment for this lesson comes next.</p>', mount() {} },
   builder: { inputs: {}, vary: [], blocks: [], tasks: [] },
