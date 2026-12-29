@@ -3,6 +3,9 @@
 const HAS1 = ['you can win', 'with others', 'you move', 'needs luck'], GAMES1 = [['chess', '1100'], ['patience', '1001'], ['ring a ring o’ roses', '0110'], ['football', '1110'], ['throwing a ball at a wall', '0010'], ['dice', '1101'], ['running for the bus', '0010']], fits1 = s => { const on = [0, 1, 2, 3].filter(i => s.list[i] === '1'); return GAMES1.map(([, f]) => on.length > 0 && on[s.need === 'all' ? 'every' : 'some'](i => f[i] === '1')); }, games1 = s => fits1(s).slice(0, 6).filter(Boolean).length;
 // Step 2: ten birds by size and by how well they fly, and their average.
 const BIRDS2 = [['swallow', -1.7, 4.2], ['blackbird', -1.1, 3.8], ['robin', -0.8, 3.05], ['pigeon', 0, 3.1], ['gull', 1.2, 3.7], ['duck', 1, 2.6], ['hen', 0.4, 1.5], ['penguin', 1.5, 0.95], ['ostrich', 2.8, 0.75], ['sparrow', -2.4, 3.65]], MID2 = [0, 1].map(k => BIRDS2.reduce((a, b) => a + b[k + 1], 0) / BIRDS2.length), far2 = p => Math.hypot(p[0] - MID2[0], p[1] - MID2[1]), new2 = s => [within(s.nx, -3, 3), within(s.ny, 0.7, 4.4)], typical2 = p => 100 * Math.exp(-far2(p) / 2);
+// Step 3: kind A has two groups with kind B in between. One set to remember, one to be tested on.
+const MID3 = 2.35, group3 = (seed, n) => { const r = Stat.rng(seed), X = [], y = []; [[-1.7, 1.15, 0], [1.7, -1.15, 0], [0, 0, 1], [0, 0, 1]].forEach(([a, b, k]) => { for (let i = 0; i < n; i++) { X.push([a + 0.42 * Stat.gauss(r), MID3 + b + 0.42 * Stat.gauss(r)]); y.push(k); } }); return { X, y }; }, SEEN3 = group3(5, 14), NEW3 = group3(8, 25), mean3 = k => { const L = SEEN3.X.filter((_, i) => SEEN3.y[i] === k); return [0, 1].map(d => L.reduce((a, p) => a + p[d], 0) / L.length); }, AVG3 = [mean3(0), mean3(1)];
+const says3 = (s, p) => { if (s.how === 'all') return Mind.recalled(SEEN3, p, within(s.sharp, 0.2, 6)); const [a, b] = AVG3.map(m => Math.exp(-2 * Math.hypot(p[0] - m[0], p[1] - m[1]))); return b / (a + b); }, right3 = s => Learn.share(NEW3.X, NEW3.y, p => says3(s, p));
 
 Kit.add({
   id: 'think', tab: 'Thinking', title: 'How minds sort and reason',
@@ -25,6 +28,13 @@ Kit.add({
       more: 'Eleanor Rosch called the average a <b>prototype</b>. People really do answer "a robin is a bird" faster than "a penguin is a bird". She also found that we like to name things at a middle level: we say <b>dog</b>, not animal and not border collie. To sort something new, take the nearest average. A computer program that does this is called a nearest-centroid classifier.',
       controls: [{ key: 'nx', label: 'Size', min: -3, max: 3, step: 0.1 }, { key: 'ny', label: 'Flying', min: 0.7, max: 4.4, step: 0.1 }],
       try: { say: 'make a bird that is more typical than any of the ten real ones.', show: { nx: 0.1, ny: 2.8 }, ok: s => far2(new2(s)) < Math.min(...BIRDS2.map(b => far2([b[1], b[2]]))) - 0.02, won: 'The most typical bird of all does not have to exist.' } },
+    { name: 'Remember every one', title: 'When the average is wrong', ...DESK,
+      text: 'The blue kind comes in <b>two</b> groups, like small songbirds and large penguins. The orange kind sits between them. Now the average of the blue ones lies right among the orange ones! Another idea: keep <b>every example</b> in mind, and ask which ones the new thing resembles most.',
+      draw: s => [field('f' + s.how, p => says3(s, p), { c: [0, 1.9] }), crowd(SEEN3, { size: 5.5 }), ...(s.how === 'mean' ? AVG3.map((m, i) => dots('m' + i, [m], i ? 'k' : 'q', { size: 12, hollow: true })) : [])].flat(),
+      rows: s => [['New ones sorted right', right3(s) * 100, { max: 100, col: 'v' }]], worked: s => (s.how === 'mean' ? 'In percent, for 100 new things. The two rings are the averages.' : 'In percent, for 100 new things. The background shows what would be answered where.'),
+      more: 'This is <b>exemplar theory</b>. How similar two things are falls with their distance: s = e^(−c·d). Then all similarities are added up for each kind. The number c says how sharp the memory is. If it is low, everything resembles everything. Attention in a <a href="../attention/">language model</a> also compares with everything stored and mixes by likeness. People seem to use both, averages and examples.',
+      controls: [{ type: 'choice', key: 'how', label: 'Compare with', options: [['mean', 'The averages'], ['all', 'Every example']] }, { key: 'sharp', label: 'Sharpness of memory', min: 0.2, max: 6, step: 0.1 }],
+      try: { say: 'sort at least 95% of the new ones correctly.', show: { how: 'all', sharp: 3 }, ok: s => right3(s) >= 0.95, won: 'The border may now bend and even split in two.' } },
   ],
   lab: { html: '<p>The experiment for this lesson comes next.</p>', mount() {} },
   builder: { inputs: {}, vary: [], blocks: [], tasks: [] },
