@@ -21,6 +21,7 @@ const BLOCKS = {
   cross: { name: 'Cross product', ins: ['a', 'b'], about: 'Gives a new vector at right angles to both. For 3D vectors.', run([a, b]) { needVec(a, b); if (a.length !== 3 || b.length !== 3) throw Error('The cross product here needs two vectors with three numbers each.'); return V.cross(a, b); } },
   length: { name: 'Length', ins: [''], about: 'How long the arrow is, the L2 norm.', run([a]) { needVec(a); return V.len(a); } },
   square: { name: 'Square', ins: [''], about: 'Squares every number.', run: each(x => x * x) },
+  round: { name: 'Round', ins: [''], about: 'Rounds every number to the nearest whole number.', run: each(x => Math.round(x) + 0) },
   abs: { name: 'Drop the signs', ins: [''], about: 'The absolute value of every number.', run: each(Math.abs) },
   cube: { name: 'Cube', ins: [''], about: 'x times x times x, for every number.', run: each(x => x ** 3) },
   sin: { name: 'Sine', ins: [''], about: 'The sine of every number, in radians.', run: each(Math.sin) },

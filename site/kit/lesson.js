@@ -131,7 +131,8 @@ const Kit = (() => {
     // For a plain list of numbers, "y.2" is the height of its third point.
     // If the name belongs to a slider, dragging moves the slider: to the x of the point, or to drag(point) if the slider has that.
     space = Space($('space'), { onDrag(key, p) {
-      stop(); const [k, col] = key.split('.'), c = step().controls?.find(c => c.key === k); if (c) return put(c, c.drag ? c.drag(p) : p[0]);
+      stop(); const own = step().drag?.(s, key, p); if (own) return go(own); // for tips whose place in the picture is not their value
+      const [k, col] = key.split('.'), c = step().controls?.find(c => c.key === k); if (c) return put(c, c.drag ? c.drag(p) : p[0]);
       const v = p.slice(0, s[k].length).map(x => Math.max(-limit(), Math.min(limit(), snap(x))));
       go(col === undefined ? L.grab?.(s, key, v) || { [k]: v } : { [k]: s[k].map((r, i) => (Array.isArray(r) ? r.map((x, j) => (j === +col ? v[i] : x)) : i === +col ? v[1] : r)) });
     } });
@@ -142,7 +143,7 @@ const Kit = (() => {
     $('try').onclick = e => { if (e.target.closest('button')) help(); };
     $('reset').onclick = () => { stop(); space.reset(); const { step, done } = s; go({ ...copy(L.state), step, done }); };
     $('controls').oninput = e => { stop(); go({ [step().controls[e.target.dataset.i].key]: +e.target.value }); };
-    $('controls').onclick = e => { const b = e.target.closest('button'); if (!b) return; stop(); const c = step().controls[b.dataset.i]; if (b.dataset.by) return nudge(c, +b.dataset.by); go(c.run ? c.run(s, b.dataset.v) : { [c.key]: b.dataset.v }); };
+    $('controls').onclick = e => { const b = e.target.closest('button'); if (!b) return; stop(); const c = step().controls[b.dataset.i]; if (b.dataset.by) return nudge(c, +b.dataset.by); const d = c.run ? c.run(s, b.dataset.v) : { [c.key]: b.dataset.v }; if (d) go(d); }; // a button that only does something, such as playing a sound, gives null
     $('nums').oninput = e => { stop(); const { k, n } = e.target.dataset, v = copy(s[k]), at = n.split('.'), x = parseFloat(e.target.value); if (!Number.isFinite(x)) return; (at.length > 1 ? v[at[0]] : v)[at.at(-1)] = Math.max(-limit(), Math.min(limit(), x)); go({ [k]: v }); };
     $('nums').addEventListener('focusout', e => { if (s[e.target.dataset.k]) e.target.value = +held(e.target).toFixed(2); }); // tidy up what was typed
     $('copy').onclick = async () => { try { await navigator.clipboard.writeText(L.code(s)); $('copy').textContent = 'Copied'; } catch { getSelection().selectAllChildren($('src')); $('copy').textContent = 'Selected, now press copy'; } setTimeout(() => { $('copy').textContent = 'Copy code'; }, 2000); };
