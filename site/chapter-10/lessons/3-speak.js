@@ -1,0 +1,71 @@
+{
+const hear = x => Sig.play(x);
+// Step 1: how to read three spots of a sentence. The first entry of each is the wrong one here.
+const READ1 = [['Dr.', ['', 'drive', 'doctor'], '2'], ['24', ['', 'two four', 'twenty-four'], '2'], ['Dr.', ['', 'doctor', 'drive'], '2']], word1 = (s, i) => READ1[i][1][+s['r' + i]] || READ1[i][1][1], right1 = s => READ1.filter((r, i) => word1(s, i) === r[1][+r[2]]).length;
+
+Kit.add({
+  id: 'speak', tab: 'Text to voice', title: 'From text to a voice',
+  intro: 'Reading aloud looks easy until you try to explain it. Which sound belongs to "ough"? How long is each one, and where does the voice go up? In this lesson you make these decisions yourself, and then you turn a picture of a sound back into sound.',
+  state: { r0: '1', r1: '1', r2: '1', rule: 'oh', d0: 80, d1: 100, d2: 80, d3: 120, p0: 120, p1: 125, p2: 115, p3: 95, reading: 'A', rounds: 0, layers: 3, grow: 'same', aim: [1.7, 1.1], books: 0, clean: 0, pitch: 120, size: 1, on: 0.02, off: 0.02, wait: 0, goal: [2, 1], one: [1.5, 0.5], two: [0.3, 0.4], noise: [1, -2, 1], film: [2, 0, 3], lens: [8, 12, 9, 15] },
+  steps: [
+    { name: 'Write it out', title: 'First, how do you read this?', mode: 'grid', hint: 'Tap an orange box to read it another way.',
+      text: 'Before a program can speak, it has to know the <b>words</b>. Text is full of short forms. The same "Dr." is a person in one place and a street in another. Only the words <b>around</b> it tell you which. Tap the orange boxes until the sentence makes sense.',
+      table: s => { const W = [['Dr.', 0], ['Lee'], ['lives'], ['at'], ['24', 1], ['Lake'], ['Dr.', 2]], x = i => (i % 4) * 2.2 + (i > 3 ? 1.1 : 0) + 0.05, y = i => (i > 3 ? 2.5 : 0); return { w: 8.8, h: 4.6, items: W.flatMap(([w, k], i) => [note('t' + i, x(i), y(i), w, { w: 2.1, h: 0.75, tone: k === undefined ? '' : 'k' }), { id: 'w' + i, k, x: x(i), y: y(i) + 0.8, w: 2.1, h: 0.95, text: k === undefined ? w : word1(s, k), tone: k === undefined ? '' : 'k', tap: k !== undefined, say: `${w} read as ${k === undefined ? w : word1(s, k)}` }]) }; },
+      tap: (s, c) => (c.k === undefined ? null : { ['r' + c.k]: s['r' + c.k] === '1' ? '2' : '1' }),
+      rows: s => [['Sentence', `${word1(s, 0)} Lee lives at ${word1(s, 1)} Lake ${word1(s, 2)}`], ['Read correctly', `${right1(s)} of 3`]],
+      more: 'This is <b>text normalisation</b>. Dates, prices, phone numbers and units all need their own rules. Small mistakes here are embarrassing, because the voice says the wrong thing in a perfectly clear way. Many systems still use written rules for this part and a network only for the unclear cases.',
+      try: { say: 'read the whole address the way a person would.', show: { r0: '2', r1: '2', r2: '2' }, ok: s => right1(s) === 3, won: 'Doctor Lee lives at twenty-four Lake Drive.' } },
+  ],
+  lab: { html: '', mount() {} },
+  builder: {
+    inputs: { x: { name: 'Target', cls: 'q', about: 'The numbers we want to store.', get: s => s.goal }, a: { name: 'First code', cls: 'k', about: 'The closest entry of the first book.', get: s => s.one }, b: { name: 'Second code', cls: 'v', about: 'The closest entry of the second book.', get: s => s.two },
+      n: { name: 'Noise', cls: 'v', about: 'Pure chance.', get: s => s.noise }, f: { name: 'Picture', cls: 'q', about: 'Three fields of the finished picture.', get: s => s.film }, t: { name: 'Time', cls: '', about: 'How far along we are, from 0 to 1.', get: () => 0.75 }, r: { name: 'Time left', cls: '', about: 'One minus the time.', get: () => 0.25 },
+      d: { name: 'Lengths', cls: 'k', about: 'How many pieces each sound lasts.', get: s => s.lens.map(v => Math.abs(Math.round(v))) }, h: { name: 'One piece', cls: '', about: 'The length of one piece in seconds.', get: () => 0.01 } },
+    vary: ['goal', 'one', 'two', 'noise', 'film', 'lens'], blocks: ['sub', 'add', 'length', 'scale', 'sum', 'times'],
+    tasks: [
+      { name: 'What is left', say: 'Take both codes away from the target and measure how long the rest is.', goal: s => V.len(V.sub(V.sub(s.goal, s.one), s.two)), recipe: { t: ['sub', 'x', 'a'], u: ['sub', 't', 'b'], y: ['length', 'u'], o: ['out', 'y'] }, remove: ['u'], done: 'A third book would now store this rest.' },
+      { name: 'Between noise and picture', say: 'Mix a quarter of the noise with three quarters of the picture.', goal: s => V.add(V.scale(0.25, s.noise), V.scale(0.75, s.film)), recipe: { u: ['scale', 'r', 'n'], w: ['scale', 't', 'f'], y: ['add', 'u', 'w'], o: ['out', 'y'] }, remove: ['w'], done: 'From mixtures like this a network learns which way the picture lies.' },
+      { name: 'How long it takes', say: 'Add up the lengths of all sounds and turn pieces into seconds.', goal: s => s.lens.reduce((t, v) => t + Math.abs(Math.round(v)), 0) * 0.01, recipe: { t: ['sum', 'd'], y: ['times', 't', 'h'], o: ['out', 'y'] }, remove: ['t'], done: 'Multiply all lengths by 0.5 and the voice talks twice as fast.' },
+    ] },
+  code: s => `import numpy as np
+
+rng = np.random.default_rng(1)
+n, hop = 512, 128
+w = np.hanning(n + 1)[:-1]
+
+def stft(x):
+    x = np.pad(x, n // 2)
+    return np.array([np.fft.rfft(w * x[a: a + n]) for a in range(0, len(x) - n + 1, hop)])
+
+def back(F, size):
+    y, z = np.zeros(size + n), np.zeros(size + n)
+    for m, X in enumerate(F):
+        y[m * hop: m * hop + n] += w * np.fft.irfft(X, n)
+        z[m * hop: m * hop + n] += w ** 2
+    return (y / np.maximum(z, 1e-9))[n // 2: n // 2 + size]
+
+# a tone that rises, then only its picture (no phase)
+t = np.arange(4096) / 16000
+x = np.sin(2 * np.pi * (300 * t + 900 * t ** 2)) * np.hanning(4096)
+A = abs(stft(x))
+F = A * np.exp(2j * np.pi * rng.random(A.shape))
+for r in range(${Math.max(1, s.rounds)}):                       # Griffin and Lim
+    F = A * np.exp(1j * np.angle(stft(back(F, len(x)))))
+B = abs(stft(back(F, len(x))))
+print("gap after ${Math.max(1, s.rounds)} rounds: %.3f" % (np.linalg.norm(B - A) / np.linalg.norm(A)))
+
+# codes in layers: every book stores what the ones before left over
+goal = rest = np.array(${py(s.aim)})
+for layer in range(${s.books}):
+    a = 2 * np.pi * (np.arange(7) / 7 + 0.05 * layer)
+    book = np.vstack([[0, 0], 1.6 * 0.5 ** layer * np.c_[np.cos(a), np.sin(a)]])
+    code = np.argmin(((book - rest) ** 2).sum(1))
+    rest = rest - book[code]
+    print("book", layer + 1, "code", code, "left over %.3f" % np.linalg.norm(rest))
+
+# how far back a stack of layers can look
+for name, steps in [("same", [1] * ${s.layers}), ("doubling", [2 ** i for i in range(${s.layers})])]:
+    print(name, 1 + sum(steps), "samples")`,
+  about: '<p>The path follows the original: preparing the text, turning letters into sounds, acoustic models with lengths and melody, attention, vocoders, neural codecs, flow matching, copying a voice, and finding out whether anyone speaks. The word lists, the numbers, the pictures, the experiment and the block builder are additions. The voice on this page follows simple rules from the time before neural networks. That makes every decision visible, but a modern system sounds far more natural.</p>',
+});
+}
