@@ -111,7 +111,33 @@ Kit.add({
       controls: [{ key: 'on', label: 'Starts above', min: 0.002, max: 0.09, step: 0.001, show: x => n2(x * 1000, 0) }, { key: 'off', label: 'Ends below', min: 0.002, max: 0.09, step: 0.001, show: x => n2(x * 1000, 0) }, { key: 'wait', label: 'Wait before ending', min: 0, max: 15, step: 1, show: x => `${x * 20} ms` }, listen(() => hear(ROOM11))],
       try: { say: 'find both words, each in one piece, and ignore the door.', show: { on: 0.05, off: 0.015, wait: 2 }, ok: s => { const R = switch11(s).runs, n = LOUD11.length; return R.length === 2 && R[0][0] > 14 && R[0][1] - R[0][0] > 18 && R[1][0] > n * 0.55 && R[1][1] - R[1][0] > 10; }, won: 'Now a program knows when to listen, and when it is its turn.' } },
   ],
-  lab: { html: '', mount() {} },
+  lab: {
+    html: `<div class="split"><div><h2>Make it talk</h2><p>Write a few words and change how they are spoken. The program goes through the steps of this lesson: letters to sounds, a length for each, a melody, and then the wave. Words that are spelled as they sound work best.</p>
+      <label>Your text<input id="words10" type="text" maxlength="36" value="hello moon" autocomplete="off" spellcheck="false"></label>
+      <div class="pick"><span>Melody</span><div id="tune10"><button data-k="say">Statement</button><button data-k="ask">Question</button><button data-k="robot">Robot</button><button data-k="sing">Song</button></div></div>
+      <label>Pitch: <output id="higho"></output><input id="high10" type="range" min="80" max="300" step="5"></label>
+      <label>Speed: <output id="fasto"></output><input id="fast10" type="range" min="50" max="200" step="10"></label>
+      <label>Throat: <output id="throato"></output><input id="throat10" type="range" min="90" max="135" step="1"></label>
+      <p><button id="speak10" class="solid">Listen</button></p></div>
+      <div><canvas id="spoken10" style="aspect-ratio:1.15" role="img" aria-label="Picture of the spoken text with its sounds and its melody"></canvas><p id="sounds10" aria-live="polite"></p></div></div>`,
+    mount() {
+      const E = easel($('spoken10')), SHOWN = { a: 'ah', e: 'eh', i: 'ee', o: 'oh', u: 'oo', S: 'sh', _: '·' }, LONG = { a: 0.15, e: 0.12, i: 0.13, o: 0.15, u: 0.14, _: 0.09 };
+      let text = 'hello moon', tune = 'say', high = 130, fast = 100, throat = 100, head = -1, timer = 0;
+      const SCALE = [0, 4, 7, 12, 7, 4], melody = { say: u => 1.14 - 0.32 * u, ask: u => (u < 0.7 ? 1.05 - 0.1 * u : 0.98 + (u - 0.7) * 2), robot: () => 1, sing: (u, n) => 2 ** (SCALE[Math.floor(u * n) % 6] / 12) };
+      const made = Stat.keep((text, tune, high, fast, throat) => { const S = Aud.spell(text); if (!S.length) return null; const list = [['_', 0.05], ...S.map((k, i) => [k, (LONG[k] ?? Aud.SOUNDS[k]?.d ?? 0.08) * (S[i + 1] === undefined || S[i + 1] === '_' ? 1.5 : 1) * 100 / fast]), ['_', 0.05]].filter(([k]) => Aud.SOUNDS[k]), notes = Math.max(2, S.filter(k => 'aeiou'.includes(k)).length), pitch = u => high * melody[tune](Math.min(0.9999, u), notes), x = Aud.say(list, { pitch, size: throat / 100 }); return { list, pitch, x, film: Aud.look(x, { ear: true, rows: 44, top: 7600, hop: Math.max(160, Math.ceil(x.length / 160)) }), secs: x.length / Aud.FS }; });
+      function draw() {
+        const [W, H] = E.begin(), M10 = made(text, tune, high, fast, throat); $('higho').textContent = `${high} Hz`; $('fasto').textContent = `${fast}%`; $('throato').textContent = throat < 98 ? 'long' : throat > 108 ? 'short' : 'medium'; $('high10').value = high; $('fast10').value = fast; $('throat10').value = throat; for (const b of $('tune10').children) b.setAttribute('aria-pressed', b.dataset.k === tune); $('speak10').disabled = !M10;
+        if (!W) return; const q = E.hue('q'), k = E.hue('k'), v = E.hue('v'), soft = E.hue('soft'); if (!M10) { E.text('Write a word with letters from a to z.', W / 2, H / 2, soft, 'center'); $('sounds10').textContent = ''; return; }
+        const { film, list, pitch, secs } = M10, n = film[0].length, top = H * 0.62, w = W / n, h = top / film.length; E.c.fillStyle = q; film.forEach((r, i) => r.forEach((z, t) => { if (z > 0.02) { E.c.globalAlpha = Math.min(1, z); E.c.fillRect(t * w, i * h, w + 0.6, h + 0.6); } })); E.c.globalAlpha = 1;
+        const y0 = top + 34, room = H - y0 - 14, Y = f => y0 + room * (1 - (Math.log2(f / high) + 0.6) / 1.8); E.text('melody', 4, H - 8, soft); E.line(Sig.make(161, i => [W * i / 160, Y(pitch(i / 160))]), k, 3.5);
+        const all = list.reduce((t, p) => t + p[1], 0); let at = 0; for (const [p, d] of list) { const x = W * (at + d / 2) / all; if (p !== '_' && W * d / all > 9) E.text(SHOWN[p] || p, x, top + 14, v, 'center'); at += d; } if (head >= 0) E.line([[W * head, 0], [W * head, H]], v, 2);
+        $('sounds10').textContent = `Sounds: ${list.slice(1, -1).map(([p]) => SHOWN[p] || p).join(' ')}. Length: ${n2(secs)} seconds.`;
+      }
+      const stop = () => { clearInterval(timer); head = -1; }; $('words10').oninput = e => { text = e.target.value; stop(); draw(); }; $('tune10').onclick = e => { const b = e.target.closest('button'); if (b) { tune = b.dataset.k; stop(); draw(); } };
+      $('high10').oninput = e => { high = +e.target.value; stop(); draw(); }; $('fast10').oninput = e => { fast = +e.target.value; stop(); draw(); }; $('throat10').oninput = e => { throat = +e.target.value; stop(); draw(); };
+      $('speak10').onclick = () => { const m = made(text, tune, high, fast, throat); if (!m) return; hear(m.x); stop(); const t0 = performance.now(), here = $('spoken10'); timer = setInterval(() => { head = (performance.now() - t0) / 1000 / m.secs; if (head >= 1 || !here.isConnected) stop(); if (here.isConnected) draw(); }, 50); };
+      draw(); return draw;
+    } },
   builder: {
     inputs: { x: { name: 'Target', cls: 'q', about: 'The numbers we want to store.', get: s => s.goal }, a: { name: 'First code', cls: 'k', about: 'The closest entry of the first book.', get: s => s.one }, b: { name: 'Second code', cls: 'v', about: 'The closest entry of the second book.', get: s => s.two },
       n: { name: 'Noise', cls: 'v', about: 'Pure chance.', get: s => s.noise }, f: { name: 'Picture', cls: 'q', about: 'Three fields of the finished picture.', get: s => s.film }, t: { name: 'Time', cls: '', about: 'How far along we are, from 0 to 1.', get: () => 0.75 }, r: { name: 'Time left', cls: '', about: 'One minus the time.', get: () => 0.25 },
