@@ -115,7 +115,27 @@ Kit.add({
       controls: [{ key: 'think', label: 'Thinking time', min: 0, max: 12, step: 0.1, show: x => `${n2(x, 1)} s`, drag: p => (p[0] + 3.3) / 6.6 * 12 }, { key: 'cost', label: 'Cost of a second', min: 1, max: 30, step: 1 }], sweep: { key: 'think', path: [0, 10], ms: 5000 },
       try: { say: 'find the best moment to stop.', show: { cost: 8, think: 4.3 }, ok: s => s.think > 0 && Math.abs(s.think - best12(s)) < 0.25, won: 'Now make time more expensive. The best moment comes earlier.' } },
   ],
-  lab: { html: '<p>The experiment for this lesson comes next.</p>', mount() {} },
+  lab: {
+    html: `<div class="split"><div><h2>Is something there?</h2><p>Look at the grey noise. In about half of the pictures there is a faint bright spot in the middle. Say yes or no. After a few pictures you see your own skill and your own caution, worked out from your answers.</p>
+      <p><button id="yes11" class="solid">Yes, a spot</button> <button id="no11" class="solid">No, only noise</button></p>
+      <p id="last11" aria-live="polite"></p>
+      <label>How clear the spot is: <output id="amto11"></output><input id="amt11" type="range" min="1" max="6" step="1"></label>
+      <p><button id="again11" class="quiet">Start again</button></p></div>
+      <div><canvas id="noise11" style="aspect-ratio:1.5" role="img" aria-label="Grey noise that may hold a faint bright spot in the middle"></canvas><div id="count11" style="margin-top:14px"></div></div></div>`,
+    mount() {
+      const pad = $('noise11'), g = pad.getContext('2d'), W = 72, H = 48; let at = Math.floor(Math.random() * 9999) + 1, clear = 3, n = { hit: 0, miss: 0, false: 0, right: 0 }, last = 'Take your time. There is no clock.';
+      const there = () => Stat.rng(at * 7 + 3)() < 0.5;
+      function draw() {
+        const r = Stat.rng(at), d = g.createImageData(W, H), on = there(); pad.width = W; pad.height = H; pad.style.imageRendering = 'pixelated';
+        for (let i = 0; i < W * H; i++) { const x = i % W - W / 2, y = Math.floor(i / W) - H / 2, v = within(128 + 38 * Stat.gauss(r) + (on ? clear * 9 * Math.exp(-(x * x + y * y) / 40) : 0), 0, 255); d.data.set([v, v, v, 255], i * 4); } g.putImageData(d, 0, 0);
+        const all = n.hit + n.miss + n.false + n.right, { d: skill, c } = Mind.skill((n.hit + 0.5) / (n.hit + n.miss + 1), (n.false + 0.5) / (n.false + n.right + 1)), row = (t, v, m, col) => `<div class="row"><span>${t}</span><span class="bar"><b style="left:0;width:${Math.min(100, 100 * v / Math.max(1, m))}%;background:var(--${col})"></b></span><span class="n">${v}</span></div>`;
+        $('count11').innerHTML = row('Spots found', n.hit, all, 'k') + row('Spots missed', n.miss, all, 'k') + row('False alarms', n.false, all, 'q') + row('Rightly no', n.right, all, 'q') + `<p>${all < 10 ? `After ${10 - all} more ${10 - all === 1 ? 'picture' : 'pictures'} you see your numbers.` : `Your skill is about <b>${n2(skill, 1)}</b> and your caution about <b>${n2(c, 1)}</b>. ${Math.abs(c) < 0.2 ? 'You say yes and no about evenly.' : c > 0 ? 'You say yes only when you are sure.' : 'You say yes easily.'}`}</p>`;
+        $('last11').textContent = last; $('amt11').value = clear; $('amto11').textContent = ['', 'almost invisible', 'very faint', 'faint', 'visible', 'clear', 'very clear'][clear];
+      }
+      const answer = yes => { const on = there(); n[on ? (yes ? 'hit' : 'miss') : yes ? 'false' : 'right']++; last = `${yes === on ? 'Right' : 'Wrong'}. There was ${on ? 'a spot' : 'only noise'}.`; at++; draw(); };
+      $('yes11').onclick = () => answer(true); $('no11').onclick = () => answer(false); $('again11').onclick = () => { n = { hit: 0, miss: 0, false: 0, right: 0 }; last = 'A fresh start.'; at++; draw(); }; $('amt11').oninput = e => { clear = +e.target.value; n = { hit: 0, miss: 0, false: 0, right: 0 }; last = 'New setting, so counting starts again.'; draw(); };
+      draw(); return draw;
+    } },
   builder: { inputs: {}, vary: [], blocks: [], tasks: [] },
   code: () => 'import numpy as np',
   about: '<p>This lesson is still growing.</p>',
