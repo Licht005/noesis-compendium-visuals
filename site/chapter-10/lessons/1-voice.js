@@ -2,6 +2,8 @@
 const NAMES = { a: 'ah', e: 'eh', i: 'ee', o: 'oh', u: 'oo' }, VOWELS = Object.entries(NAMES), hear = x => Sig.play(x), loud = g => 20 * Math.log10(Math.max(1e-9, g));
 // Step 1: 0 to 4000 Hz, 55 decibels from bottom to top.
 const NOTES = [-3.4, 3.4, 0.6, 3.6], level = (F, f) => within((loud(Aud.throat(F, f)) + 42) / 62, 0, 1);
+// Step 2: the map of vowels.
+const onMap = (f1, f2) => [-3 + 6 * (f2 - 600) / 1900, 4.4 - 4 * (f1 - 200) / 700], nearest = (f1, f2) => VOWELS.map(([k]) => [k, Math.hypot(Aud.mel(f1) - Aud.mel(Aud.SOUNDS[k].F[0]), Aud.mel(f2) - Aud.mel(Aud.SOUNDS[k].F[1]))]).sort((a, b) => a[1] - b[1])[0];
 
 Kit.add({
   id: 'voice', tab: 'Hearing a voice', title: 'What a computer hears in a voice',
@@ -15,6 +17,14 @@ Kit.add({
       more: 'This is the <b>source-filter model</b>. The peaks of the curve are called <b>formants</b>. The first two are nearly enough to tell the vowels apart. The numbers here are rounded, typical values for a grown-up. Every speaker has slightly different ones.',
       controls: [{ type: 'choice', key: 'who', label: 'Vowel', options: VOWELS }, { key: 'high', label: 'Pitch', min: 80, max: 300, step: 5, show: x => `${x} Hz` }, listen(s => hear(Aud.say([[s.who, 0.6]], { pitch: s.high })))], sweep: { key: 'high', path: [80, 240], ms: 5000, whole: 5 },
       try: { say: 'make an "ee" with a high voice, above 250 Hz.', show: { who: 'i', high: 270 }, ok: s => s.who === 'i' && s.high > 250, won: 'The lines are far apart now, but the curve is still that of an "ee".' } },
+    { name: 'Map of vowels', title: 'Two numbers make a vowel', ...DESK, hint: 'Drag the orange dot, then press Listen.',
+      text: 'The first two peaks work like a <b>map</b>. Up and down is the first peak: it rises when you open your mouth. Left and right is the second: it rises when your tongue moves forward. Drag the dot, press Listen, and drag again. Between the names you get vowels from other languages.',
+      drag: (s, key, p) => (key === 'spot2' ? { f1: within(Math.round((200 + (4.4 - p[1]) / 4 * 700) / 10) * 10, 200, 900), f2: within(Math.round((600 + (p[0] + 3) / 6 * 1900) / 10) * 10, 600, 2500) } : null),
+      draw: s => [rim('r', [-3.25, 3.25, 0.2, 4.65]), ...VOWELS.map(([k, name]) => { const [x, y] = onMap(...Aud.SOUNDS[k].F); return [dots('d' + k, [[x, y]], 'q', { size: 7 }), tag('t' + k, x, y - 0.32, name, { col: 'q', size: 16 })]; }).flat(), dots('spot', [onMap(s.f1, s.f2)], 'k', { size: 9, grab: 'spot2' }), tag('ax', 0, -0.05, 'second peak: tongue back to front', { size: 12 }), tag('ay', -3.1, 4.42, 'mouth nearly closed', { size: 12, align: 'left' }), tag('az', -3.1, 0.42, 'mouth wide open', { size: 12, align: 'left' })],
+      rows: s => { const [k, d] = nearest(s.f1, s.f2); return [['Closest vowel', NAMES[k]], ['How far away', Math.min(600, d), { max: 600, col: 'k' }]]; }, worked: 'The distance is measured on the ruler of the ear, which comes in a few steps.',
+      more: 'Phoneticians draw this map too, usually mirrored and turned, so that it looks like a head facing left. A speech program does not get these two numbers for free. It has to find them in the recording, or learn something that works as well.',
+      controls: [{ key: 'f1', label: 'First peak', min: 200, max: 900, step: 10, show: x => `${x} Hz` }, { key: 'f2', label: 'Second peak', min: 600, max: 2500, step: 10, show: x => `${x} Hz` }, listen(s => hear(Aud.say([[[s.f1, s.f2, Math.max(2400, s.f2 + 500)], 0.6]])))],
+      try: { say: 'find an "oo" with the dot, closer than 60.', show: { f1: 310, f2: 880 }, ok: s => { const [k, d] = nearest(s.f1, s.f2); return k === 'u' && d < 60; }, won: 'Mouth nearly closed, tongue back. Your own mouth does the same.' } },
   ],
   lab: { html: '', mount() {} },
   builder: {
