@@ -140,7 +140,15 @@ Kit.add({
       pad.onclick = e => { if (!on || found) return; const [x, y] = E.at(e), i = world.H.map((h, i) => [Math.hypot(x - h.x, (y - h.y + h.h * 0.75) * 0.8), i]).sort((a, b) => a[0] - b[0])[0][1]; if (i === world.who) { const t = (performance.now() - t0) / 1000; times[gap].push(t); found = 'yes'; note = `Found after ${n2(t, 1)} seconds: ${part()}.`; } else note = 'Not this house. Keep looking.'; tell(); };
       colours(); tell(); return () => { colours(); draw(); };
     } },
-  builder: { inputs: {}, vary: [], blocks: [], tasks: [] },
+  builder: {
+    inputs: { s: { name: 'Spread', cls: 'q', about: 'How uncertain one sense is.', get: s => s.sa ** 2 + 0.4 }, t: { name: 'Trust', cls: 'v', about: 'How reliable the eyes and the ears are.', get: s => s.trust.map(v => v * v + 0.2) }, m: { name: 'What they say', cls: 'k', about: 'The place according to the eyes and to the ears.', get: s => s.says },
+      d: { name: 'Drives', cls: 'k', about: 'How strongly three things in view push.', get: s => s.drive.map(v => v * v + 0.1) } },
+    vary: ['sa', 'trust', 'says', 'drive'], blocks: ['square', 'over', 'dot', 'sum', 'divide', 'scale'],
+    tasks: [
+      { name: 'Reliability', say: 'Square the spread and take one over it.', goal: s => 1 / (s.sa ** 2 + 0.4) ** 2, recipe: { q: ['square', 's'], y: ['over', 'q'], o: ['out', 'y'] }, remove: ['q'], done: 'Half the spread means four times the reliability.' },
+      { name: 'Join two clues', say: 'Multiply what they say by the trust and add up. Then divide by all the trust together.', goal: s => { const t = s.trust.map(v => v * v + 0.2); return V.dot(t, s.says) / (t[0] + t[1]); }, recipe: { p: ['dot', 't', 'm'], a: ['sum', 't'], y: ['divide', 'p', 'a'], o: ['out', 'y'] }, remove: ['a'], done: 'This is why the puppet seems to speak.' },
+      { name: 'The contest', say: 'Divide every drive by the sum of all drives: take one over the sum and scale with it.', goal: s => { const d = s.drive.map(v => v * v + 0.1), t = d.reduce((a, b) => a + b, 0); return d.map(v => v / t); }, recipe: { a: ['sum', 'd'], r: ['over', 'a'], y: ['scale', 'r', 'd'], o: ['out', 'y'] }, remove: ['a'], done: 'If one gets stronger, all the others get weaker.' },
+    ] },
   code: () => 'import numpy as np',
   about: '<p>This lesson is still growing.</p>',
 });
