@@ -4,6 +4,8 @@ const hear = x => Sig.play(x), db = v => `${n2(v, 1)} dB`;
 const evenly = x => V.scale(0.09 / Sig.rms(x), x), LOW = evenly(Aud.say([['a', 0.22], ['_', 0.06], ['m'], ['i', 0.26], ['_', 0.1]], { pitch: 110 })), HIGH = evenly(Aud.say([['_', 0.08], ['o', 0.24], ['s', 0.12], ['u', 0.29]], { pitch: 230, size: 1.15 })).slice(0, LOW.length), SIZE = Math.min(LOW.length, HIGH.length), ONE = LOW.slice(0, SIZE), TWO = HIGH.slice(0, SIZE), BOTH = V.add(ONE, TWO);
 // Step 1: 40 ms of both voices and their sum.
 const AT1 = 3300, LONG1 = 640, mixed1 = Stat.keep(v => ONE.map((a, i) => a + v * TWO[i])), PANES1 = [[-3.4, 3.4, 4.1, 0.55], [-3.4, 3.4, 2.6, 0.55], [-3.4, 3.4, 0.95, 0.75]];
+// Step 2: which voice owns each field of the sound picture, and what is left after a mask.
+const cut2 = Stat.keep(kind => { const [a, b, x] = [ONE, TWO, BOTH].map(Aud.split); return x.map((X, m) => { const p = Aud.sizes(a[m]).map(v => v * v), q = Aud.sizes(b[m]).map(v => v * v), k = p.map((v, i) => (kind === 'none' ? 1 : kind === 'hard' ? +(v > q[i]) : v / (v + q[i] + 1e-12))); return { k, re: X.re.map((v, i) => v * k[i]), im: X.im.map((v, i) => v * k[i]), own: p.map((v, i) => [v, q[i]]) }; }); }), kept2 = Stat.keep(kind => Aud.join(cut2(kind), SIZE)), film2 = Stat.keep(kind => { const C = cut2(kind), rows = 64, g = i => (rows - 1 - i) * 1.6 + 1, val = (i, f) => C.map(X => f(X.own[Math.round(g(i))], X.k[Math.round(g(i))])), top = Math.max(...C.flatMap(X => X.own.slice(0, 104).map(([p, q]) => p + q))), light = v => within(1 + Math.log10(v / top + 1e-12) / 4, 0, 1); return { a: Sig.make(rows, i => val(i, ([p, q], k) => (p > q ? light(p) * k : 0))), b: Sig.make(rows, i => val(i, ([p, q], k) => (q >= p ? light(q) * k : 0))) }; }), PAGE2 = [-3.4, 3.4, 0.6, 4.4];
 
 Kit.add({
   id: 'apart', tab: 'Pull sounds apart', title: 'Pull mixed sounds apart',
@@ -17,6 +19,13 @@ Kit.add({
       more: 'As a formula: x(t) = s₁(t) + s₂(t) + noise. One equation and several unknowns. There are two ways out. Either you learn from many recordings what voices look like, or you use more than one microphone. This is called the <b>cocktail party problem</b>.',
       controls: [{ key: 'second', label: 'Second voice', min: 0, max: 2, step: 0.05, show: x => `${n2(x * 100, 0)}%` }, listen(() => hear(ONE), 'First'), listen(() => hear(TWO), 'Second'), listen(s => hear(mixed1(s.second)), 'Together')], sweep: { key: 'second', path: [2, 0.6], ms: 4000 },
       try: { say: 'make the second voice so quiet that the first one reaches at least 12 dB.', show: { second: 0.2 }, ok: s => Aud.sdr(mixed1(s.second), ONE) >= 12, won: 'Easy with a slider. The microphone has no slider for each person.' } },
+    { name: 'Cover the other voice', title: 'Paint over what you do not want', ...DESK,
+      text: 'In the sound picture the voices hardly <b>overlap</b>. Most fields belong clearly to one person: blue to the first, orange to the second. So we keep the blue fields, cover the others and turn the picture back into sound. A soft mask keeps a <b>share</b> of each field. Listen to all three.',
+      draw: s => { const F = film2(s.mask); return [heat('a', F.a, PAGE2, 'q'), heat('b', F.b, PAGE2, 'k'), rim('r', PAGE2), tag('t', 0, 0.3, 'low notes at the bottom, up to about 3200 Hz', { size: 13 })]; },
+      rows: s => [['First voice', db(Aud.sdr(kept2(s.mask), ONE))]], worked: 'This mask is cheating: it was made with the separate voices. Real programs have to guess it.',
+      more: 'The hard mask is 1 where the first voice is stronger and 0 elsewhere. The soft one is S₁² ÷ (S₁² + S₂²). These <b>ideal masks</b> show how well a mask can work at best. A network such as Conv-TasNet guesses the mask from the mixture. It does not even use this picture, it learns its own.',
+      controls: [{ type: 'choice', key: 'mask', label: 'Mask', options: [['none', 'None'], ['hard', 'Hard'], ['soft', 'Soft']] }, listen(s => hear(kept2(s.mask)))],
+      try: { say: 'pick the mask with the best score.', show: { mask: kept2('soft') && Aud.sdr(kept2('soft'), ONE) >= Aud.sdr(kept2('hard'), ONE) ? 'soft' : 'hard' }, ok: s => s.mask !== 'none' && ['hard', 'soft'].every(k => Aud.sdr(kept2(s.mask), ONE) >= Aud.sdr(kept2(k), ONE)), won: 'From about 0 dB to a clear voice, just by covering fields.' } },
   ],
   lab: { html: '', mount() {} },
   builder: {
