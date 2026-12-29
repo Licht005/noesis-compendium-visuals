@@ -146,7 +146,34 @@ Kit.add({
       { name: 'Skill', say: 'Turn both shares into places on the bell curve and take the difference: hits minus false alarms.', goal: s => Mind.place(Learn.sigmoid(s.hz)) - Mind.place(Learn.sigmoid(s.fz)), recipe: { p: ['place', 'h'], q: ['place', 'f'], y: ['sub', 'p', 'q'], o: ['out', 'y'] }, remove: ['q'], done: 'If hits and false alarms are equal, the skill is 0. That is pure guessing.' },
       { name: 'Worth thinking?', say: 'Take the price of the time away from the quality of the answer.', goal: s => s.gain - s.price * s.secs, recipe: { c: ['times', 'l', 't'], y: ['sub', 'u', 'c'], o: ['out', 'y'] }, remove: ['c'], done: 'If this is lower than for a quick guess, the quick guess was the smart choice.' },
     ] },
-  code: () => 'import numpy as np',
-  about: '<p>This lesson is still growing.</p>',
+  code: s => `import numpy as np
+from statistics import NormalDist
+
+z = NormalDist().inv_cdf          # a share becomes a place on the bell curve
+rng = np.random.default_rng(1)
+
+# Weber: the change you notice is a fixed share
+load = ${n2(s.load, 1)} * 1000
+print("at %d g you notice %.0f g more" % (load, 0.02 * load))
+
+# Weber-Fechner and Stevens
+k = ${n2(s.jnd)}
+print("steps until twice as strong: %.1f" % (np.log(2) / np.log(1 + k)))
+b = ${n2(s.bend)}
+print("twice as strong feels %.2f times as strong" % 2 ** b)
+
+# signal detection: 10,000 pictures with a signal and 10,000 without
+skill, line = 1.7, ${n2(s.line).replace('−', '-')}
+hits = (rng.normal(skill, 1, 10000) > line).mean()
+false = (rng.normal(0, 1, 10000) > line).mean()
+hits, false = np.clip([hits, false], 1e-4, 1 - 1e-4)
+print("hits %.3f, false alarms %.3f" % (hits, false))
+print("skill %.2f, caution %.2f" % (z(hits) - z(false), -(z(hits) + z(false)) / 2))
+
+# when to stop thinking
+t = np.linspace(0, 12, 1201)
+left = 100 * (1 - np.exp(-t / 3)) - ${n2(s.cost)} * t
+print("best thinking time: %.2f s" % t[left.argmax()])`,
+  about: '<p>The order follows the original: three levels of explanation, the main schools of thought, thinking in pictures, memory models, Weber, Fechner and Stevens, signal detection, and thinking when time costs something. The network with cut wires, the ball player, the scans, the noticing game and the block builder are additions. The scans are made-up numbers.</p>',
 });
 }
