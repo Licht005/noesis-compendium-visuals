@@ -6,6 +6,8 @@ const BIRDS2 = [['swallow', -1.7, 4.2], ['blackbird', -1.1, 3.8], ['robin', -0.8
 // Step 3: kind A has two groups with kind B in between. One set to remember, one to be tested on.
 const MID3 = 2.35, group3 = (seed, n) => { const r = Stat.rng(seed), X = [], y = []; [[-1.7, 1.15, 0], [1.7, -1.15, 0], [0, 0, 1], [0, 0, 1]].forEach(([a, b, k]) => { for (let i = 0; i < n; i++) { X.push([a + 0.42 * Stat.gauss(r), MID3 + b + 0.42 * Stat.gauss(r)]); y.push(k); } }); return { X, y }; }, SEEN3 = group3(5, 14), NEW3 = group3(8, 25), mean3 = k => { const L = SEEN3.X.filter((_, i) => SEEN3.y[i] === k); return [0, 1].map(d => L.reduce((a, p) => a + p[d], 0) / L.length); }, AVG3 = [mean3(0), mean3(1)];
 const says3 = (s, p) => { if (s.how === 'all') return Mind.recalled(SEEN3, p, within(s.sharp, 0.2, 6)); const [a, b] = AVG3.map(m => Math.exp(-2 * Math.hypot(p[0] - m[0], p[1] - m[1]))); return b / (a + b); }, right3 = s => Learn.share(NEW3.X, NEW3.y, p => says3(s, p));
+// Step 4: only the direction to the side tells the two kinds apart. Up and down is noise.
+const group4 = (seed, n) => { const r = Stat.rng(seed), X = [], y = []; for (let i = 0; i < 2 * n; i++) { const k = i % 2; X.push([(k ? 0.75 : -0.75) + 0.31 * Stat.gauss(r), MID3 + (r() - 0.5) * 3.8]); y.push(k); } return { X, y }; }, SEEN4 = group4(3, 11), NEW4 = group4(9, 60), says4 = (s, p) => { const w = within(s.look, 0, 1); return Mind.recalled(SEEN4, p, 6, [w, 1 - w]); }, right4 = s => Learn.share(NEW4.X, NEW4.y, p => says4(s, p));
 
 Kit.add({
   id: 'think', tab: 'Thinking', title: 'How minds sort and reason',
@@ -35,6 +37,13 @@ Kit.add({
       more: 'This is <b>exemplar theory</b>. How similar two things are falls with their distance: s = e^(−c·d). Then all similarities are added up for each kind. The number c says how sharp the memory is. If it is low, everything resembles everything. Attention in a <a href="../attention/">language model</a> also compares with everything stored and mixes by likeness. People seem to use both, averages and examples.',
       controls: [{ type: 'choice', key: 'how', label: 'Compare with', options: [['mean', 'The averages'], ['all', 'Every example']] }, { key: 'sharp', label: 'Sharpness of memory', min: 0.2, max: 6, step: 0.1 }],
       try: { say: 'sort at least 95% of the new ones correctly.', show: { how: 'all', sharp: 3 }, ok: s => right3(s) >= 0.95, won: 'The border may now bend and even split in two.' } },
+    { name: 'What you look at', title: 'Attention stretches the world', ...DESK,
+      text: 'Two kinds of mushroom. Blue ones are safe, orange ones are not. Only one feature tells them apart: the <b>shape of the cap</b> (left to right). The <b>height</b> (up and down) means nothing. A beginner looks at the wrong thing. Move your attention over to the cap.',
+      draw: s => [field('f', p => says4(s, p), { c: [0, 1.9] }), ...crowd(SEEN4, { size: 6 }), tag('x', 0, 0.02, 'shape of the cap', { size: 13 }), tag('y', -3.3, 4.7, 'height', { size: 13, align: 'left' })],
+      rows: s => [['Attention on the cap', within(s.look, 0, 1) * 100, { max: 100, col: 'soft' }], ['New ones sorted right', right4(s) * 100, { max: 100, col: 'v' }]], worked: 'In percent, for 120 new mushrooms.',
+      more: 'Each feature gets a <b>weight</b> when the distance is measured. A large weight stretches the world in that direction, so small differences count. Learning a new job is often just this: experts look at other things than beginners. (Please do not pick mushrooms with this lesson.)',
+      controls: [{ key: 'look', label: 'Attention on the cap', min: 0, max: 1, step: 0.02, show: x => pct(x, 0) }], sweep: { key: 'look', path: [0, 0.3], ms: 3500 },
+      try: { say: 'sort at least 95% of the new mushrooms correctly.', show: { look: 0.9 }, ok: s => right4(s) >= 0.95, won: 'Same memories, same rule. Only the attention has moved.' } },
   ],
   lab: { html: '<p>The experiment for this lesson comes next.</p>', mount() {} },
   builder: { inputs: {}, vary: [], blocks: [], tasks: [] },
