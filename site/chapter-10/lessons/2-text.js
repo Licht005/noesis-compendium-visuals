@@ -14,6 +14,8 @@ const both5 = s => { const p = within(s.pa, 0, 1); return { p, a: 1 - (1 - p) **
 const SAID6 = [['wreck a nice beach', -4.6, -14], ['recognise speech', -5, -6], ['recognise peach', -5.3, -11], ['thank you', -13, -2]], total6 = s => SAID6.map(([, a, l]) => a + s.lam * l), top6 = s => { const T = total6(s); return T.indexOf(Math.max(...T)); };
 // Step 7: "yo-yo", with each piece compared to a typical sound.
 const YOYO = Aud.say([['y', 0.12], ['o', 0.24], ['y', 0.12], ['o', 0.28]]), SHAPE7 = shape(YOYO), FILM7 = Aud.look(YOYO, { ear: true, rows: 30 }), MID7 = SHAPE7.length * 0.47, look7 = Stat.keep((k, sharp, place) => { const want = typical(k, 120); return Learn.softmax(SHAPE7.map((c, t) => -sharp * farOff(c, want) - (place === 'yes' && t < MID7 ? 12 : 0))); }), late7 = s => look7(s.look, s.sharp, s.place).reduce((t, v, i) => t + (i >= MID7 ? v : 0), 0);
+// Step 8: a walk of listening (one or four moments) and writing.
+const go8 = walk => { let t = 0, w = 0; const pts = [[0, 0]]; for (const c of walk) { if (c === 'w') w++; else t += +c; pts.push([t, w]); } return { t, w, pts, n: walk.length }; }, move8 = c => s => { const { t, w } = go8(s.walk); return (c === 'w' ? w < 3 : t + +c <= 8) ? { walk: s.walk + c } : null; };
 
 Kit.add({
   id: 'text', tab: 'Sound to text', title: 'From sound to text',
@@ -71,6 +73,13 @@ Kit.add({
       more: 'This is <b>attention</b>, as in <a href="../attention/">the lesson on attention</a>. The question comes from the text written so far, the keys come from the sound. Speech is different from translation: the reading place only moves <b>forward</b>. Adding knowledge about the last place is called location-aware attention. Whisper writes its text with attention to the sound.',
       controls: [{ type: 'choice', key: 'look', label: 'It looks for', options: [['y', 'y'], ['o', 'oh']] }, { key: 'sharp', label: 'Sharpness', min: 0.002, max: 0.3, step: 0.002, show: x => n2(x * 100) }, { type: 'choice', key: 'place', label: 'Remember the place', options: [['no', 'No'], ['yes', 'Yes']] }, listen(() => hear(YOYO))],
       try: { say: 'let it listen to the second "oh", with 95% or more of its attention.', show: { look: 'o', place: 'yes', sharp: 0.1 }, ok: s => s.look === 'o' && late7(s) > 0.95, won: 'It has read the first "yo" already, so it moves on.' } },
+    { name: 'Listen or write', title: 'Decide again at every step', ...DESK, hint: 'Use the buttons below.',
+      text: 'A phone that writes while you speak cannot wait for the end. So it asks itself again and again: <b>listen on</b>, or <b>write</b> the next letter? To the right means listening, up means writing. It has to reach the top right corner. If nothing happens for a while, it can also <b>jump</b>.',
+      draw: s => { const X = t => -2.7 + t * 0.74, Y = w => 0.8 + w * 1.15, g = go8(s.walk); return [...Sig.make(9, t => path('v' + t, [[X(t), Y(0)], [X(t), Y(3)]], 'soft', { w: 1, alpha: 0.4 })), ...Sig.make(4, w => path('h' + w, [[X(0), Y(w)], [X(8), Y(w)]], 'soft', { w: 1, alpha: 0.4 })), ...['', 'c', 'ca', 'cat'].map((t, i) => tag('t' + i, -3, Y(i), t, { size: 18, col: i <= g.w ? 'k' : 'soft', align: 'right' })), tag('x', 0.3, 0.35, '8 moments of sound', { size: 13 }), dots('goal', [[X(8), Y(3)]], 'q', { size: 9 }), path('p', g.pts.length > 1 ? g.pts.map(([t, w]) => [X(t), Y(w)]) : [[X(0), Y(0)], [X(0), Y(0)]], 'k', { w: 4.5 }), dots('d', [[X(g.t), Y(g.w)]], 'v', { size: 8 })]; },
+      rows: s => { const g = go8(s.walk); return [['Written', g.w ? `<b>${'cat'.slice(0, g.w)}</b>` : 'nothing yet'], ['Heard', `${g.t} of 8 moments`], ['Decisions', g.n, { max: 11, col: 'v' }]]; },
+      more: 'This is a <b>transducer</b> (RNN-T). Unlike CTC it knows what it has already written, and it can write several letters in one moment. Training adds up all walks to the corner, with the same trick as before. The jumping kind is the token-and-duration transducer. It saves many decisions, because most moments bring nothing new.',
+      controls: [{ type: 'button', label: 'Listen on', run: move8('1') }, { type: 'button', label: 'Jump 4', run: move8('4') }, { type: 'button', label: 'Write a letter', run: move8('w') }, { type: 'button', label: 'One back', run: s => (s.walk ? { walk: s.walk.slice(0, -1) } : null) }],
+      try: { say: 'reach the blue corner with 7 decisions or fewer.', show: { walk: 'w4w4w' }, ok: s => { const g = go8(s.walk); return g.t === 8 && g.w === 3 && g.n <= 7; }, won: 'Walking moment by moment takes 11 decisions.' } },
   ],
   lab: { html: '', mount() {} },
   builder: {
