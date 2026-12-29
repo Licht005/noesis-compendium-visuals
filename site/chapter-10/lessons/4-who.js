@@ -2,6 +2,8 @@
 const hear = x => Sig.play(x), middle = L => L[0].map((_, i) => Stat.mean(L.map(v => v[i]))), bell = z => { const t = 1 / (1 + 0.2316419 * Math.abs(z)), p = Math.exp(-z * z / 2) * 0.3989423 * t * (0.31938153 + t * (-0.356563782 + t * (1.781477937 + t * (-1.821255978 + t * 1.330274429)))); return z > 0 ? 1 - p : p; }; // the share of a normal distribution below z
 // Step 1: a known voice as an arrow of length 1.5.
 const KNOWN1 = [1.2, 0.9], alike1 = s => V.dot(KNOWN1, s.you) / (V.len(KNOWN1) * Math.max(1e-9, V.len(s.you)));
+// Step 2: likeness of strangers and of the same person as two bell curves.
+const STRANGER = [0.2, 0.15], FRIEND = [0.65, 0.12], letIn = l => 1 - bell((l - STRANGER[0]) / STRANGER[1]), sentAway = l => bell((l - FRIEND[0]) / FRIEND[1]);
 
 Kit.add({
   id: 'who', tab: 'Who and what', title: 'Who is speaking, and what is playing',
@@ -15,6 +17,13 @@ Kit.add({
       more: 'The likeness is the <b>cosine</b> of the angle, from <a href="../chapter-01/">chapter 1</a>. Real arrows have about 200 numbers. Well-known networks for this are the x-vector and ECAPA-TDNN. The person does not need to say a fixed sentence, and does not have to be among the people the network was trained on.',
       controls: [{ key: 'strict', label: 'Needed likeness', min: 0.2, max: 0.98, step: 0.02 }],
       try: { say: 'make the orange arrow longer than 2.4 and still accepted.', show: { you: [2, 1.6], strict: 0.7 }, ok: s => V.len(s.you) > 2.4 && alike1(s) >= s.strict, won: 'Only the direction counts.' } },
+    { name: 'Two kinds of mistakes', title: 'Where do you draw the line?', ...DESK, hint: 'Drag the pink line.',
+      text: 'The likeness is never perfect. <b>Strangers</b> (orange) are sometimes similar by chance, and the <b>right</b> person (blue) can sound different with a cold. So any limit makes mistakes. Too low lets strangers in, too high sends the right person away. Move the line and watch both.',
+      draw: s => { const P = [-3.4, 3.4, 0.8, 3.4], X = v => (v + 0.3) / 1.4, f = ([m, d], v) => Math.exp(-(((v - m) / d) ** 2) / 2) * 0.12 / d, go = B => span(-0.3, 1.1, 120).map(v => inPane(P, X(v), f(B, v))), l = within(s.limit, 0, 0.95), tail = (B, a, b) => [inPane(P, X(a), 0), ...span(a, b, 60).map(v => inPane(P, X(v), f(B, v))), inPane(P, X(b), 0)]; return [zero('z', P), area('fa', tail(STRANGER, l, 1.1), 'k', { alpha: 2, edge: false }), area('fr', tail(FRIEND, -0.3, l), 'q', { alpha: 2, edge: false }), path('a', go(STRANGER), 'k', { w: 3 }), path('b', go(FRIEND), 'q', { w: 3 }), segs('l', [inPane(P, X(l), 0), inPane(P, X(l), 1.08)], 'v', { w: 3 }), dots('d', [inPane(P, X(l), 0)], 'v', { size: 8, grab: 'limit' }), ...marks('m', P, 0.45, -0.3, 1.1, [0, 0.25, 0.5, 0.75, 1]), tag('x', 0, 0.05, 'likeness', { size: 13 })]; },
+      rows: s => [['Strangers let in', letIn(s.limit) * 100, { max: 100, col: 'k' }], ['Right person sent away', sentAway(s.limit) * 100, { max: 100, col: 'q' }]], worked: 'In percent. The filled areas are the mistakes.',
+      more: 'The two numbers are the <b>false acceptance</b> and <b>false rejection</b> rate. The point where they are equal is the <b>equal error rate</b>, a common way to compare systems. It is rarely the best limit in practice. A bank fears strangers more, a phone that wakes up to your voice fears annoying you.',
+      controls: [{ key: 'limit', label: 'Limit', min: 0, max: 0.95, step: 0.01, drag: p => (p[0] + 3.4) / 6.8 * 1.4 - 0.3 }], sweep: { key: 'limit', path: [0.05, 0.4], ms: 4000 },
+      try: { say: 'find the limit where both mistakes are equally likely.', show: { limit: 0.45 }, ok: s => Math.abs(letIn(s.limit) - sentAway(s.limit)) < 0.012, won: 'About 5% each. That is the equal error rate of this example.' } },
   ],
   lab: { html: '', mount() {} },
   builder: {
