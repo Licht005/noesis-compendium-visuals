@@ -1,6 +1,8 @@
 {
 // Step 2: six round pictures, shaded from one side. The fifth one is shaded the other way round.
 const disc2 = Stat.keep((deg, flip) => { const n = 72, a = deg * Math.PI / 180, k = flip ? -1 : 1; return Sig.make(n * n, i => { const x = (i % n + 0.5) / n * 2 - 1, y = 1 - (Math.floor(i / n) + 0.5) / n * 2; return x * x + y * y > 1 ? null : 0.52 + 0.44 * k * (x * Math.cos(a) + y * Math.sin(a)); }); }, 900), up2 = s => Math.sin(s.sun * Math.PI / 180);
+// Step 3: the light that reaches the eye, the lamp you assume, and the paper that would explain both.
+const REACH3 = [0.48, 0.6, 0.72], lamp3 = u => [0.75 - 0.3 * u, 0.75, 0.75 + 0.3 * u], paper3 = u => lamp3(u).map((l, i) => within(REACH3[i] / l, 0, 1)), name3 = u => { const [r, , b] = paper3(u); return b - r > 0.12 ? 'blue' : r - b > 0.12 ? 'gold' : 'white'; };
 
 Kit.add({
   id: 'see', tab: 'Seeing', title: 'Seeing is a very good guess',
@@ -22,6 +24,13 @@ Kit.add({
       more: 'An illusion like this is not a fault. It shows an assumption that is nearly always true. Another one: the <b>inside</b> of a face mask looks like a normal face, because you have never met a face that points inwards. Buttons on a screen use the light-from-above trick when they look raised.',
       controls: [{ key: 'sun', label: 'Bright side', min: 0, max: 360, step: 1, show: x => `${Math.round(x)}°` }], sweep: { key: 'sun', path: [90, 10], ms: 3500, whole: true },
       try: { say: 'turn the shading until most people see five dents.', show: { sun: 270 }, ok: s => up2(s) < -0.4, won: 'Nothing changed but the direction from light to dark.' } },
+    { name: 'White or blue?', title: 'The colour depends on the lamp you imagine', ...DESK,
+      text: 'White paper under a blue sky sends <b>bluish</b> light to your eye, yet you see white. Your brain guesses the lamp and takes it out. The left square always stays the same. Change only the <b>lamp you assume</b>. The colour of the paper changes, although the light in your eye does not.',
+      draw: s => { const sq = (id, c, x) => ({ id, type: 'pixels', rows: 1, cols: 1, vals: [c], pts: [[x - 0.95, 3.6], [x + 0.95, 3.6], [x - 0.95, 1.7]] }), l = lamp3(s.lamp), m = Math.max(...l); return [sq('r', REACH3, -2.35), sq('l', l.map(v => v / m), 0), sq('p', paper3(s.lamp), 2.35), word('rt', -2.35, 4, 'light in the eye', 'ink', { size: 14 }), word('lt', 0, 4, 'lamp you assume', 'ink', { size: 14 }), word('pt', 2.35, 4, 'paper you see', 'ink', { size: 14 }), word('d', -1.17, 2.65, '÷', 'soft', { size: 24 }), word('e', 1.17, 2.65, '=', 'soft', { size: 24 })]; },
+      rows: s => [['You see', `<b>${name3(s.lamp)}</b> paper`]],
+      more: 'This is <b>colour constancy</b>. In 2015 a photo of a dress split the internet: some people saw white and gold, others blue and black. The photo gave no clue about the lamp, so different brains assumed different ones. Here the lamp is divided out for red, green and blue separately.',
+      controls: [{ key: 'lamp', label: 'Assumed lamp', min: -1, max: 1, step: 0.05, show: x => (x < -0.1 ? 'warm' : x > 0.1 ? 'bluish' : 'neutral') }], sweep: { key: 'lamp', path: [-1, 0.2], ms: 3500 },
+      try: { say: 'assume a lamp that makes the paper white.', show: { lamp: 0.5 }, ok: s => name3(s.lamp) === 'white', won: 'With a lamp just as blue as the light, the paper itself must be white.' } },
   ],
   lab: { html: '<p>The experiment for this lesson comes next.</p>', mount() {} },
   builder: { inputs: {}, vary: [], blocks: [], tasks: [] },
