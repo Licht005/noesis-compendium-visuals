@@ -1,0 +1,72 @@
+{
+const hear = x => Sig.play(x), HALF = [-3.4, 3.4, 0.5, 4.4];
+// How far each 20 ms piece of a recording is from a list of steady sounds, on 12 of the 13 shape numbers.
+const shape = x => Aud.shapes(x).map(c => c.slice(1)), typical = Stat.keep((k, pitch) => { const C = shape(Aud.say([[k, 0.3]], { pitch })).slice(5, -4); return C[0].map((_, i) => Stat.mean(C.map(c => c[i]))); }), farOff = (a, b) => a.reduce((t, v, i) => t + (v - b[i]) ** 2, 0);
+// Step 1: which letters stand for which sounds.
+const SPELT = { mama: { say: ['m', 'a', 'm', 'a'], parts: [['m', ['m']], ['a', ['ah']], ['m', ['m']], ['a', ['ah']]] }, show: { say: ['S', ['o', 0.2], ['u', 0.12]], parts: [['sh', ['sh']], ['ow', ['oh']]] }, easy: { say: [['i', 0.2], 'z', ['i', 0.22]], parts: [['ea', ['ee']], ['s', ['z']], ['y', ['ee']]] }, box: { say: ['b', ['a', 0.18], 'k', 's'], parts: [['b', ['b']], ['o', ['ah']], ['x', ['k', 's']]] } };
+
+Kit.add({
+  id: 'text', tab: 'Sound to text', title: 'From sound to text',
+  intro: 'A recording has about a hundred little pieces per second, and nobody marks where one letter ends and the next begins. In this lesson you see how a program still finds the words, why it needs a sign for "nothing new", and how to count its mistakes.',
+  state: { word: 'mama', b1: 25, b2: 50, b3: 75, way: 'hheelloo', target: 'cat', moments: 6, pa: 0.2, lam: 0, look: 'y', sharp: 0.02, place: 'no', walk: '', pick: '', chunk: 16, past: 0, tall: 4, wide: 4, seed: 1, guess: '0', slips: [2, 1, 1], sound: [3, 2, 1], lang: [1, 3, 2], q: [1, 2], keys: [[2, 1], [0, 2], [1, -1]], vals: [1, 4, 2] },
+  steps: [
+    { name: 'Letters are not sounds', title: 'What do we want to find?', ...DESK,
+      text: 'Above you see the <b>letters</b> of a word, below the <b>sounds</b> you really make. They do not match one to one. Two letters can be one sound, as in "show". A program can look for sounds and use a dictionary, or learn the letters <b>directly</b>. Newer ones mostly do the second.',
+      draw: s => { const W = SPELT[s.word], n = W.parts.length, m = W.parts.reduce((t, p) => t + p[1].length, 0), X = (i, k) => (i - (k - 1) / 2) * 1.35; let j = 0; return [tag('a', -3.3, 4.55, 'letters', { align: 'left' }), tag('b', -3.3, 0.35, 'sounds', { align: 'left' }), ...W.parts.flatMap(([l, S], i) => [...chip('l' + i, X(i, n), 3.6, l, 'q', { w: 1, h: 0.85, size: 22 }), ...S.flatMap(p => { const k = j++; return [path('w' + k, [[X(i, n), 3.12], [X(k, m), 1.75]], 'soft', { w: 2 }), ...chip('s' + k, X(k, m), 1.3, p, 'k', { w: 1, h: 0.85, size: 20 })]; })])]; },
+      rows: s => { const P = SPELT[s.word].parts; return [['Letters', P.reduce((t, p) => t + p[0].length, 0), { max: 5, col: 'q' }], ['Sounds', P.reduce((t, p) => t + p[1].length, 0), { max: 5, col: 'k' }]]; },
+      more: 'A sound that can change the meaning of a word is a <b>phoneme</b>. English has about 44 of them, but only 26 letters. The "ow" of "show" is one phoneme, although the mouth moves while you say it. Modern systems often write <b>word pieces</b>, as language models do.',
+      controls: [{ type: 'choice', key: 'word', label: 'Word', options: Object.keys(SPELT).map(k => [k, k]) }, listen(s => hear(Aud.say(SPELT[s.word].say.map(p => (Array.isArray(p) ? p : [p])))))],
+      try: { say: 'find the word with more sounds than letters.', show: { word: 'box' }, ok: s => s.word === 'box', won: 'The x stands for two sounds, "k" and "s".' } },
+  ],
+  lab: { html: '', mount() {} },
+  builder: {
+    inputs: { e: { name: 'Slips', cls: 'k', about: 'Wrong, missing and extra words.', get: s => s.slips.map(v => Math.abs(v)) }, n: { name: 'Words', cls: 'v', about: 'How many words were really said.', get: () => 8 },
+      a: { name: 'Sound scores', cls: 'q', about: 'How well three sentences fit the recording, as logarithms.', get: s => s.sound }, l: { name: 'Text scores', cls: 'k', about: 'How likely the three sentences are as text, as logarithms.', get: s => s.lang }, w: { name: 'Weight', cls: 'v', about: 'How much the text score counts.', get: () => 0.5 },
+      q: { name: 'Question', cls: 'q', about: 'What the writer is looking for.', get: s => s.q }, K: { name: 'Labels', cls: 'k', about: 'One row for each moment of the sound. It says what can be found there.', get: s => s.keys }, v: { name: 'Contents', cls: 'v', about: 'One number for each moment.', get: s => s.vals } },
+    vary: ['slips', 'sound', 'lang', 'q', 'keys', 'vals'], blocks: ['sum', 'divide', 'scale', 'add', 'softmax', 'matmul', 'dot'],
+    tasks: [
+      { name: 'Word error rate', say: 'Add up all the slips and divide by the number of words that were said.', goal: s => s.slips.reduce((t, v) => t + Math.abs(v), 0) / 8, recipe: { t: ['sum', 'e'], y: ['divide', 't', 'n'], o: ['out', 'y'] }, remove: ['t'], done: 'With many extra words this can be more than 1.' },
+      { name: 'Sound and language', say: 'Add half of the text score to the sound score, then turn the sums into chances.', goal: s => Learn.softmax(s.sound.map((v, i) => v + 0.5 * s.lang[i])), recipe: { t: ['scale', 'w', 'l'], u: ['add', 'a', 't'], y: ['softmax', 'u'], o: ['out', 'y'] }, remove: ['t'], done: 'The weight decides who has more say.' },
+      { name: 'Where to listen', say: 'Compare the question with every label, turn the scores into shares, and mix the contents with these shares.', goal: s => V.dot(Learn.softmax(s.keys.map(k => V.dot(k, s.q))), s.vals), recipe: { t: ['matmul', 'K', 'q'], w2: ['softmax', 't'], y: ['dot', 'w2', 'v'], o: ['out', 'y'] }, remove: ['w2'], done: 'This is attention. For every letter it looks at the sound again.' },
+    ] },
+  code: s => `import numpy as np
+
+abc = "-" + "".join(sorted(set("${s.target}")))        # "-" is the blank
+T = ${s.moments}
+rng = np.random.default_rng(0)
+P = rng.dirichlet(np.ones(len(abc)), T)        # chances for each moment
+
+def collapse(way):
+    return "".join(c for i, c in enumerate(way) if c != "-" and (i == 0 or c != way[i - 1]))
+
+def total(P, word):                            # the forward sum
+    L = "-" + "".join(c + "-" for c in word)
+    A = np.zeros((len(P), len(L)))
+    A[0, :2] = [P[0, abc.index(L[0])], P[0, abc.index(L[1])]]
+    for t in range(1, len(P)):
+        for i, c in enumerate(L):
+            a = A[t - 1, i] + (A[t - 1, i - 1] if i else 0)
+            if i > 1 and c != "-" and c != L[i - 2]:
+                a += A[t - 1, i - 2]
+            A[t, i] = a * P[t, abc.index(c)]
+    return A[-1, -1] + A[-1, -2]
+
+# the same by trying every way
+from itertools import product
+slow = sum(np.prod([P[t, abc.index(c)] for t, c in enumerate(w)]) for w in product(abc, repeat=T) if collapse(w) == "${s.target}")
+print("forward sum %.6f, all ways one by one %.6f" % (total(P, "${s.target}"), slow))
+print("loss %.3f" % -np.log(max(total(P, "${s.target}"), 1e-30)))
+
+# word error rate
+def errors(said, heard):
+    D = np.add.outer(np.arange(len(said) + 1), np.arange(len(heard) + 1))
+    for i in range(1, len(said) + 1):
+        for j in range(1, len(heard) + 1):
+            D[i, j] = min(D[i - 1, j] + 1, D[i, j - 1] + 1, D[i - 1, j - 1] + (said[i - 1] != heard[j - 1]))
+    return D[-1, -1]
+
+said, heard = "turn on the light".split(), "turn the lights on".split()
+print("word error rate %.2f" % (errors(said, heard) / len(said)))`,
+  about: '<p>The path through the topic follows the original: sounds and letters, older models that cut a word into parts, connectionist temporal classification (CTC), attention, transducers, learning from sound without text, streaming, masking for training and the word error rate. The made-up examples, the pictures, the small recogniser in the experiment and the block builder are additions. The recogniser really runs on this page. It knows ten sounds of our computed voice and nothing else.</p>',
+});
+}
