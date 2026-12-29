@@ -182,7 +182,7 @@ pulse = np.sin(2 * np.pi * (2 * u + 4 * u**2) * ${s.len} / 40) * np.sqrt(np.sin(
 sky = ${s.hiss} * rng.normal(size=240)
 sky[90:90 + len(pulse)] += pulse
 score = np.correlate(sky, pulse, "valid")
-print("echo at 90, best score at", score.argmax())
+print("echo at 90, best score at", score.argmax(), "(they differ? try a longer pulse or less noise)")
 print("pulse over noise %.1f dB" % (10 * np.log10(np.sum(pulse**2) / ${s.hiss}**2)))`,
   about: '<p>Linear and time-invariant systems, the impulse response, convolution seen from both sides, the Toeplitz matrix, the three edge modes, stability, causality, cross-correlation, the matched filter and autocorrelation follow the original. The rooms you can listen to, the two systems that break the rules, the room builder and the block builder are additions. The rooms, the radar pulse and the voice are made up.</p>',
 });
