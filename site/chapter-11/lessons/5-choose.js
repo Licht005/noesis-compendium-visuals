@@ -21,6 +21,8 @@ const LINE9 = Mind.town(7, 1), MAP9 = Mind.visits(LINE9, 0.8), WAS9 = MAP9.map(r
 const fine10 = (p, q) => q * (1 - p) ** 2 + (1 - q) * p * p;
 // Step 12: three places and someone on the way.
 const GOAL12 = [['café', -2.7, 4.1, 'q'], ['park', 0.4, 4.3, 'k'], ['station', 2.8, 3.1, 'v']], FROM12 = [0, 0.7], guess12 = s => Mind.goals(FROM12, [within(s.walker[0], -3.3, 3.3), within(s.walker[1], 0.5, 4.5)], GOAL12.map(g => [g[1], g[2]]), 4);
+// Step 13: three students, and how many of them passed.
+const SAID13 = ['none', 'some', 'all'], TRUE13 = [[1, 0, 0, 0], [0, 1, 1, 1], [0, 0, 0, 1]], hears13 = s => Mind.speech(TRUE13, within(s.care, 0, 5))[s.ear === 'word' ? 'L0' : 'L1'][Math.max(0, SAID13.indexOf(s.said))];
 
 Kit.add({
   id: 'choose', tab: 'Choosing', title: 'How you choose, and how you read others',
@@ -112,6 +114,13 @@ Kit.add({
       rows: s => { const p = guess12(s); return GOAL12.map(([t, , , col], i) => [t, p[i] * 100, { max: 100, col }]); }, worked: 'In percent.',
       more: 'This is <b>inverse planning</b>. You imagine how someone with a certain goal would walk, and then turn it around with Bayes’ rule. Here a goal loses chance for every bit of <b>detour</b>: how much longer the way over the present place is than the straight way. The same idea lets robots learn from people what they want, instead of being told.',
       try: { say: 'walk so that the station gets more than 90%, without going further than halfway to the right.', show: { walker: [1.5, 1.9] }, ok: s => s.walker[0] <= 1.65 && guess12(s)[2] > 0.9, won: 'No word was spoken, and still everyone knows.' } },
+    { name: 'Some, not all', title: 'What "some" really tells you', ...DESK,
+      text: 'Three students took a test. The teacher says: "<b>Some</b> passed." Strictly speaking that is also true if all three did. But you understand: <b>not all</b>. Why? You think of the speaker. If all had passed, they would have said "all". Switch from word for word to thinking along.',
+      draw: s => { const P = [-3, 3, 0.9, 3.2], p = hears13(s); return [zero('z', P), ...bars('b', p, P, 'k', { fill: 0.6, tone: i => (i === 3 ? 'v' : 'k') }), ...p.map((v, i) => tag('v' + i, slot(P, i, 4)[0], 1.13 + 3.2 * v, pct(v, 0), { size: 14 })), ...p.map((_, i) => word('n' + i, slot(P, i, 4)[0], 0.55, String(i), 'ink')), tag('x', 0, 0.1, 'how many passed, as you understand it', { size: 13 }), word('w', -3, 4.7, `"${s.said === 'none' ? 'None' : s.said === 'all' ? 'All' : 'Some'} passed."`, 'ink', { size: 18, align: 'left' })]; },
+      rows: s => [['Chance that all passed', hears13(s)[3] * 100, { max: 100, col: 'v' }]], worked: 'In percent.',
+      more: 'This is the <b>rational speech acts</b> model of Michael Frank and Noah Goodman. A listener thinks about a speaker, who thinks about a listener. It has three layers: someone who takes words literally, a speaker who wants to be <b>helpful</b> to them, and you, who know that the speaker is helpful. A lot of what we say is only understood this way.',
+      controls: [{ type: 'choice', key: 'said', label: 'The teacher says', options: [['none', 'None'], ['some', 'Some'], ['all', 'All']] }, { type: 'choice', key: 'ear', label: 'You listen', options: [['word', 'Word for word'], ['mind', 'Thinking along']] }, { key: 'care', label: 'How careful the speaker is', min: 0, max: 5, step: 0.5 }],
+      try: { say: 'let "some" mean almost surely "not all": less than 5% for three.', show: { said: 'some', ear: 'mind', care: 3 }, ok: s => s.said === 'some' && hears13(s)[3] < 0.05, won: 'The more careful the speaker, the more a missing word tells you.' } },
   ],
   lab: { html: '<p>The experiment for this lesson comes next.</p>', mount() {} },
   builder: { inputs: {}, vary: [], blocks: [], tasks: [] },
