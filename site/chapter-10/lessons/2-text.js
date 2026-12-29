@@ -10,6 +10,8 @@ const LETTERS3 = '-helo';
 const table4 = Stat.keep((word, T) => { const abc = ['-', ...new Set(word)].join(''); return Aud.ways(Sig.make(T, () => Array(abc.length).fill(1)), abc, word); });
 // Step 5: two moments, each with chance p for "a" and 1 − p for nothing.
 const both5 = s => { const p = within(s.pa, 0, 1); return { p, a: 1 - (1 - p) ** 2, none: (1 - p) ** 2, greedy: p > 0.5 ? 'a' : '', best: 1 - (1 - p) ** 2 > 0.5 ? 'a' : '' }; };
+// Step 6: made-up logarithms. How well the sentence fits the sound, and how likely it is as English.
+const SAID6 = [['wreck a nice beach', -4.6, -14], ['recognise speech', -5, -6], ['recognise peach', -5.3, -11], ['thank you', -13, -2]], total6 = s => SAID6.map(([, a, l]) => a + s.lam * l), top6 = s => { const T = total6(s); return T.indexOf(Math.max(...T)); };
 
 Kit.add({
   id: 'text', tab: 'Sound to text', title: 'From sound to text',
@@ -53,6 +55,13 @@ Kit.add({
       more: 'With a chance of 0.4 for "a", the quick way takes nothing twice: 0.6 · 0.6 = 0.36. But "a" has 1 − 0.36 = 0.64. Real programs keep a handful of beginnings and add up the ways that lead to the same text. That is <b>beam search</b>. The quick way is right most of the time, and much faster.',
       controls: [{ key: 'pa', label: 'Chance of "a" at each moment', min: 0.02, max: 0.98, step: 0.02 }], sweep: { key: 'pa', path: [0.02, 0.28], ms: 3000 },
       try: { say: 'find a chance where the quick way gives the wrong answer.', show: { pa: 0.4 }, ok: s => both5(s).greedy !== both5(s).best, won: 'Each single choice is right, but the word is wrong.' } },
+    { name: 'Ask for the meaning', title: 'Some words sound the same', ...DESK,
+      text: 'Say "recognise speech" quickly. Now say "wreck a nice beach". They sound nearly the same, but only one is something people <b>say</b>. So a language model joins in and adds its opinion. Turn up its weight. With too <b>much</b> weight it stops listening and writes what it likes best.',
+      draw: s => { const Q = Learn.softmax(total6(s)), t = top6(s); return SAID6.flatMap(([w], i) => { const y = 4 - i * 1.05; return [tag('w' + i, -3.3, y + 0.32, w, { align: 'left', size: 17, col: i === t ? 'k' : 'ink' }), area('b' + i, [[-3.3, y - 0.22], [-3.3 + 0.02 + 6.4 * Q[i], y - 0.22], [-3.3 + 0.02 + 6.4 * Q[i], y + 0.06], [-3.3, y + 0.06]], i === t ? 'k' : 'q', { alpha: 2.6, edge: false })]; }); },
+      rows: s => [['The program writes', `<b>${SAID6[top6(s)][0]}</b>`], ['How sure it is', Math.max(...Learn.softmax(total6(s))), { max: 1, col: 'k' }]], worked: 'The scores behind the bars are made up for this example.',
+      more: 'The rule is: score = log P(sound fits text) + λ · log P(text). Adding the scores while searching is called <b>shallow fusion</b>. The weight λ is found by trying it out on recordings with known text. Often a small bonus for each word is added too, because a language model prefers short sentences.',
+      controls: [{ key: 'lam', label: 'Weight of the language', min: 0, max: 2.5, step: 0.05 }], sweep: { key: 'lam', path: [2.5, 1.7], ms: 3000 },
+      try: { say: 'make the program at least 95% sure of "recognise speech".', show: { lam: 1 }, ok: s => top6(s) === 1 && Learn.softmax(total6(s))[1] >= 0.95, won: 'Sound and language together find what neither would find alone.' } },
   ],
   lab: { html: '', mount() {} },
   builder: {
