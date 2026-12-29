@@ -17,6 +17,8 @@ const ends5 = s => [s.one, s.two].map(p => [within(p[0], -3.3, 3.3), within(p[1]
 const WATER7 = ['pressure', 'flow', 'narrow pipe', 'pump'], POWER7 = ['current', 'battery', 'voltage', 'resistor'], TRUE7 = [2, 0, 3, 1], RULES7 = [[[0, 1], (a, b) => `more ${a}, more ${b}`], [[2, 1], (a, b) => `a ${a} means less ${b}`], [[3, 0], (a, b) => `the ${a} makes the ${b}`]], holds7 = s => RULES7.filter(([ids]) => ids.every(i => s.pair[i] === String(TRUE7[i]))).length;
 // Step 8: four cards. Only the first and the last can break the rule, in both stories.
 const CARDS8 = { letters: ['A', 'K', '4', '7'], pub: ['beer', 'lemonade', '24', '16'] }, sure8 = s => s.turn[0] === '1' && s.turn[3] === '1', waste8 = s => +(s.turn[1] === '1') + +(s.turn[2] === '1');
+// Step 9: how likely each clue is under each cause.
+const CAUSE9 = [['rain', 0.3, 'q'], ['street cleaner', 0.05, 'k'], ['burst pipe', 0.01, 'v']], CLUE9 = [[1, 1, 0.9], [0.9, 0.1, 0.1], [0.02, 0.9, 0.9], [0.05, 0.02, 0.9]], post9 = s => { const on = [true, s.brolly === 'yes', s.roofs === 'yes', s.bubble === 'yes'], p = CAUSE9.map(([, prior], i) => CLUE9.reduce((a, c, k) => (on[k] ? a * c[i] : a), prior)), t = p.reduce((a, b) => a + b, 0); return p.map(v => v / t); };
 
 Kit.add({
   id: 'think', tab: 'Thinking', title: 'How minds sort and reason',
@@ -84,6 +86,13 @@ Kit.add({
       more: 'Peter Wason invented this in the 1960s. Most people choose <b>A</b> and <b>4</b>. But whatever is behind the 4, it cannot break the rule. People look for cases that <b>fit</b>, not for cases that would prove them wrong. This is <b>confirmation bias</b>. In the pub nobody checks the 24-year-old. Philip Johnson-Laird explains it so: we think with small <b>models</b> of a scene, and a scene we know is easy to picture.',
       controls: [{ type: 'choice', label: 'Story', options: [['letters', 'Letters and numbers'], ['pub', 'In the pub']], run: (s, v) => ({ story: v, turn: '0000' }), now: s => s.story }],
       try: { say: 'choose exactly the cards that could break the rule.', show: { story: 'letters', turn: '1001' }, ok: s => s.turn === '1001', won: 'An odd number behind the first card or a vowel behind the 7, or a drink behind the 16. Only these can break it.' } },
+    { name: 'Wet street', title: 'What is the best explanation?', ...DESK,
+      text: 'You wake up and the street is <b>wet</b>. You did not see why, so you reason backwards to the most likely cause. Usually it is rain. But each new clue shifts the balance. What if the roofs are dry? What if water bubbles out of the ground?',
+      draw: s => { const P = [-3.3, 3.3, 0.8, 3.5], p = post9(s); return [zero('z', P), ...bars('b', p, P, 'q', { fill: 0.6, tone: i => CAUSE9[i][2] }), ...CAUSE9.flatMap(([t, , col], i) => [word('n' + i, slot(P, i, 3)[0], 0.42, t, col), tag('v' + i, slot(P, i, 3)[0], 1.05 + 3.5 * p[i], pct(p[i], 0), { size: 14 })])]; },
+      rows: s => { const p = post9(s), i = p.indexOf(Math.max(...p)); return [['Best explanation', `<b>${CAUSE9[i][0]}</b>`]]; }, worked: 'Before any clue: rain 30%, street cleaner 5%, burst pipe 1%. All numbers are made up for this example.',
+      more: 'Three ways to reason. <b>Deduction</b>: it rained, so the street is wet. That is certain. <b>Induction</b>: every swan I saw was white, so all are. That holds until a black one swims by. <b>Abduction</b>: the street is wet, so it probably rained. The last one is Bayes’ rule from <a href="../chapter-05/">chapter 5</a>: how well a cause explains the clues, times how common it is.',
+      controls: [['brolly', 'People carry umbrellas'], ['roofs', 'The roofs are dry'], ['bubble', 'Water bubbles up']].map(([key, label]) => ({ type: 'choice', key, label, options: [['no', 'Not seen'], ['yes', 'Seen']] })),
+      try: { say: 'make the burst pipe the best explanation.', show: { brolly: 'no', roofs: 'yes', bubble: 'yes' }, ok: s => { const p = post9(s); return p[2] > p[0] && p[2] > p[1]; }, won: 'It was the rarest cause, but nothing else explains the bubbles.' } },
   ],
   lab: { html: '<p>The experiment for this lesson comes next.</p>', mount() {} },
   builder: { inputs: {}, vary: [], blocks: [], tasks: [] },
