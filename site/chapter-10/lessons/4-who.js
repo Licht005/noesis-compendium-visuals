@@ -4,6 +4,8 @@ const hear = x => Sig.play(x), middle = L => L[0].map((_, i) => Stat.mean(L.map(
 const KNOWN1 = [1.2, 0.9], alike1 = s => V.dot(KNOWN1, s.you) / (V.len(KNOWN1) * Math.max(1e-9, V.len(s.you)));
 // Step 2: likeness of strangers and of the same person as two bell curves.
 const STRANGER = [0.2, 0.15], FRIEND = [0.65, 0.12], letIn = l => 1 - bell((l - STRANGER[0]) / STRANGER[1]), sentAway = l => bell((l - FRIEND[0]) / FRIEND[1]);
+// Step 3: arrows of single moments scatter around the true one.
+const TRUE3 = [1.5, 1.2], cloud3 = Stat.keep(seed => { const r = Stat.rng(seed * 13 + 1); return Sig.make(60, () => TRUE3.map(v => v + 0.75 * Stat.gauss(r))); }), mean3 = s => middle(cloud3(s.seed).slice(0, Math.round(within(s.moments, 1, 60)))), gap3 = s => V.len(V.sub(mean3(s), TRUE3));
 
 Kit.add({
   id: 'who', tab: 'Who and what', title: 'Who is speaking, and what is playing',
@@ -24,6 +26,13 @@ Kit.add({
       more: 'The two numbers are the <b>false acceptance</b> and <b>false rejection</b> rate. The point where they are equal is the <b>equal error rate</b>, a common way to compare systems. It is rarely the best limit in practice. A bank fears strangers more, a phone that wakes up to your voice fears annoying you.',
       controls: [{ key: 'limit', label: 'Limit', min: 0, max: 0.95, step: 0.01, drag: p => (p[0] + 3.4) / 6.8 * 1.4 - 0.3 }], sweep: { key: 'limit', path: [0.05, 0.4], ms: 4000 },
       try: { say: 'find the limit where both mistakes are equally likely.', show: { limit: 0.45 }, ok: s => Math.abs(letIn(s.limit) - sentAway(s.limit)) < 0.012, won: 'About 5% each. That is the equal error rate of this example.' } },
+    { name: 'Listen longer', title: 'One moment is not enough', ...DESK, c: [0.8, 0.9], r: 3,
+      text: 'A single moment says little about a person: it may be an "ah" or an "s". Each grey dot is the end of an arrow from <b>one</b> moment. Blue is the true voice. The orange arrow is the <b>average</b> of all moments so far. Add more moments and it calms down near the true one.',
+      draw: s => { const n = Math.round(within(s.moments, 1, 60)); return [dots('c', cloud3(s.seed).map((p, i) => (i < n ? p : mean3(s))), 'soft', { size: 4, alpha: 0.6 }), arrow('t', [0, 0], TRUE3, 'q', '', { w: 4 }), arrow('m', [0, 0], mean3(s), 'k', '', { w: 4 }), dots('o', [[0, 0]], 'soft', { size: 5 })]; },
+      rows: s => [['Moments used', String(Math.round(within(s.moments, 1, 60)))], ['Distance to the true voice', gap3(s), { max: 1.6, col: 'k' }]],
+      more: 'With n independent moments the scatter of the average shrinks like 1 ÷ √n. Four times as long is twice as good. Networks add the <b>spread</b> of the moments to the average, because a lively voice and a calm one can have the same average. This is <b>statistics pooling</b>.',
+      controls: [{ key: 'moments', label: 'Moments', min: 1, max: 60, step: 1 }, { type: 'button', label: 'Another recording', run: s => ({ seed: s.seed % 30 + 1 }) }], sweep: { key: 'moments', path: [1, 40], ms: 7000, whole: true },
+      try: { say: 'use at least 45 moments and compare two recordings.', show: { moments: 60, seed: 2 }, ok: s => s.moments >= 45 && s.seed !== 1, won: 'With this many moments, both recordings end close to the same arrow.' } },
   ],
   lab: { html: '', mount() {} },
   builder: {
