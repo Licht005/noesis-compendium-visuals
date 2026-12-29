@@ -19,6 +19,8 @@ const WATER7 = ['pressure', 'flow', 'narrow pipe', 'pump'], POWER7 = ['current',
 const CARDS8 = { letters: ['A', 'K', '4', '7'], pub: ['beer', 'lemonade', '24', '16'] }, sure8 = s => s.turn[0] === '1' && s.turn[3] === '1', waste8 = s => +(s.turn[1] === '1') + +(s.turn[2] === '1');
 // Step 9: how likely each clue is under each cause.
 const CAUSE9 = [['rain', 0.3, 'q'], ['street cleaner', 0.05, 'k'], ['burst pipe', 0.01, 'v']], CLUE9 = [[1, 1, 0.9], [0.9, 0.1, 0.1], [0.02, 0.9, 0.9], [0.05, 0.02, 0.9]], post9 = s => { const on = [true, s.brolly === 'yes', s.roofs === 'yes', s.bubble === 'yes'], p = CAUSE9.map(([, prior], i) => CLUE9.reduce((a, c, k) => (on[k] ? a * c[i] : a), prior)), t = p.reduce((a, b) => a + b, 0); return p.map(v => v / t); };
+// Step 11: a hundred women who fit the description of Linda. The first ones work in a bank, the share of active ones is spread evenly.
+const bank11 = s => Math.round(within(s.bank, 2, 40)), both11 = s => Math.round(bank11(s) * within(s.active, 0, 1));
 
 Kit.add({
   id: 'think', tab: 'Thinking', title: 'How minds sort and reason',
@@ -100,6 +102,13 @@ Kit.add({
       more: 'Many psychologists speak of two ways to think. <b>System 1</b> is fast, easy and always on. <b>System 2</b> is slow and takes effort, but it can check and correct. A language model that must answer at once is a bit like the first. If it may write down its steps before it answers, it is more like the second, and it falls for fewer traps.',
       controls: [{ key: 'ball', label: 'Price of the ball', min: 0, max: 30, step: 1, show: x => `${Math.round(x)} cents` }], sweep: { key: 'ball', path: [30, 12], ms: 3500, whole: true },
       try: { say: 'find the price at which both end exactly at the line.', show: { ball: 5 }, ok: s => Math.round(s.ball) === 5, won: '5 cents and 1.05. The difference is 1.00 and the sum is 1.10.' } },
+    { name: 'Linda', title: 'A good story is not more likely', ...DESK,
+      text: 'Linda is outspoken, studied philosophy and marched against nuclear power. What is more likely: (1) she works in a <b>bank</b>, or (2) she works in a bank <b>and</b> is active for women’s rights? Most people pick (2), it fits so well. Here are 100 women like her. Count.',
+      draw: s => { const n = bank11(s), m = both11(s), at = i => [-2.85 + (i % 10) * 0.41, 4.4 - Math.floor(i / 10) * 0.42], all = Sig.make(100, i => i), a = within(s.active, 0, 1), act = i => (i < n ? i < m : Math.floor((i + 1) * a) > Math.floor(i * a)); return [...all.map(i => dots('d' + i, [at(i)], i < n ? (act(i) ? 'v' : 'q') : act(i) ? 'k' : 'soft', { size: i < n ? 9 : 5, alpha: i < n ? 1 : 0.45 })), word('v', 1.55, 4.2, 'bank and active', 'v', { size: 14, align: 'left' }), word('q', 1.55, 3.75, 'bank, not active', 'q', { size: 14, align: 'left' }), word('k', 1.55, 3.3, 'active, no bank', 'k', { size: 14, align: 'left' })]; },
+      rows: s => [['(1) bank', bank11(s), { max: 40, col: 'q' }], ['(2) bank and active', both11(s), { max: 40, col: 'v' }]], worked: 'Everyone in (2) is also counted in (1): blue and pink dots together.',
+      more: 'This is the <b>conjunction fallacy</b> of Amos Tversky and Daniel Kahneman. We judge by how well the story <b>matches</b>, not by counting. Two more shortcuts of this sort: what comes to mind easily seems <b>common</b> (shark attacks), and the first number you hear <b>pulls</b> your guess ("was 100, now 60"). Shortcuts are not stupid. They save time and are usually good enough.',
+      controls: [{ key: 'bank', label: 'Work in a bank', min: 2, max: 40, step: 1 }, { key: 'active', label: 'Share who are active', min: 0, max: 1, step: 0.05, show: x => pct(x, 0) }], sweep: { key: 'active', path: [0.1, 0.8], ms: 3500 },
+      try: { say: 'make (2) as large as you can compared with (1).', show: { bank: 10, active: 1 }, ok: s => both11(s) === bank11(s), won: 'At best they are equal. An extra condition never makes something more likely.' } },
   ],
   lab: { html: '<p>The experiment for this lesson comes next.</p>', mount() {} },
   builder: { inputs: {}, vary: [], blocks: [], tasks: [] },
