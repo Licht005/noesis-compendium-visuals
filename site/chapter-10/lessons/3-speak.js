@@ -22,6 +22,8 @@ const reach7 = (n, grow) => (grow === 'double' ? 2 ** n : n + 1);
 const BOOKS8 = Sig.make(5, l => [[0, 0], ...Sig.make(7, i => { const a = TAU * (i / 7 + 0.05 * l); return V.scale(1.6 * 0.5 ** l, [Math.cos(a), Math.sin(a)]); })]), code8 = s => { let rest = s.aim, at = [0, 0]; const pts = [at], codes = []; for (let l = 0; l < Math.round(within(s.books, 0, 5)); l++) { const d = BOOKS8[l].map(b => V.len(V.sub(rest, b))), i = d.indexOf(Math.min(...d)); codes.push(i); at = V.add(at, BOOKS8[l][i]); rest = V.sub(rest, BOOKS8[l][i]); pts.push(at); } return { pts, codes, left: V.len(rest) }; };
 // Step 9: the picture of "hello" mixed with noise. This is the straight path that a network learns to follow.
 const FILM9 = Aud.look(Aud.say([['_', 0.04], ['h'], ['e', 0.14], ['l'], ['o', 0.24], ['_', 0.04]]), { ear: true, rows: 36 }), FOG9 = (r => FILM9.map(l => l.map(() => 0.45 + 0.28 * Stat.gauss(r))))(Stat.rng(8)), HALF9 = [-3.4, 3.4, 0.6, 4.5];
+// Step 10: a hidden voice to imitate. Its pitch is 210 Hz, its throat 1.15 times shorter.
+const LINE10 = [['a', 0.16], ['l'], ['o', 0.2]], print10 = Stat.keep((pitch, size) => Aud.print(Aud.say(LINE10, { pitch, size }))), away10 = s => V.len(V.sub(print10(Math.round(within(s.pitch, 90, 300)), +within(s.size, 0.9, 1.35).toFixed(2)), print10(210, 1.15)));
 
 Kit.add({
   id: 'speak', tab: 'Text to voice', title: 'From text to a voice',
@@ -91,6 +93,13 @@ Kit.add({
       more: 'The mixture is x = (1 − t) · noise + t · picture, and the direction is picture − noise. This is <b>flow matching</b>. Because the path is nearly straight, a few large steps are enough. Diffusion models follow a more curved path and need more steps. Both are shown with dots you can move in <a href="../chapter-08/">chapter 8</a>.',
       controls: [{ key: 'clean', label: 'Along the way', min: 0, max: 1, step: 0.02, show: x => `${n2(x * 100, 0)}%` }], sweep: { key: 'clean', path: [0, 0.85], ms: 6000 },
       try: { say: 'go so far that less than 10% noise is left.', show: { clean: 1 }, ok: s => s.clean > 0.9, won: 'You could see the word long before the end.' } },
+    { name: 'Copy a voice', title: 'What makes a voice yours?', ...DESK,
+      text: 'Someone says "aloe". Try to sound like them. Two things matter most: how <b>fast</b> the vocal cords buzz, and how <b>long</b> the throat is. A child has a shorter throat, so all peaks move up. The bars compare a <b>voice print</b> of 13 numbers for both voices. Listen and turn the sliders.',
+      draw: s => { const P = [-3.4, 3.4, 2.4, 1.9], a = print10(210, 1.15), b = print10(Math.round(within(s.pitch, 90, 300)), +within(s.size, 0.9, 1.35).toFixed(2)), h = v => within(v / 3.5, -1, 1); return [zero('z', P), ...a.flatMap((v, i) => { const x = i / 13, w = 1 / 13; return [area('a' + i, [inPane(P, x + w * 0.1, 0), inPane(P, x + w * 0.48, 0), inPane(P, x + w * 0.48, h(v)), inPane(P, x + w * 0.1, h(v))], 'q', { alpha: 2.6, edge: false }), area('b' + i, [inPane(P, x + w * 0.52, 0), inPane(P, x + w * 0.9, 0), inPane(P, x + w * 0.9, h(b[i])), inPane(P, x + w * 0.52, h(b[i]))], 'k', { alpha: 2.6, edge: false })]; }), tag('t1', -3.4, 4.7, 'the other voice', { col: 'q', align: 'left' }), tag('t2', 3.4, 4.7, 'your voice', { col: 'k', align: 'right' }), tag('t3', 0, 0.2, '12 numbers for the throat, the last one for the pitch', { size: 13 })]; },
+      rows: s => [['Distance', away10(s), { max: 8, col: 'k' }]],
+      more: 'Modern systems turn a few seconds of someone’s speech into such a list and speak any text with it. That is <b>voice cloning</b>. It gives a voice back to people who lost theirs. It is also used for <b>fraud</b>. Only copy a voice if the person agrees, and do not trust a voice on the phone just because you know it.',
+      controls: [{ key: 'pitch', label: 'Pitch', min: 90, max: 300, step: 5, show: x => `${x} Hz` }, { key: 'size', label: 'Throat', min: 0.9, max: 1.35, step: 0.01, show: x => (x < 0.98 ? 'long' : x > 1.08 ? 'short' : 'medium') + ` (${n2(x)})` }, listen(() => hear(Aud.say(LINE10, { pitch: 210, size: 1.15 })), 'Listen to them'), listen(s => hear(Aud.say(LINE10, { pitch: s.pitch, size: s.size })), 'Listen to yours')],
+      try: { say: 'get closer than 0.8.', show: { pitch: 210, size: 1.15 }, ok: s => away10(s) < 0.8, won: 'To the computer these two are now nearly the same person.' } },
   ],
   lab: { html: '', mount() {} },
   builder: {
