@@ -16,6 +16,8 @@ const SAID6 = [['wreck a nice beach', -4.6, -14], ['recognise speech', -5, -6], 
 const YOYO = Aud.say([['y', 0.12], ['o', 0.24], ['y', 0.12], ['o', 0.28]]), SHAPE7 = shape(YOYO), FILM7 = Aud.look(YOYO, { ear: true, rows: 30 }), MID7 = SHAPE7.length * 0.47, look7 = Stat.keep((k, sharp, place) => { const want = typical(k, 120); return Learn.softmax(SHAPE7.map((c, t) => -sharp * farOff(c, want) - (place === 'yes' && t < MID7 ? 12 : 0))); }), late7 = s => look7(s.look, s.sharp, s.place).reduce((t, v, i) => t + (i >= MID7 ? v : 0), 0);
 // Step 8: a walk of listening (one or four moments) and writing.
 const go8 = walk => { let t = 0, w = 0; const pts = [[0, 0]]; for (const c of walk) { if (c === 'w') w++; else t += +c; pts.push([t, w]); } return { t, w, pts, n: walk.length }; }, move8 = c => s => { const { t, w } = go8(s.walk); return (c === 'w' ? w < 3 : t + +c <= 8) ? { walk: s.walk + c } : null; };
+// Step 9: "easy" with a hole, and four pieces of the same size that could fill it.
+const EASY9 = Aud.say([['i', 0.24], ['z', 0.16], ['i', 0.26]]), FILM9 = Aud.look(EASY9, { ear: true, rows: 36, top: 7600 }), HOLE = [24, 38], fromWord = l => Aud.look(Aud.say(l), { ear: true, rows: 36, top: 7600 }).map(r => r.slice(10, 24)), PIECES9 = { A: fromWord([['a', 0.4]]), B: fromWord([['S', 0.4]]), C: FILM9.map(r => r.slice(...HOLE)), D: fromWord([['u', 0.4]]) };
 
 Kit.add({
   id: 'text', tab: 'Sound to text', title: 'From sound to text',
@@ -80,6 +82,13 @@ Kit.add({
       more: 'This is a <b>transducer</b> (RNN-T). Unlike CTC it knows what it has already written, and it can write several letters in one moment. Training adds up all walks to the corner, with the same trick as before. The jumping kind is the token-and-duration transducer. It saves many decisions, because most moments bring nothing new.',
       controls: [{ type: 'button', label: 'Listen on', run: move8('1') }, { type: 'button', label: 'Jump 4', run: move8('4') }, { type: 'button', label: 'Write a letter', run: move8('w') }, { type: 'button', label: 'One back', run: s => (s.walk ? { walk: s.walk.slice(0, -1) } : null) }],
       try: { say: 'reach the blue corner with 7 decisions or fewer.', show: { walk: 'w4w4w' }, ok: s => { const g = go8(s.walk); return g.t === 8 && g.w === 3 && g.n <= 7; }, won: 'Walking moment by moment takes 11 decisions.' } },
+    { name: 'Guess the hidden piece', title: 'Learn without any text', ...DESK,
+      text: 'Writing down recordings by hand is expensive. But a program can first learn from sound <b>alone</b>. We hide a part, and it has to say which of several pieces belongs there. To get this right it must know how speech <b>goes on</b>. Can you do it?',
+      draw: s => { const X = t => -3.4 + 6.8 * t / FILM9[0].length, Y = [2.3, 4.6], hole = [X(HOLE[0]), X(HOLE[1]), ...Y], P = PIECES9[s.pick]; return [heat('h', FILM9.map(r => r.map((v, t) => (t >= HOLE[0] && t < HOLE[1] ? 0 : v))), [-3.4, 3.4, ...Y], 'q'), heat('f' + s.pick, P || PIECES9.C.map(r => r.map(() => 0)), hole, 'q'), rim('r', [-3.4, 3.4, ...Y]), rim('o', hole, 'v', { w: 3 }), tag('q', (hole[0] + hole[1]) / 2, 3.45, P ? '' : '?', { size: 34, col: 'v' }), ...Object.entries(PIECES9).flatMap(([k, H], i) => { const x = -2.75 + i * 1.75, B = [x - 0.55, x + 0.55, 0.6, 1.75]; return [heat('p' + k, H, B, 'q'), rim('b' + k, B, k === s.pick ? 'v' : 'soft', { w: k === s.pick ? 3 : 1.3 }), tag('n' + k, x, 0.32, k, { size: 15, col: k === s.pick ? 'v' : 'soft' })]; })]; },
+      rows: s => [['Your choice', s.pick ? `<b>${s.pick}</b>` : 'none yet'], ['Does it belong there?', s.pick ? (s.pick === 'C' ? 'yes' : 'no') : '?']],
+      more: 'This is the idea of <b>wav2vec 2.0</b>. It hides stretches inside the network and lets it pick the true one among wrong ones, a <b>contrastive</b> loss. HuBERT instead sorts all pieces into groups first and guesses the group. After that, a small amount of written text is enough to teach it the letters.',
+      controls: [{ type: 'choice', key: 'pick', label: 'Fill the hole with', options: ['A', 'B', 'C', 'D'].map(k => [k, k]) }, listen(s => { const x = EASY9.slice(), a = HOLE[0] * 160, b = HOLE[1] * 160; if (s.pick !== 'C') for (let i = a; i < b; i++) x[i] = 0; hear(x); })],
+      try: { say: 'find the piece that belongs in the hole.', show: { pick: 'C' }, ok: s => s.pick === 'C', won: 'It is the "z" of "easy": a buzz at the bottom and a hiss on top.' } },
   ],
   lab: { html: '', mount() {} },
   builder: {
