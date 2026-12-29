@@ -161,7 +161,43 @@ Kit.add({
       { name: 'Map of the future', say: 'Take the steps away from the identity, turn it around with an inverse, and multiply by the rewards.', goal: s => { const T = s.moves.map(r => { const a = r.map(v => v * v + 0.2), t = a.reduce((x, y) => x + y, 0); return a.map(v => 0.5 * v / t); }); return M.inv(T.map((q, i) => q.map((v, j) => +(i === j) - v))).map(q => V.dot(q, s.gifts)); }, recipe: { d: ['sub', 'I', 'T'], m: ['inverse', 'd'], z: ['matmul', 'm', 'r'], o: ['out', 'z'] }, remove: ['m'], done: 'If a reward moves, only the last block has to run again.' },
       { name: 'The fine', say: 'Subtract what happened from what you said, square it, and take the average.', goal: s => { const e = s.told.map((v, i) => (Learn.sigmoid(v) - +(s.came[i] > 0.5)) ** 2); return e.reduce((a, b) => a + b, 0) / 3; }, recipe: { d: ['sub', 'p', 'y'], q: ['square', 'd'], z: ['mean', 'q'], o: ['out', 'z'] }, remove: ['q'], done: 'This is the Brier score. 0 is perfect, always saying 50% gives 0.25.' },
     ] },
-  code: () => 'import numpy as np',
-  about: '<p>This lesson is still growing.</p>',
+  code: s => `import numpy as np
+
+rng = np.random.default_rng(1)
+
+# how a coin toss feels: win ${n2(within(s.win, 0, 200), 0)} or lose 50
+def feel(x):
+    return x ** 0.88 if x >= 0 else -2.25 * (-x) ** 0.88
+total = 0.5 * feel(${n2(within(s.win, 0, 200), 0)}) + 0.5 * feel(-50)
+print("coin toss feels like %.1f, so %s" % (total, "yes" if total > 0 else "no"))
+
+# collecting evidence until one of two lines is reached
+def decide(v, a, n=2000, dt=0.01):
+    x, t = np.zeros(n), np.zeros(n)
+    while (on := np.abs(x) < a).any():
+        x[on] += v * dt + np.sqrt(dt) * rng.normal(size=on.sum())
+        t[on] += dt
+    return (x > 0).mean(), t.mean()
+for a in (0.6, ${n2(care5(s), 1)}, 1.8):
+    right, time = decide(0.9, a)
+    print("lines at %.1f: %.0f%% correct, %.2f s" % (a, 100 * right, time))
+
+# a street of seven corners, the cafe moves from the right end to the left end
+T = np.zeros((7, 7))
+for i in range(7):
+    near = [j for j in (i - 1, i + 1) if 0 <= j < 7]
+    T[i, near] = 1 / len(near)
+M = np.linalg.inv(np.eye(7) - 0.8 * T)
+print("worth before:", (M @ np.eye(7)[6]).round(2))
+print("worth after: ", (M @ np.eye(7)[0]).round(2))
+
+# "some passed" with three students
+true = np.array([[1, 0, 0, 0], [0, 1, 1, 1], [0, 0, 0, 1]])    # none, some, all
+literal = true / true.sum(1, keepdims=True)
+speaker = np.where(true, literal ** ${n2(within(s.care, 0, 5), 1)}, 0)
+speaker /= speaker.sum(0)
+listener = speaker / speaker.sum(1, keepdims=True)
+print("all passed, after 'some': %.0f%% word for word, %.0f%% thinking along" % (100 * literal[1, 3], 100 * listener[1, 3]))`,
+  about: '<p>The order follows the original: prospect theory, collecting evidence, exploring, habit and planning, the successor map, knowing how sure you are, theory of mind, inverse planning, rational speech, and culture. The restaurants, the street with the café, the walker and the two peoples are small made-up models. The experiment with twenty evenings and the block builder are additions.</p>',
 });
 }
