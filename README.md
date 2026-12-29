@@ -180,6 +180,7 @@ node tests/chapter-07.test.js
 node tests/chapter-08.test.js
 node tests/chapter-09.test.js
 node tests/chapter-10.test.js
+node tests/chapter-11.test.js
 node tests/chapters.test.js
 ```
 
