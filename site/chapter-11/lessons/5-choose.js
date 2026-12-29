@@ -131,7 +131,26 @@ Kit.add({
       controls: [{ key: 'keep', label: 'Handed on', min: 0.3, max: 0.99, step: 0.01, show: x => pct(x, 0) }, { key: 'fresh', label: 'New per generation', min: 0.5, max: 5, step: 0.5 }], sweep: { key: 'keep', path: [0.3, 0.85], ms: 4500 },
       try: { say: 'overtake the clever people with one new thing per generation or fewer.', show: { keep: 0.95, fresh: 1 }, ok: s => s.fresh <= 1 && ours14(s)[60] > SMART14[60], won: 'Our strength is not one brilliant head. It is that we learn from each other.' } },
   ],
-  lab: { html: '<p>The experiment for this lesson comes next.</p>', mount() {} },
+  lab: {
+    html: `<div class="split"><div><h2>Twenty evenings, four restaurants</h2><p>You are in a new town for <b>twenty evenings</b>. Each evening you pick a restaurant and get a score. Every place has its own quality, but no two evenings are the same. Collect as many points as you can. Then see how two programs would have done.</p>
+      <div id="doors11" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:18px 0"></div><p id="note11" aria-live="polite"></p><p><button id="new11" class="quiet">New town</button></p></div>
+      <div><canvas id="plot11" style="aspect-ratio:1.5" role="img" aria-label="Your scores, evening by evening"></canvas><div id="end11" style="margin-top:14px"></div></div></div>`,
+    mount() {
+      const E = easel($('plot11')), NAMES = ['Noodles', 'Bistro', 'Curry', 'Grill'], COL = ['q', 'k', 'v', 'ink'], N = 20; let q = [], L = [], ends = null;
+      const score = (k, r) => within(q[k] + 1.4 * Stat.gauss(r), 0, 10), mean = k => { const A = L.filter(x => x[0] === k); return A.length ? A.reduce((s, x) => s + x[1], 0) / A.length : NaN; };
+      // Two programs in the same town, each averaged over 300 stays. One adds a bonus for what it knows little about, the other draws a guess from its belief.
+      function rivals() { const r = Stat.rng(77), out = [0, 0]; for (let m = 0; m < 2; m++) for (let t = 0; t < 300; t++) { const n = [0, 0, 0, 0], sum = [0, 0, 0, 0]; for (let i = 0; i < N; i++) { let best = 0, top = -1e9; for (let k = 0; k < 4; k++) { const v = m ? (5 / 6 + sum[k] / 2) / (1 / 6 + n[k] / 2) + Stat.gauss(r) / Math.sqrt(1 / 6 + n[k] / 2) : n[k] ? sum[k] / n[k] + 1.4 * Math.sqrt(Math.log(i + 1) / n[k]) : 1e6 - k; if (v > top) { top = v; best = k; } } const x = score(best, r); n[best]++; sum[best] += x; out[m] += x / 300; } } return out; }
+      function fresh() { const r = Math.random; do q = NAMES.map(() => 2 + 6.5 * r()); while (q.slice().sort((a, b) => b - a)[0] - q.slice().sort((a, b) => b - a)[1] < 0.7); L = []; ends = null; }
+      function draw() {
+        $('doors11').innerHTML = NAMES.map((t, k) => { const n = L.filter(x => x[0] === k).length; return `<button data-k="${k}" style="border-radius:18px;padding:14px 12px;text-align:left"${L.length >= N ? ' disabled' : ''}><b>${t}</b><br><small>${n ? `${n2(mean(k), 1)} on average, ${n} ${n === 1 ? 'visit' : 'visits'}` : 'never been there'}</small></button>`; }).join('');
+        const total = L.reduce((s, x) => s + x[1], 0); $('note11').textContent = L.length >= N ? `Your stay is over: ${n2(total, 0)} points.` : L.length ? `Evening ${L.length}: ${NAMES[L.at(-1)[0]]}, ${n2(L.at(-1)[1], 1)} points. ${N - L.length} left.` : 'Pick a place for the first evening.';
+        if (ends) { const best = q.indexOf(Math.max(...q)), top = N * q[best], bar = (t, v, col) => `<div class="row"><span>${t}</span><span class="bar"><b style="left:0;width:${Math.min(100, v / top * 100)}%;background:var(--${col})"></b></span><span>${n2(v, 0)}</span></div>`; $('end11').innerHTML = `${bar('You', total, 'v')}${bar('Curious program', ends[0], 'q')}${bar('Guessing program', ends[1], 'k')}${bar('Always the best place', top, 'soft')}<p>The best place was <b>${NAMES[best]}</b> with ${n2(q[best], 1)}. You went there ${L.filter(x => x[0] === best).length} times.</p>`; } else $('end11').innerHTML = '';
+        const [W, H] = E.begin(); if (!W) return; const c = E.c, X = i => 26 + (W - 40) * (i + 0.5) / N, Y = v => H - 22 - (H - 40) * v / 10; c.font = '12px "Hanken Grotesk", sans-serif'; c.fillStyle = E.hue('soft'); c.strokeStyle = E.hue('soft'); c.lineWidth = 1; for (const v of [0, 5, 10]) { c.globalAlpha = 0.35; c.beginPath(); c.moveTo(26, Y(v)); c.lineTo(W - 10, Y(v)); c.stroke(); c.globalAlpha = 1; c.fillText(v, 4, Y(v) + 4); }
+        L.forEach(([k, v], i) => { c.fillStyle = E.hue(COL[k]); c.beginPath(); c.arc(X(i), Y(v), 6, 0, TAU); c.fill(); }); NAMES.forEach((t, k) => { c.fillStyle = E.hue(COL[k]); c.fillText(t, 30 + k * (W - 40) / 4, H - 4); });
+      }
+      $('doors11').onclick = e => { const b = e.target.closest('button'); if (!b || L.length >= N) return; const k = +b.dataset.k; L.push([k, score(k, Math.random)]); if (L.length === N) ends = rivals(); draw(); $('doors11').children[k]?.focus({ preventScroll: true }); };
+      $('new11').onclick = () => { fresh(); draw(); }; fresh(); draw(); return draw;
+    } },
   builder: { inputs: {}, vary: [], blocks: [], tasks: [] },
   code: () => 'import numpy as np',
   about: '<p>This lesson is still growing.</p>',
