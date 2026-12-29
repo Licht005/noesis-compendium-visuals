@@ -20,6 +20,8 @@ const go8 = walk => { let t = 0, w = 0; const pts = [[0, 0]]; for (const c of wa
 const EASY9 = Aud.say([['i', 0.24], ['z', 0.16], ['i', 0.26]]), FILM9 = Aud.look(EASY9, { ear: true, rows: 36, top: 7600 }), HOLE = [24, 38], fromWord = l => Aud.look(Aud.say(l), { ear: true, rows: 36, top: 7600 }).map(r => r.slice(10, 24)), PIECES9 = { A: fromWord([['a', 0.4]]), B: fromWord([['S', 0.4]]), C: FILM9.map(r => r.slice(...HOLE)), D: fromWord([['u', 0.4]]) };
 // Step 10: which of 16 moments each moment may look at. One moment is 40 milliseconds.
 const sees10 = (i, j, s) => { const c = Math.max(1, Math.round(s.chunk)), block = Math.floor(i / c) * c; return j < block + c && j >= block - Math.round(s.past); }, seen10 = s => { let n = 0; for (let i = 0; i < 16; i++) for (let j = 0; j < 16; j++) n += sees10(i, j, s); return n; };
+// Step 11: strips that hide parts of a picture. Two in time and two in pitch, at places drawn from the seed.
+const SHOW11 = Aud.say([['S', 0.16], ['o', 0.2], ['u', 0.1], ['_', 0.05], ['m', 0.09], ['i', 0.26]]), FILM11 = Aud.look(SHOW11, { ear: true, rows: 40, top: 7600 }), strips = Stat.keep((seed, wide, tall) => { const r = Stat.rng(seed * 7 + 3), T = FILM11[0].length, at = (n, w) => Math.floor(r() * (n - w)), a = [at(T / 2, wide), Math.floor(T / 2) + at(T / 2, wide)], b = [at(20, tall), 20 + at(20, tall)]; return FILM11.map((_, i) => Sig.make(T, t => a.some(x => t >= x && t < x + wide) || b.some(y => i >= y && i < y + tall))); }), hidden11 = s => Stat.mean(strips(s.seed, s.wide, s.tall).flat().map(Number)) * 100;
 
 Kit.add({
   id: 'text', tab: 'Sound to text', title: 'From sound to text',
@@ -98,6 +100,13 @@ Kit.add({
       more: 'Each moment is 40 milliseconds here, a common value after the first layers of a recogniser have shortened the sound. The block is called a <b>chunk</b>. With a limited past, the work per second stays the same however long you talk. Without a limit it grows and grows.',
       controls: [{ key: 'chunk', label: 'Block', min: 1, max: 16, step: 1, show: x => `${x} moments` }, { key: 'past', label: 'Past before the block', min: 0, max: 15, step: 1, show: x => `${x} moments` }], sweep: { key: 'chunk', path: [16, 5], ms: 5000, whole: true },
       try: { say: 'wait at most 160 ms, but let it hear 8 moments of the past.', show: { chunk: 4, past: 8 }, ok: s => Math.round(s.chunk) <= 4 && s.past >= 8, won: 'A short wait, and it still knows what was said before.' } },
+    { name: 'Make it harder', title: 'Cover parts of the picture', ...DESK,
+      text: 'A program that learns from the same recordings again and again starts to know them <b>by heart</b>. So in training we cover some strips, each time <b>others</b>. Then it must not depend on one single clue. You do the same when a car drives by and you still understand the sentence.',
+      draw: s => { const K = strips(s.seed, s.wide, s.tall); return [heat('h', FILM11.map((r, i) => r.map((v, t) => (K[i][t] ? 0 : v))), HALF, 'q'), heat('m', K.map(r => r.map(v => (v ? 0.55 : 0))), HALF, 'k'), rim('r', HALF), tag('t', 0, 0.25, '"show me", with parts covered', { size: 13 })]; },
+      rows: s => [['Covered', hidden11(s), { max: 100, col: 'k' }]], worked: 'In percent of the picture.',
+      more: 'This is <b>SpecAugment</b>. It needs no new recordings, takes almost no time and helps a lot. The covered parts are set to zero or to the average. Other tricks change the speed a little, or mix in noise and echo. When the program is finished and used, nothing is covered.',
+      controls: [{ key: 'wide', label: 'Strips in time', min: 0, max: 16, step: 1 }, { key: 'tall', label: 'Strips in pitch', min: 0, max: 12, step: 1 }, { type: 'button', label: 'Other places', run: s => ({ seed: s.seed % 40 + 1 }) }], sweep: { key: 'wide', path: [0, 6], ms: 4000, whole: true },
+      try: { say: 'cover about half of the picture, between 45 and 55 percent.', show: { wide: 11, tall: 6 }, ok: s => hidden11(s) >= 45 && hidden11(s) <= 55, won: 'Could you still read the word? Real training covers less than this.' } },
   ],
   lab: { html: '', mount() {} },
   builder: {
