@@ -8,6 +8,8 @@ const OUGH = [['though', 'oh'], ['dough', 'oh'], ['through', 'oo'], ['cough', 'o
 const HELLO = ['h', 'e', 'l', 'o'], NAMED3 = ['h', 'eh', 'l', 'oh'], long3 = s => [0, 1, 2, 3].map(i => within(s['d' + i], 30, 400)), all3 = s => long3(s).reduce((a, b) => a + b, 0);
 // Step 4: the melody of "okay", four heights with straight lines in between.
 const tune4 = s => [s.p0, s.p1, s.p2, s.p3].map(v => within(v, 70, 260)), along4 = (P, u) => { const i = Math.min(2, Math.floor(u * 3)), f = u * 3 - i; return P[i] + (P[i + 1] - P[i]) * f; }, OKAY = [['o', 0.2], ['k', 0.09], ['e', 0.2], ['i', 0.16]];
+// Step 5: which of six words the voice reads at each of 24 moments, in four readings.
+const LINE5 = ['one', 'two', 'three', 'four', 'five', 'six'], READING5 = { A: [0, 1, 2, 3, 4, 5], B: [0, 1, 1, 2, 3, 4, 5], C: [0, 1, 3, 4, 5], D: [0, 1, 2, 3, 3, 3, 3] }, map5 = Stat.keep(k => { const W = READING5[k], n = 24; return LINE5.map((_, i) => Sig.make(n, t => { const at = t / n * W.length, a = W[Math.floor(at)], f = at % 1, b = W[Math.min(W.length - 1, Math.floor(at) + 1)], soft = f > 0.7 ? (f - 0.7) / 0.6 : 0; return (i === a ? 1 - soft : 0) + (i === b ? soft : 0); })); });
 
 Kit.add({
   id: 'speak', tab: 'Text to voice', title: 'From text to a voice',
@@ -42,6 +44,13 @@ Kit.add({
       more: 'Pitch, length and loudness together are called <b>prosody</b>. One sentence can be read in many good ways, so there is no single right answer to learn. A model that takes the <b>average</b> of all of them sounds flat. That is a reason why newer systems make a random choice from what they have learned.',
       controls: [0, 1, 2, 3].map(i => ({ key: 'p' + i, label: ['Start', 'Second', 'Third', 'End'][i], min: 70, max: 260, step: 5, show: x => `${x} Hz`, drag: p => 70 + (p[1] - 0.7) / 3.7 * 190 })).concat(listen(s => { const P = tune4(s); hear(Aud.say(OKAY, { pitch: u => along4(P, u) })); })),
       try: { say: 'turn it into a question.', show: { p2: 120, p3: 215 }, ok: s => tune4(s)[3] - tune4(s)[2] > 25, won: 'Press Listen. Okay?' } },
+    { name: 'Keep your place', title: 'When a voice loses the line', ...DESK,
+      text: 'Some systems have no fixed lengths. They <b>look</b> at the text while they speak, and move on by themselves. The picture shows which word they look at, from left to right in time. A good reading is a clean <b>staircase</b>. Look for a word that is missing, one that comes twice, and a place where it hangs.',
+      draw: s => { const B = [-2.4, 3.4, 0.6, 4.5]; return [heat('h' + s.reading, map5(s.reading), B, 'q'), rim('r', B), ...LINE5.map((w, i) => tag('w' + i, -2.55, 4.5 - (i + 0.5) * 3.9 / 6, w, { size: 16, align: 'right', col: 'k' })), tag('t', 0.5, 0.3, 'time', { size: 13 })]; },
+      rows: s => { const seen = new Set(READING5[s.reading]); return [['Words it reaches', `${seen.size} of 6`], ['Steps', String(READING5[s.reading].length)]]; },
+      more: 'Tacotron 2 works like this. It makes the sound picture piece by piece, and a sign tells it when to <b>stop</b>. If the attention slips, it stammers or leaves words out. The cure is to allow only small moves forward, or to use known lengths as in the step before.',
+      controls: [{ type: 'choice', key: 'reading', label: 'Reading', options: ['A', 'B', 'C', 'D'].map(k => [k, k]) }],
+      try: { say: 'find the reading that leaves out a word but reaches the end.', show: { reading: 'C' }, ok: s => s.reading === 'C', won: 'It jumps from "two" to "four". The staircase shows it at once.' } },
   ],
   lab: { html: '', mount() {} },
   builder: {
