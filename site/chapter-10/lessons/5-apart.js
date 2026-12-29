@@ -16,6 +16,8 @@ const polar = (id, f, col, more) => path(id, span(-90, 90, 180).map(d => [3.2 * 
 const steer6 = d => Sig.make(4, i => { const p = TAU * 1500 * 0.06 * i * Math.sin(d * Math.PI / 180) / 343; return [Math.cos(p), Math.sin(p)]; }), inner = (a, b) => a.reduce(([x, y], [p, q], i) => [x + p * b[i][0] + q * b[i][1], y + p * b[i][1] - q * b[i][0]], [0, 0]), weights6 = Stat.keep((way, from) => { const f = steer6(20), n = steer6(from); if (way === 'plain') return f.map(v => V.scale(1 / 4, v)); const e = 0.02, h = inner(n, f), k = 1 / (e + 4), R = f.map((v, i) => [v[0] - k * (n[i][0] * h[0] - n[i][1] * h[1]), v[1] - k * (n[i][0] * h[1] + n[i][1] * h[0])]), g = inner(f, R)[0]; return R.map(v => V.scale(1 / g, v)); }), gain6 = (s, d) => V.len(inner(weights6(s.way, Math.round(s.noise)), steer6(d)));
 // Step 7: how far each output of a network is from each true voice.
 const FAR7 = [[8, 1, 9], [7, 9, 2], [1, 8, 6]], NAMES7 = ['Ann', 'Ben', 'Eve'], sum7 = o => [...o].reduce((t, c, i) => t + FAR7[i][+c], 0), full7 = o => new Set(o).size === 3 && !o.includes('-'), fill7 = o => (/^[-012]{3}$/.test(o) ? o : '---');
+// Step 8: a true sound and a guess, each with just two samples, as arrows.
+const REAL8 = [2, 0.4], split8 = s => { const k = V.dot(s.guess, REAL8) / V.dot(REAL8, REAL8), hit = V.scale(k, REAL8); return { hit, miss: V.sub(s.guess, hit), db: Aud.sdr(s.guess, REAL8) }; };
 
 Kit.add({
   id: 'apart', tab: 'Pull sounds apart', title: 'Pull mixed sounds apart',
@@ -73,6 +75,12 @@ Kit.add({
       more: 'This is <b>permutation invariant training</b>. With 2 voices there are 2 ways, with 3 there are 6, with 10 already 3,628,800. For many voices a clever method finds the best pairs without trying all of them. The same idea is used for people who talk at the same time in lesson 4, and to match boxes with objects in <a href="../chapter-08/">chapter 8</a>.',
       controls: [{ type: 'button', label: 'Clear', run: () => ({ order: '---' }) }],
       try: { say: 'find the pairs with the smallest total.', show: { order: '120' }, ok: s => fill7(s.order) === '120', won: 'Only 4 in place of 23. The network did a good job after all.' } },
+    { name: 'A fair score', title: 'How clean is it?', ...DESK, c: [0.6, 0.5], r: 2.6, limit: 3, hint: 'Drag the orange arrow.',
+      text: 'How do we measure how good a separated voice is? Think of a sound as an arrow. Blue is the true sound, orange the guess. We split the guess into a part <b>along</b> the true sound and a part <b>across</b> it. Only the part across is a mistake. If the guess is just quieter, nothing is wrong.',
+      draw: s => { const { hit } = split8(s), u = V.unit(REAL8); return [path('l', [V.scale(-4, u), V.scale(4, u)], 'soft', { w: 1.2, dash: [5, 5] }), arrow('t', [0, 0], REAL8, 'q', '', { w: 4 }), arrow('g', [0, 0], s.guess, 'k', '', { w: 4, grab: 'guess' }), path('m', [hit, s.guess], 'v', { w: 4 }), dots('h', [hit], 'v', { size: 5 }), dots('o', [[0, 0]], 'soft', { size: 5 })]; },
+      rows: s => { const p = split8(s); return [['Along the true sound', n2(V.len(p.hit))], ['Across it', n2(V.len(p.miss))], ['Score', `<b>${db(p.db)}</b>`]]; }, worked: 'The score compares the two lengths, squared, in decibels.',
+      more: 'The score is the <b>SI-SDR</b>: 10 · log₁₀(|along|² ÷ |across|²). "SI" stands for scale invariant, the loudness does not count. On a well-known test with two mixed speakers, good systems improve it by more than 20 dB. A high score does not always mean it sounds pleasant, so people still listen as well.',
+      try: { say: 'reach 20 dB with an orange arrow shorter than 1.', show: { guess: [0.8, 0.15] }, ok: s => V.len(s.guess) < 1 && V.len(s.guess) > 0.05 && split8(s).db >= 20, won: 'Quiet but clean. The direction is what counts.' } },
   ],
   lab: { html: '', mount() {} },
   builder: {
