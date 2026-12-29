@@ -11,6 +11,8 @@ const TRY5 = (r => Sig.make(40, () => [Stat.gauss(r), Stat.gauss(r)]))(Stat.rng(
 const pull6 = s => (s.gapy - s.gapx) + (s.paint === 'rows' ? 0.2 : s.paint === 'columns' ? -0.2 : 0), reads6 = s => (pull6(s) > 0.06 ? 'rows' : pull6(s) < -0.06 ? 'columns' : 'neither');
 // Step 7: a fish made of dots in a field of dots. Its dots move together, the others each go their own way.
 const fish7 = ([x, y]) => (x / 1.25) ** 2 + (y / 0.72) ** 2 < 1 || (x < -0.95 && x > -2 && Math.abs(y) < 0.15 + (-0.95 - x) * 0.85), DOTS7 = (r => { const L = []; while (L.length < 420) { const p = [r() * 6.4 - 3.2, r() * 3.8 - 1.9]; if (L.every(q => V.len(V.sub(p, q.p)) > 0.12)) { const own = fish7(p), a = r() * TAU; L.push({ p, own, d: own ? [0.6, 0] : [0.6 * Math.cos(a), 0.6 * Math.sin(a)] }); } } return L; })(Stat.rng(6));
+// Step 8: letters on a grid. The one to find is an orange X.
+const crowd8 = Stat.keep((n, kind, there, seed) => { const r = Stat.rng(seed * 101 + n), at = Stat.shuffle(Sig.make(40, i => i), r).slice(0, n); return at.map((c, i) => ({ x: -3 + (c % 8) * 0.86 + (r() - 0.5) * 0.3, y: 0.7 + Math.floor(c / 8) * 0.88 + (r() - 0.5) * 0.3, t: i === 0 && there === 'yes' ? ['X', 'k'] : kind === 'one' ? ['X', 'q'] : i % 2 ? ['O', 'k'] : ['X', 'q'] })); }), time8 = s => { const n = Math.round(s.many); return s.kind === 'one' ? (s.there === 'yes' ? 350 : 390) : 350 + 25 * (s.there === 'yes' ? (n + 1) / 2 : n); };
 
 Kit.add({
   id: 'see', tab: 'Seeing', title: 'Seeing is a very good guess',
@@ -67,6 +69,13 @@ Kit.add({
       more: 'This rule is called <b>common fate</b>. Parts that move together are probably parts of one thing. It also explains why an animal freezes when it is afraid. Programs that follow objects in films use the same clue, called optical flow.',
       controls: [{ type: 'choice', key: 'guess', label: 'What is it?', options: [['bird', 'A bird'], ['fish', 'A fish'], ['snail', 'A snail']] }, { key: 'move', label: 'Move by hand', min: 0, max: 1, step: 0.02 }], sweep: { key: 'move', path: [0, 1, 0, 1, 0], ms: 7000 },
       try: { say: 'find out which animal it is.', show: { guess: 'fish' }, ok: s => s.guess === 'fish', won: 'It swims to the right and back.' } },
+    { name: 'Find the orange X', title: 'Jumps out, or has to be searched', ...DESK, hint: 'Look for the orange X.',
+      text: 'Among blue letters, the orange X <b>jumps out</b> at once, no matter how many there are. Now choose <b>colour and shape</b>: the others are blue X and orange O. One feature is not enough any more. You have to check them one after the other, and more letters take longer.',
+      draw: s => { const L = crowd8(Math.round(within(s.many, 4, 32)), s.kind, s.there, s.deal); return L.map((l, i) => word('l' + i + s.kind + s.there + s.deal, l.x, l.y, l.t[0], l.t[1], { size: 24 })); },
+      rows: s => [['Time to answer', time8(s) / 1000, { max: 1.2, col: 'k' }]], worked: 'In seconds, from a simple model: 25 ms for every letter that is checked.',
+      more: 'Anne Treisman explained this with <b>feature integration</b>. Colour and shape are handled in separate maps that cover the whole view at once. To join them at one place you need attention, like a spotlight. If the X is there, you find it after half of the letters on average. If it is <b>not</b>, you must check all, so the time grows twice as fast.',
+      controls: [{ type: 'choice', key: 'kind', label: 'Differs in', options: [['one', 'Colour only'], ['both', 'Colour and shape']] }, { key: 'many', label: 'Letters', min: 4, max: 32, step: 1 }, { type: 'choice', key: 'there', label: 'Orange X', options: [['yes', 'Is there'], ['no', 'Is not there']] }, { type: 'button', label: 'Mix again', run: s => ({ deal: s.deal % 50 + 1 }) }], sweep: { key: 'many', path: [4, 32], ms: 5000, whole: true },
+      try: { say: 'make a search that takes longer than one second.', show: { kind: 'both', there: 'no', many: 32 }, ok: s => time8(s) > 1000, won: 'The slowest answer is "it is not there".' } },
   ],
   lab: { html: '<p>The experiment for this lesson comes next.</p>', mount() {} },
   builder: { inputs: {}, vary: [], blocks: [], tasks: [] },
