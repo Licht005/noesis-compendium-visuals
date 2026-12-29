@@ -12,6 +12,8 @@ const plan7 = s => Mind.reviews([s.r1, s.r2, s.r3].map(d => within(d, 0.5, 29)))
 // Step 8: a small network learns job A, then job B, which asks for the opposite answers. With replay, some examples of A are mixed in.
 const JOB8 = [0, 1].map(k => { const r = Stat.rng(7 + k), X = [], y = []; for (let i = 0; i < 40; i++) { const side = i % 2; X.push([(side ? 1.5 : -1.5) + 0.4 * Stat.gauss(r), k]); y.push(k ? 1 - side : side); } return { X, y }; });
 const run8 = Stat.keep(replay => { const net = Learn.net([2, 8, 1], 3), score = J => Learn.share(J.X, J.y, x => Learn.sigmoid(Learn.run(net, x, 'tanh').at(-1).h[0])), [A, B] = JOB8, first = Learn.trainer(net, A.X, A.y, 'tanh', 0.05); for (let i = 0; i < 60; i++) first.step(); const mix = replay === 'yes' ? { X: [...B.X, ...A.X.slice(0, 20)], y: [...B.y, ...A.y.slice(0, 20)] } : B, next = Learn.trainer(net, mix.X, mix.y, 'tanh', 0.03), out = [[score(A), score(B)]]; for (let i = 0; i < 80; i++) { next.step(); out.push([score(A), score(B)]); } return out; });
+// Step 9: two similar days as patterns, sent to 100 cells of which only the k strongest may be on.
+const DAYS9 = (r => { const a = Sig.make(40, i => +(i < 10)), b = Sig.make(40, i => +(i >= 2 && i < 12)), W = Sig.make(100, () => Sig.make(40, () => Stat.gauss(r))); return [a, b].map(x => W.map(w => V.dot(w, x))).map(h => h.map((v, i) => [v, i]).sort((p, q) => q[0] - p[0]).map(p => p[1])); })(Stat.rng(4)), code9 = s => { const k = Math.round(within(s.active, 2, 60)), [A, B] = DAYS9.map(d => new Set(d.slice(0, k))); return { k, A, B, both: [...A].filter(i => B.has(i)).length }; };
 
 Kit.add({
   id: 'memory', tab: 'Memory', title: 'Why you forget, and why that is fine',
@@ -74,6 +76,13 @@ Kit.add({
       more: 'This is <b>catastrophic forgetting</b>. Brains seem to avoid it with two systems. The <b>hippocampus</b> stores a day quickly. During sleep it <b>replays</b> it, mixed with older things, and the <b>cortex</b> learns slowly from that. Game-playing programs have a replay memory for the same reason.',
       controls: [{ type: 'choice', key: 'replay', label: 'Old examples mixed in', options: [['no', 'No'], ['yes', 'Yes']] }, { key: 'more', label: 'Practice on job B', min: 0, max: 80, step: 1 }], sweep: { key: 'more', path: [0, 60], ms: 5000, whole: true },
       try: { say: 'get both jobs to 95% or more.', show: { replay: 'yes', more: 80 }, ok: s => run8(s.replay)[Math.round(within(s.more, 0, 80))].every(v => v >= 0.95), won: 'A few old examples are enough to keep the old job while the new one is learned.' } },
+    { name: 'Keep days apart', title: 'Where did you park today?', ...DESK,
+      text: 'Monday and Tuesday were nearly the same: same car park, same car. How can you store both without mixing them up? By using only a <b>few</b> cells for each day. Blue cells stand for Monday, orange for Tuesday, <b>pink</b> for both. The fewer cells are on, the less the two days share.',
+      draw: s => { const { A, B } = code9(s), at = i => [-2.2 + (i % 10) * 0.49, 4.5 - Math.floor(i / 10) * 0.42]; return [dots('g', Sig.make(100, at), 'soft', { size: 3, alpha: 0.5 }), ...Sig.make(100, i => { const a = A.has(i), b = B.has(i); return dots('d' + i, [at(i)], a && b ? 'v' : a ? 'q' : 'k', { size: 8, alpha: a || b ? 1 : 0.011 }); })]; },
+      rows: s => { const { k, both } = code9(s); return [['Cells per day', String(k)], ['Shared by both days', both / k * 100, { max: 100, col: 'v' }]]; }, worked: 'In percent. The two days themselves are 80% the same.',
+      more: 'This is <b>pattern separation</b>, and the hippocampus is thought to work like this. With few active cells, storing today hardly touches yesterday. The cortex does the opposite. It uses overlapping patterns, which is good for finding what days have in <b>common</b>. A chatbot with a searchable store of documents splits the work in a similar way.',
+      controls: [{ key: 'active', label: 'Cells switched on', min: 2, max: 60, step: 1 }], sweep: { key: 'active', path: [60, 15], ms: 4500, whole: true },
+      try: { say: 'bring the shared part to 40% or less.', show: { active: 5 }, ok: s => { const { k, both } = code9(s); return both / k <= 0.4; }, won: 'Almost the same day, but two clearly different memories.' } },
   ],
   lab: { html: '<p>The experiment for this lesson comes next.</p>', mount() {} },
   builder: { inputs: {}, vary: [], blocks: [], tasks: [] },
