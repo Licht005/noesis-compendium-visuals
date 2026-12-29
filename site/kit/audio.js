@@ -30,4 +30,37 @@ const Aud = {
   self: (x, most) => Sig.make(most + 1, k => { let s = 0; for (let i = 0; i + k < x.length; i++) s += x[i] * x[i + k]; return s; }),
   crossings: x => { let n = 0; for (let i = 1; i < x.length; i++) if (x[i] >= 0 !== x[i - 1] >= 0) n++; return n / (x.length - 1); },
 };
+
+// A small computed voice: a buzz or a hiss is sent through a throat. F holds the three resonances of the throat in Hz, v is how much buzz, h how much hiss, at is the pitch of the hiss,
+// d the usual length in seconds. The resonances are rounded typical values for a grown-up speaker. This is a sketch of a voice, not a natural one.
+Aud.SOUNDS = {
+  a: { F: [730, 1100, 2450], v: 1 }, e: { F: [530, 1850, 2500], v: 1 }, i: { F: [280, 2250, 2950], v: 1 }, o: { F: [480, 850, 2400], v: 1 }, u: { F: [310, 880, 2250], v: 1 },
+  m: { F: [250, 1050, 2200], v: 0.35, d: 0.1 }, n: { F: [250, 1600, 2500], v: 0.35, d: 0.09 }, l: { F: [360, 1200, 2700], v: 0.6, d: 0.08 }, r: { F: [420, 1250, 1650], v: 0.6, d: 0.09 }, w: { F: [300, 650, 2200], v: 0.6, d: 0.08 }, y: { F: [270, 2250, 3000], v: 0.6, d: 0.07 },
+  s: { F: [300, 1700, 2600], v: 0, h: 0.5, at: 6200, d: 0.12 }, S: { F: [300, 1800, 2500], v: 0, h: 0.7, at: 3000, d: 0.13 }, f: { F: [300, 1200, 2400], v: 0, h: 0.2, at: 5000, d: 0.1 }, h: { F: [500, 1500, 2500], v: 0, h: 0.2, at: 1500, d: 0.07 }, z: { F: [280, 1700, 2600], v: 0.3, h: 0.3, at: 6200, d: 0.1 }, v: { F: [280, 1100, 2300], v: 0.4, h: 0.1, at: 5000, d: 0.08 },
+  b: { F: [250, 900, 2300], v: 0.12, d: 0.07, stop: 900 }, d: { F: [250, 1700, 2600], v: 0.12, d: 0.07, stop: 3500 }, g: { F: [250, 1900, 2300], v: 0.12, d: 0.07, stop: 2000 }, p: { F: [350, 900, 2300], v: 0, d: 0.09, stop: 900 }, t: { F: [350, 1700, 2600], v: 0, d: 0.09, stop: 3800 }, k: { F: [350, 1900, 2300], v: 0, d: 0.1, stop: 2000 },
+  _: { F: [450, 1500, 2500], v: 0, d: 0.12 },
+};
+Aud.WIDE = [80, 100, 140, 220]; // how wide each resonance is, in Hz
+// How much a throat with these resonances lets through at f Hz. The buzz itself gets weaker towards high notes, which is part of this curve.
+Aud.throat = (F, f) => { const z = [Math.cos(TAU * f / Aud.FS), -Math.sin(TAU * f / Aud.FS)]; return [...F, 3600].reduce((g, c, i) => { const r = Math.exp(-Math.PI * Aud.WIDE[i] / Aud.FS), b = 2 * r * Math.cos(TAU * c / Aud.FS), e = -r * r; return g * (1 - b - e) / Math.hypot(1 - b * z[0] - e * (z[0] ** 2 - z[1] ** 2), b * z[1] + e * 2 * z[0] * z[1]); }, 1) / (1 + f / 400); };
+// Speaks a list of [sound, seconds]. pitch is a number in Hz or a function of the time from 0 to 1. size > 1 is a shorter throat, as children have. F can be given in place of a sound's name.
+Aud.say = (list, { pitch = 120, size = 1, seed = 3 } = {}) => {
+  const FS = Aud.FS, r = Stat.rng(seed), parts = list.map(([p, d]) => ({ v: 1, h: 0, at: 3000, ...(typeof p === 'string' ? Aud.SOUNDS[p] : { F: p }), len: Math.max(1, Math.round((d ?? (typeof p === 'string' && Aud.SOUNDS[p].d) ?? 0.2) * FS)) })), n = parts.reduce((s, p) => s + p.len, 0), out = new Array(n), y = Array.from({ length: 5 }, () => [0, 0]), glide = 0.03 * FS, c = Array.from({ length: 5 }, () => [0, 0, 0]);
+  const tune = (k, f, w) => { const q = Math.exp(-Math.PI * w / FS); c[k][1] = 2 * q * Math.cos(TAU * Math.min(7600, f) / FS); c[k][2] = -q * q; c[k][0] = 1 - c[k][1] - c[k][2]; }, pass = (k, x) => { const o = c[k][0] * x + c[k][1] * y[k][0] + c[k][2] * y[k][1]; y[k][1] = y[k][0]; y[k][0] = o; return o; };
+  let k = 0, start = 0, turn = 0.999, low = 0, soft = 0, now = null;
+  for (let i = 0; i < n; i++) {
+    while (i >= start + parts[k].len) { start += parts[k].len; k++; }
+    if (i % 32 === 0) { // slide from one sound to the next around their border
+      const p = parts[k], into = i - start, left = p.len - into, half = Math.min(glide, p.len / 2), near = into < half ? parts[k - 1] : left < half ? parts[k + 1] : null, u = near ? 0.5 - 0.5 * Math.min(into, left) / half : 0, mix = (a, b) => a + (b - a) * u;
+      now = { F: p.F.map((f, j) => mix(f, near ? near.F[j] : f) * size), v: mix(p.v, near ? near.v : p.v), h: mix(p.h || 0, near ? near.h || 0 : p.h || 0), at: p.h || !near?.h ? p.at : near.at };
+      now.F.forEach((f, j) => tune(j, f, Aud.WIDE[j])); tune(3, 3600 * size, Aud.WIDE[3]); if (p.stop && left < 0.022 * FS) { now.h = 0.5; now.at = p.stop; } tune(4, now.at * size, 900); c[4][0] = (1 + c[4][2]) * Math.sin(TAU * Math.min(7600, now.at * size) / FS); // a hiss is as loud at every pitch
+    }
+    const f = typeof pitch === 'function' ? pitch(i / n) : pitch; turn += f / FS; let buzz = 0; if (turn >= 1) { turn -= 1; buzz = FS / f; }
+    low += (buzz - 1 - low) * 0.145; soft += (low - soft) * 0.6; let x = soft * now.v * 0.12; for (let j = 0; j < 4; j++) x = pass(j, x);
+    const hiss = pass(4, (r() - 0.5) * now.h); out[i] = 0.09 * x + 0.3 * hiss;
+  }
+  return out;
+};
+// Spelling to sounds, one letter at a time with a few pairs. Only good enough for simple made-up words.
+Aud.spell = text => { const out = []; for (const w of text.toLowerCase().split(/[^a-z]+/).filter(Boolean)) { if (out.length) out.push('_'); let i = 0; while (i < w.length) { const two = { sh: ['S'], ch: ['t', 'S'], ee: ['i'], ea: ['i'], oo: ['u'], ou: ['a', 'u'], ow: ['o', 'u'], ai: ['e', 'i'], ay: ['e', 'i'], oy: ['o', 'i'], th: ['f'], ph: ['f'], ck: ['k'], qu: ['k', 'w'] }[w.slice(i, i + 2)]; if (two) { out.push(...two); i += 2; } else { if (w[i] !== w[i - 1]) out.push(...({ c: ['k'], q: ['k'], j: ['d', 'z'], x: ['k', 's'] }[w[i]] || [w[i]])); i++; } } } return out; };
 if (typeof module !== 'undefined') module.exports = { Aud };
