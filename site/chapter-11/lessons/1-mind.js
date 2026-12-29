@@ -10,6 +10,8 @@ const ball4 = t => [8 * t, 20 * t - 5 * t * t], runner4 = (v, t) => 50 - v * t, 
 // Step 5: a bent shape, the same shape turned by 130 degrees, and its mirror image.
 const spin5 = (pts, deg) => { const c = Math.cos(deg * Math.PI / 180), s = Math.sin(deg * Math.PI / 180); return pts.map(([x, y]) => [c * x - s * y, s * x + c * y]); }, inside5 = ([x, y], P) => { let on = false; P.forEach(([a, b], i) => { const [c, d] = P[(i + 1) % P.length]; if (b > y !== d > y && x < (c - a) * (y - b) / (d - b) + a) on = !on; }); return on; };
 const HOOK5 = [[-0.9, -0.9], [0.3, -0.9], [0.3, 0.9], [-0.3, 0.9], [-0.3, -0.3], [-0.9, -0.3]], other5 = pair => spin5(pair === 'two' ? HOOK5.map(([x, y]) => [-x, y]) : HOOK5, 130), fits5 = Stat.keep((pair, turn) => { const A = spin5(HOOK5, turn), B = other5(pair); let both = 0, any = 0; for (let x = -1.4; x <= 1.4; x += 0.07) for (let y = -1.4; y <= 1.4; y += 0.07) { const a = inside5([x, y], A), b = inside5([x, y], B); both += a && b; any += a || b; } return both / any; });
+// Step 6: a fact that was used several times.
+const ages6 = s => Sig.make(Math.round(within(s.uses, 1, 10)), i => within(s.since, 1, 60) + i * within(s.apart, 1, 10)), ready6 = s => Learn.sigmoid((Mind.ease(ages6(s)) + 0.5) / 0.4);
 
 Kit.add({
   id: 'mind', tab: 'Minds', title: 'How do you measure a mind?',
@@ -55,6 +57,13 @@ Kit.add({
       more: 'Roger Shepard and Jacqueline Metzler measured this with drawings of 3D shapes. The time to answer grew along a <b>straight line</b> with the angle. That was a surprise, because a list of facts about the shape would take the same time for every angle. It is evidence for thinking in pictures.',
       controls: [{ type: 'choice', key: 'pair', label: 'Pair', options: [['one', 'First'], ['two', 'Second']] }, { key: 'turn', label: 'Turn', min: 0, max: 359, step: 1, show: x => `${Math.round(x)}°` }], sweep: { key: 'turn', path: [0, 90], ms: 4000, whole: true },
       try: { say: 'turn blue until it covers orange in the first pair.', show: { pair: 'one', turn: 130 }, ok: s => s.pair === 'one' && fits5('one', Math.round(s.turn)) > 0.9, won: 'Same shape. In the second pair no turn works, because it is a mirror image.' } },
+    { name: 'Facts that fade', title: 'Why old names are slow to come', ...DESK,
+      text: 'You know the name, but it does not come. Facts in memory have a kind of <b>warmth</b>. Every use warms a fact up, and then it cools. Each orange pin is one use, and its height shows how much warmth is left today. The sum decides whether the fact comes to mind.',
+      draw: s => { const P = [-3.4, 3, 0.9, 3.4], A = ages6(s), u = t => 1 - Math.min(1, t / 80), now = inPane(P, 1, 0); return [zero('z', P), path('c', span(1, 80, 80).map(t => inPane(P, u(t), t ** -0.5)), 'soft', { w: 1.4, dash: [5, 6] }), ...Sig.make(10, i => { const t = A[Math.min(i, A.length - 1)], on = i < A.length && t <= 80; return segs('p' + i, [inPane(P, u(t), 0), inPane(P, u(t), t ** -0.5)], 'k', { w: 5, alpha: on ? 0.9 : 0.011 }); }), dots('n', [now], 'v', { size: 7 }), ...[80, 60, 40, 20].map((t, i) => tag('m' + i, ...inPane(P, u(t), -0.12), String(t), { size: 12 })), word('t', now[0], 0.45, 'today', 'v', { size: 14 }), tag('x', -0.6, 0.05, 'days ago', { size: 13 })]; },
+      rows: s => [['Warmth left', ages6(s).reduce((a, t) => a + t ** -0.5, 0), { max: 3, col: 'k' }], ['Chance that it comes to mind', ready6(s) * 100, { max: 100, col: 'v' }]],
+      more: 'This is the memory part of <b>ACT-R</b>, a theory that models a whole mind: Bᵢ = ln Σ tⱼ^(−0.5). It also predicts how many milliseconds an answer takes. Compare it with a modern AI agent: the prompt is its short-term memory, and a database that is searched by likeness is its store of facts.',
+      controls: [{ key: 'uses', label: 'Times used', min: 1, max: 10, step: 1 }, { key: 'apart', label: 'Days between uses', min: 1, max: 10, step: 1 }, { key: 'since', label: 'Days since the last use', min: 1, max: 60, step: 1 }], sweep: { key: 'since', path: [1, 40], ms: 5000, whole: true },
+      try: { say: 'leave the fact alone for at least 30 days and keep the chance above 60%.', show: { uses: 8, apart: 1, since: 30 }, ok: s => s.since >= 30 && ready6(s) > 0.6, won: 'Many uses leave a warm trace, even after a month.' } },
   ],
   lab: { html: '<p>The experiment for this lesson comes next.</p>', mount() {} },
   builder: { inputs: {}, vary: [], blocks: [], tasks: [] },
