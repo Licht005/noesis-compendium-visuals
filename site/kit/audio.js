@@ -63,4 +63,18 @@ Aud.say = (list, { pitch = 120, size = 1, seed = 3 } = {}) => {
 };
 // Spelling to sounds, one letter at a time with a few pairs. Only good enough for simple made-up words.
 Aud.spell = text => { const out = []; for (const w of text.toLowerCase().split(/[^a-z]+/).filter(Boolean)) { if (out.length) out.push('_'); let i = 0; while (i < w.length) { const two = { sh: ['S'], ch: ['t', 'S'], ee: ['i'], ea: ['i'], oo: ['u'], ou: ['a', 'u'], ow: ['o', 'u'], ai: ['e', 'i'], ay: ['e', 'i'], oy: ['o', 'i'], th: ['f'], ph: ['f'], ck: ['k'], qu: ['k', 'w'] }[w.slice(i, i + 2)]; if (two) { out.push(...two); i += 2; } else { if (w[i] !== w[i - 1]) out.push(...({ c: ['k'], q: ['k'], j: ['d', 'z'], x: ['k', 's'] }[w[i]] || [w[i]])); i++; } } } return out; };
+
+// Text from chances. '-' stands for "nothing new" (the blank). P is one row per moment, each with one chance per letter of abc.
+Aud.tidy = way => [...way].filter((c, i, all) => c !== '-' && c !== all[i - 1]).join('');
+// The rule of the forward table. Its rows are the word with a blank before, between and after the letters. Each entry adds up all ways that got there. best: true keeps only the best way instead.
+Aud.ways = (P, abc, word, best = false) => {
+  const L = ['-', ...[...word].flatMap(c => [c, '-'])], row = L.map(c => abc.indexOf(c)), join = best ? Math.max : (...a) => a.reduce((x, y) => x + y, 0), A = [];
+  P.forEach((p, t) => A.push(L.map((c, s) => (t ? join(A[t - 1][s], s > 0 ? A[t - 1][s - 1] : 0, s > 1 && c !== '-' && c !== L[s - 2] ? A[t - 1][s - 2] : 0) : +(s < 2)) * p[row[s]])));
+  const end = A.at(-1) || []; return { L, A, total: L.length > 1 ? join(end.at(-1), end.at(-2)) : end[0] };
+};
+// How many rows of `moments` letters and blanks turn into the word.
+Aud.count = (word, moments) => { const abc = ['-', ...new Set(word)].join(''); return Aud.ways(Sig.make(moments, () => Array(abc.length).fill(1)), abc, word).total; };
+Aud.greedy = (P, abc) => P.map(p => abc[p.indexOf(Math.max(...p))]).join('');
+// Cut a recording into the letters of a word, in order. S[t][j] is how well moment t fits letter j, larger is better. Gives where each letter starts and the score.
+Aud.cut = S => { const n = S[0].length, D = [S[0].map((v, j) => (j ? -Infinity : v))], from = [[]]; for (let t = 1; t < S.length; t++) { D.push([]); from.push([]); for (let j = 0; j < n; j++) { const stay = D[t - 1][j], move = j ? D[t - 1][j - 1] : -Infinity; from[t][j] = move > stay ? 1 : 0; D[t][j] = Math.max(stay, move) + S[t][j]; } } const starts = []; let j = n - 1; for (let t = S.length - 1; t > 0; t--) if (from[t][j]) { starts.unshift(t); j--; } return { starts: [0, ...starts], score: D.at(-1)[n - 1] }; };
 if (typeof module !== 'undefined') module.exports = { Aud };
