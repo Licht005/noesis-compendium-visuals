@@ -3,6 +3,8 @@
 const LETTERS1 = [...'KRTBXFMQWDHS'], GONE1 = Stat.shuffle(Sig.make(12, i => -0.3 * Math.log((i + 0.5) / 12)), Stat.rng(5)), ROWS1 = ['top', 'middle', 'bottom'], here1 = s => GONE1.map(t => t > s.late), said1 = s => Math.min(4, here1(s).filter((v, i) => v && (s.ask === 'all' || ROWS1[Math.floor(i / 4)] === s.ask)).length);
 // Step 3: thirteen letters with cuts between them. A known group takes one place, an unknown one takes a place for every letter.
 const TEXT3 = 'NASAFBIIBMUSA', KNOWN3 = ['NASA', 'FBI', 'IBM', 'USA'], groups3 = s => { const G = []; [...TEXT3].forEach((c, i) => { if (!i || s.cuts[i] === '1') G.push({ t: '', from: i }); G.at(-1).t += c; }); return G; }, places3 = s => groups3(s).reduce((n, g) => n + (KNOWN3.includes(g.t) ? 1 : g.t.length), 0);
+// Step 4: how long one word takes to say, and how many fit into two seconds.
+const secs4 = s => (0.1 + 0.16 * within(s.syllables, 1, 5)) / within(s.speed, 0.7, 1.8), fits4 = s => Math.floor(2 / secs4(s) + 1e-9);
 
 Kit.add({
   id: 'memory', tab: 'Memory', title: 'Why you forget, and why that is fine',
@@ -30,6 +32,13 @@ Kit.add({
       rows: s => [['Places needed', places3(s), { max: 13, col: places3(s) <= 4 ? 'k' : 'soft' }], ['Groups you know', groups3(s).map(g => g.t).filter(t => KNOWN3.includes(t)).join(', ') || 'none yet']], worked: 'A known group takes one place. An unknown one takes a place for every letter.',
       more: 'This is <b>chunking</b>. George Miller wrote about "seven, plus or minus two" things. When people cannot group or repeat, it is closer to four. Chess masters do not have a bigger desk, they know bigger pieces. A language model does the same with its text: it cuts it into <b>tokens</b>, common pieces of words, so that more fits in.',
       try: { say: 'cut the row so that it needs only four places.', show: { cuts: '0000100100100' }, ok: s => places3(s) <= 4, won: 'NASA, FBI, IBM, USA. You could say the letters backwards now.' } },
+    { name: 'The voice in your head', title: 'Two seconds of tape', ...DESK,
+      text: 'To keep a phone number you say it to yourself, over and over. This inner tape is only about <b>two seconds</b> long. What you cannot say in two seconds falls off before it comes round again. So <b>short</b> words are easier to keep than long ones, and fast talkers can keep more.',
+      draw: s => { const n = fits4(s), a = TAU * secs4(s) / 2, at = (t, r) => [r * Math.sin(t), 2.5 + r * Math.cos(t)]; return [path('c', span(0, TAU, 80).map(t => at(t, 1.75)), 'soft', { w: 1.4 }), ...Sig.make(16, i => { const on = i < n, b = on ? i : 0; return path('w' + i, span(b * a + 0.04, (b + 1) * a - 0.04, 24).map(t => at(t, 1.75)), i % 2 ? 'k' : 'q', { w: 13, alpha: on ? 0.85 : 0.011 }); }), word('n', 0, 2.7, String(n), 'ink', { size: 44 }), tag('m', 0, 2.05, 'words fit', { size: 14 }), tag('t', 0, 0.3, 'one round is two seconds', { size: 13 })]; },
+      rows: s => [['One word takes', `${n2(secs4(s))} s`], ['Words that fit', `<b>${fits4(s)}</b>`]],
+      more: 'Alan Baddeley and Graham Hitch called this the <b>phonological loop</b>. It is one part of <b>working memory</b>. The others are a sketchpad for pictures, a boss who decides what gets attention, and a place where it all comes together. Because the parts are separate, you can hold a number in mind and still judge shapes.',
+      controls: [{ key: 'syllables', label: 'Syllables per word', min: 1, max: 5, step: 1 }, { key: 'speed', label: 'Speed of talking', min: 0.7, max: 1.8, step: 0.05, show: x => `${n2(x)} times` }],
+      try: { say: 'keep five words of three syllables or more.', show: { syllables: 3, speed: 1.6 }, ok: s => s.syllables >= 3 && fits4(s) >= 5, won: 'Only a very fast inner voice can do that.' } },
   ],
   lab: { html: '<p>The experiment for this lesson comes next.</p>', mount() {} },
   builder: { inputs: {}, vary: [], blocks: [], tasks: [] },
