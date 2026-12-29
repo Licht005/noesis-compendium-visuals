@@ -144,7 +144,42 @@ Kit.add({
       { name: 'Is it an A?', say: 'Take the similarity with A and divide it by the sum of both similarities.', goal: s => { const [a, b] = s.near.map(v => v * v + 0.2); return a / (a + b); }, recipe: { p: ['dot', 'a', 's'], t: ['sum', 's'], y: ['divide', 'p', 't'], o: ['out', 'y'] }, remove: ['t'], done: 'This is how exemplar theory answers.' },
       { name: 'Which rule?', say: 'Multiply before and fit entry by entry. Then scale the result so that it adds up to 1.', goal: s => { const p = s.odds.map((v, i) => (v * v + 0.2) * (s.fit[i] ** 2 + 0.1)), t = p.reduce((a, b) => a + b, 0); return p.map(v => v / t); }, recipe: { p: ['entries', 'h', 'l'], t: ['sum', 'p'], r: ['over', 't'], y: ['scale', 'r', 'p'], o: ['out', 'y'] }, remove: ['t'], done: 'This is Bayes’ rule for several explanations at once.' },
     ] },
-  code: () => 'import numpy as np',
-  about: '<p>This lesson is still growing.</p>',
+  code: s => `import numpy as np
+
+rng = np.random.default_rng(0)
+
+# kind A has two groups, kind B sits between them
+def things(n):
+    A = np.vstack([rng.normal([-1.7, 1.15], 0.42, (n, 2)), rng.normal([1.7, -1.15], 0.42, (n, 2))])
+    B = rng.normal([0, 0], 0.42, (2 * n, 2))
+    return np.vstack([A, B]), np.r_[np.zeros(2 * n), np.ones(2 * n)]
+
+X, y = things(14)
+Xnew, ynew = things(25)
+
+# one average for each kind
+mean = np.array([X[y == k].mean(0) for k in (0, 1)])
+d = np.linalg.norm(Xnew[:, None] - mean, axis=2)
+print("averages:      %.0f%% right" % (100 * (d.argmin(1) == ynew).mean()))
+
+# every example, the near ones count most
+c = ${n2(within(s.sharp, 0.2, 6), 1)}
+d = np.linalg.norm(Xnew[:, None] - X, axis=2)
+like = np.exp(-c * d)
+pB = like[:, y == 1].sum(1) / like.sum(1)
+print("every example: %.0f%% right" % (100 * ((pB > 0.5) == ynew).mean()))
+
+# the number game with three rules
+rules = {"even": range(2, 101, 2), "multiples of 4": range(4, 101, 4), "powers of 2": [2, 4, 8, 16, 32, 64]}
+start = np.exp(-np.array([1, 1.5, 2]))     # simple rules start ahead
+seen = ${JSON.stringify(seen12(s).length ? seen12(s) : [16])}
+fit = np.array([all(x in r for x in seen) / len(r) ** len(seen) for r in rules.values()])
+p = start * fit
+if p.sum():
+    for name, v in zip(rules, p / p.sum()):
+        print("%-15s %.3f" % (name, v))
+else:
+    print("none of the three rules fits", seen)`,
+  about: '<p>The order follows the original: checklists, prototypes, stored examples, attention weights, conceptual spaces, compositionality, analogy, three ways to reason, the card puzzle, two systems, shortcuts, and the number game. The birds, mushrooms and clues are made-up numbers that show the idea. The experiment uses an old puzzle by Peter Wason, with more than one hidden rule. The bus, the colour patch and the block builder are additions.</p>',
 });
 }
