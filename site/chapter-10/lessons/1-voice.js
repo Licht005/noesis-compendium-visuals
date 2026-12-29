@@ -122,7 +122,32 @@ Kit.add({
       controls: [{ key: 'at', label: 'Moment', min: 0, max: 1, step: 0.01, drag: p => (p[0] + 3.4) / 6.8 }, listen(() => hear(SPOKEN.yoyo))], sweep: { key: 'at', path: [0, 1], ms: 7000 },
       try: { say: 'find the moment of the fastest change, up or down.', show: { at: +(CHANGE.findIndex(v => Math.abs(v) === MOST) / (TRACK.length - 1)).toFixed(2) }, ok: s => Math.abs(CHANGE[piece13(s)]) > 0.93 * MOST, won: 'Here the mouth moves quickly from one sound to the next.' } },
   ],
-  lab: { html: '', mount() {} },
+  lab: {
+    html: `<div class="split"><div><h2>Talk with your finger</h2><p>This is the map of vowels again. Draw a path across it and the computed voice says what you drew, as if your finger were its tongue. Straight lines between two vowels already sound like words.</p>
+      <div class="pick"><span>Start from</span><div id="say10"><button data-k="wow">Wow</button><button data-k="yeah">Yeah</button><button data-k="why">Why</button><button data-k="own">My own</button></div></div>
+      <div class="pick"><span>Voice</span><div id="voice10"><button data-k="low">Low</button><button data-k="mid">Middle</button><button data-k="kid">Child</button></div></div>
+      <p id="told10" aria-live="polite"></p><p><button id="talk10" class="solid">Listen</button></p></div>
+      <div><canvas id="map10" style="aspect-ratio:1.35;cursor:crosshair;touch-action:none" role="img" aria-label="Map of vowels. Draw a path over it to make the voice speak"></canvas></div></div>`,
+    mount() {
+      const E = easel($('map10')), READY = { wow: 'uau', yeah: 'iea', why: 'uai' }, WHO = { low: [100, 0.96], mid: [170, 1.08], kid: [280, 1.25] }, spot = k => { const [a, b] = Aud.SOUNDS[k].F; return [(b - 500) / 2100, (a - 180) / 720]; };
+      let way = [], kind = 'wow', who = 'low', hue = null, held = false, head = -1, timer = 0; const colours = () => { hue = Object.fromEntries(['q', 'k', 'v', 'soft', 'bg', 'ink'].map(n => [n, E.hue(n)])); };
+      // Even steps along the path, so that the speed of the finger does not matter.
+      const even = n => { const d = [0]; way.slice(1).forEach((p, i) => d.push(d[i] + Math.hypot(p[0] - way[i][0], p[1] - way[i][1]))); const all = d.at(-1); return Sig.make(n, i => { const t = all * i / (n - 1); let k = 0; while (k < d.length - 2 && d[k + 1] < t) k++; const u = d[k + 1] > d[k] ? (t - d[k]) / (d[k + 1] - d[k]) : 0; return way[k].map((v, j) => v + ((way[k + 1] || way[k])[j] - v) * u); }); };
+      const near = p => VOWELS.map(([k]) => [k, Math.hypot(p[0] - spot(k)[0], p[1] - spot(k)[1])]).sort((a, b) => a[1] - b[1])[0][0];
+      function draw() {
+        const [W, H] = E.begin(); if (!W) return; const at = p => [p[0] * W, p[1] * H]; E.c.fillStyle = hue.bg; E.c.fillRect(0, 0, W, H);
+        E.text('tongue back', 10, H - 14, hue.soft); E.text('tongue in front', W - 10, H - 14, hue.soft, 'right'); E.text('mouth nearly closed', 10, 14, hue.soft);
+        for (const [k, name] of VOWELS) { const [x, y] = at(spot(k)); E.dot([x, y], 6, hue.q); E.c.font = '600 16px "Hanken Grotesk",sans-serif'; E.text(name, x, y + 20, hue.q, 'center'); }
+        if (way.length > 1) E.line(way.map(at), hue.k, 5); if (way.length) { E.dot(at(way[0]), 8, hue.k); if (way.length > 1) { const [x, y] = at(way.at(-1)); E.dot([x, y], 8, hue.k); E.dot([x, y], 4, hue.bg); } } if (head >= 0 && way.length) E.dot(at(even(50)[Math.min(49, Math.floor(head * 50))]), 11, hue.v);
+        for (const b of $('say10').children) b.setAttribute('aria-pressed', b.dataset.k === kind); for (const b of $('voice10').children) b.setAttribute('aria-pressed', b.dataset.k === who);
+        const heard = way.length ? even(24).map(near).filter((k, i, all) => k !== all[i - 1]).map(k => NAMES[k]) : []; $('told10').textContent = heard.length ? `Your path passes ${heard.join(', ')}.` : 'Draw a path on the map.'; $('talk10').disabled = !way.length;
+      }
+      const set = k => { kind = k; way = k === 'own' ? [] : [...READY[k]].map(spot); draw(); }, stop = () => { clearInterval(timer); head = -1; };
+      const pad = $('map10'); pad.onpointerdown = e => { pad.setPointerCapture(e.pointerId); held = true; stop(); kind = 'own'; way = [E.at(e)]; draw(); }; pad.onpointermove = e => { if (!held || way.length > 800) return; const p = E.at(e), l = way.at(-1); if (Math.hypot(p[0] - l[0], p[1] - l[1]) > 0.008) { way.push(p); draw(); } }; pad.onpointerup = pad.onpointercancel = () => { held = false; };
+      $('say10').onclick = e => { const b = e.target.closest('button'); if (b) { stop(); set(b.dataset.k); } }; $('voice10').onclick = e => { const b = e.target.closest('button'); if (b) { who = b.dataset.k; draw(); } };
+      $('talk10').onclick = () => { if (!way.length) return; const N = 16, SECS = 0.9, [pitch, size] = WHO[who]; hear(Aud.say(even(N).map(([x, y]) => { const b = 500 + 2100 * x; return [[180 + 720 * y, b, Math.max(2400, b + 500)], SECS / N]; }), { pitch: u => pitch * (1.12 - 0.3 * u), size })); stop(); const t0 = performance.now(); timer = setInterval(() => { head = (performance.now() - t0) / 1000 / SECS; if (head >= 1 || !pad.isConnected) stop(); if (pad.isConnected) draw(); }, 40); };
+      colours(); set('wow'); return () => { colours(); draw(); };
+    } },
   builder: {
     inputs: { x: { name: 'Samples', cls: 'q', about: 'Three samples of a recording.', get: s => s.now }, b: { name: 'One earlier', cls: 'v', about: 'The same samples, each taken one place earlier.', get: s => s.old }, c: { name: 'How much', about: 'The usual amount, 0.97.', get: () => 0.97 },
       P: { name: 'Power', cls: 'q', about: 'How strong three neighbouring bars of the spectrum are.', get: s => s.part.map(v => v * v + 0.5) }, w: { name: 'Bucket', cls: 'k', about: 'How much each bar counts for this bucket.', get: s => s.tent.map(v => v * v + 0.1) } },
