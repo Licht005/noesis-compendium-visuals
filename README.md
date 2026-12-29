@@ -132,6 +132,17 @@ Five lessons: what a signal is made of, what a room does to a sound, taking soun
 - **Filters you can shape by hand.** Drag two dots around a circle and watch which notes pass, or walk over the same filter as a landscape in 3D.
 - **New experiments**, such as drawing a wave and hearing it, building a room out of echoes, mixing your own tone, painting a sound, and rescuing a noisy recording with an equaliser.
 
+### Chapter 10: audio and speech
+
+![A spoken word drawn as a picture, with time from left to right and pitch from bottom to top](docs/images/chapter-10.png)
+
+Five lessons: what a computer hears in a voice, from sound to text, from text to a voice, who is speaking and what is playing, and taking sounds apart. New in this chapter:
+
+- **A voice made of numbers.** The voice in this chapter is calculated in your browser, so it sounds a little like a robot. Drag a dot over the map of vowels and hear it say something else.
+- **A recogniser you can fool.** Build a word from sounds and see what a small program writes down. Add noise until it fails, then let it learn from noisy recordings and try again.
+- **Voices as points.** See how a program tells speakers apart, choose how strict the door should be, and try to guess voices better than the computer.
+- **Sounds pulled apart.** Turn two mixed recordings until each voice stands alone, or aim a row of microphones at one person in a noisy room.
+
 ## Run it
 
 There is nothing to install or build. You need any static file server, for example the one that comes with Python:
