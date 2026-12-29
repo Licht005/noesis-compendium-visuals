@@ -12,6 +12,8 @@ const GUESS4 = [152, 148, 155, 236, 251, 243, 149, 151, 146, 153], CLEAR4 = [0.9
 const HOME5 = [90, 210, 330], rad = d => d * Math.PI / 180, sure5 = (angle, margin) => Learn.softmax(HOME5.map((h, i) => { const d = Math.acos(within(Math.cos(rad(angle - h)), -1, 1)); return 3 * Math.cos(i ? d : Math.min(Math.PI, d + rad(margin))); }))[0];
 // Step 6: fourteen pieces of a talk between three people, each with a direction in degrees.
 const TALK6 = (r => [0, 0, 1, 1, 0, 2, 2, 2, 1, 0, 0, 2, 1, 1].map(p => ({ p, d: [100, 25, 160][p] + 5.5 * Stat.gauss(r) })))(Stat.rng(21)), sorted6 = Stat.keep(far => Aud.groups(TALK6.map(t => [Math.cos(t.d * Math.PI / 180), Math.sin(t.d * Math.PI / 180)]), far)), COL6 = ['q', 'k', 'v', 'ink', 'soft'];
+// Step 7: who really speaks at each of eight moments.
+const CAST7 = ['Ann', 'Ben', 'Eve'], REAL7 = [[1, 0, 0], [1, 1, 0], [0, 1, 0], [0, 1, 0], [0, 1, 1], [0, 0, 1], [0, 0, 0], [1, 0, 1]], wrong7 = s => REAL7.flat().filter((v, i) => String(v) !== s.sheet[i]).length;
 
 Kit.add({
   id: 'who', tab: 'Who and what', title: 'Who is speaking, and what is playing',
@@ -61,6 +63,13 @@ Kit.add({
       more: 'This task is called <b>diarisation</b>. It answers "who spoke when", without names. The joining method is <b>agglomerative clustering</b>. How good it is, is measured by the share of time that is missed, wrongly added, or given to the wrong person. The number of groups is the hard part, just as here.',
       controls: [{ key: 'far', label: 'Too far apart', min: 0.001, max: 1, step: 0.001, show: x => n2(x) }], sweep: { key: 'far', path: [0.001, 0.02], ms: 4000 },
       try: { say: 'find the setting that gives three people.', show: { far: 0.15 }, ok: s => new Set(sorted6(s.far)).size === 3, won: 'A wide range of settings gives three. That is a good sign.' } },
+    { name: 'Both at once', title: 'People talk at the same time', mode: 'grid', hint: 'Tap the boxes.',
+      text: 'Sorting pieces has a weakness: each piece gets just <b>one</b> name. But people interrupt each other. The cure is a simple question for <b>every</b> person at every moment: speaking, yes or no? The top row tells you who can be heard. Fill in the table.',
+      table: s => ({ w: 9.6, h: 5.4, items: [note('h', 0, 0.15, 'heard', { w: 1.4, h: 0.9 }), ...REAL7.map((r, t) => note('t' + t, 1.55 + t, 0.15, r.map((v, i) => (v ? CAST7[i][0] : '')).join('+').replace(/^\++|\++$/g, '').replace(/\++/g, '+') || 'none', { w: 0.94, h: 0.9 })), ...CAST7.flatMap((n, i) => [note('n' + i, 0, 1.3 + i * 1.3, n, { w: 1.4, h: 1.1, tone: 'q' }), ...REAL7.map((_, t) => { const on = s.sheet[t * 3 + i] === '1'; return { id: `c${i}${t}`, at: t * 3 + i, x: 1.55 + t, y: 1.3 + i * 1.3, w: 0.94, h: 1.1, text: on ? 'yes' : '·', tone: on ? 'k' : '', tap: true, say: `${n}, moment ${t + 1}: ${on ? 'speaking' : 'quiet'}` }; })])] }),
+      tap: (s, c) => (c.at === undefined ? null : { sheet: [...s.sheet].map((v, i) => (i === c.at ? (v === '1' ? '0' : '1') : v)).join('') }),
+      rows: s => [['Wrong boxes', wrong7(s), { max: 24, col: 'k' }]], worked: 'With one name per moment, at least three boxes stay wrong.',
+      more: 'A network that fills such a table directly is called <b>end-to-end diarisation</b>. It uses a sigmoid for each person in place of one softmax over all. A new problem appears: which column is Ann? The order is free, so training has to try all orders and take the best. Lesson 5 comes back to this.',
+      try: { say: 'fill in the table without a mistake.', show: { sheet: REAL7.flat().join('') }, ok: s => wrong7(s) === 0, won: 'Three moments have two people at once, and one has nobody.' } },
   ],
   lab: { html: '', mount() {} },
   builder: {
