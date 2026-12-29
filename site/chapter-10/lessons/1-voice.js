@@ -17,6 +17,8 @@ const WALL = Stat.keep(n => Sig.make(n, i => Aud.corners(i, n, 0, 8000)));
 const STEADY = (who, pitch, n = 24) => { const P = Aud.power(Aud.lift(Aud.say([[who, 0.3]], { pitch })).slice(1600, 3600)); return Aud.bank(n, 512, 16000).map(w => Stat.mean(P.map(p => V.dot(w, p)))); }, SOFT9 = STEADY('e', 120), TOP9 = Math.max(...SOFT9);
 // Step 10: a few words with both pictures.
 const WORDS = { yoyo: ['Yo-yo', [['y'], ['o', 0.17], ['y'], ['o', 0.26]]], show: ['Show', [['S'], ['o', 0.2], ['u', 0.14]]], money: ['Money', [['m'], ['a', 0.13], ['n'], ['i', 0.24]]], easy: ['Easy', [['i', 0.2], ['z'], ['i', 0.24]]] }, SPOKEN = Object.fromEntries(Object.entries(WORDS).map(([k, [, l]]) => [k, Aud.say([['_', 0.05], ...l, ['_', 0.06]], { pitch: u => 135 - 35 * u })])), photo10 = Stat.keep((k, r) => Aud.look(SPOKEN[k], { ear: r === 'ear', rows: 40, top: 8000 })), FILM = [-3, 3.4, 0.5, 4.4];
+// Step 11: 40 buckets of a low "eh", where single notes of the buzz can be seen.
+const RAW11 = STEADY('e', 200, 40).map(v => Math.log(v)), COS11 = Aud.dct(RAW11), smooth = Stat.keep(k => Aud.undct(COS11.slice(0, k), 40)), gap11 = k => Stat.mean(smooth(k).map((v, i) => Math.abs(v - RAW11[i]))), LOW11 = Math.min(...RAW11), HIGH11 = Math.max(...RAW11);
 
 Kit.add({
   id: 'voice', tab: 'Hearing a voice', title: 'What a computer hears in a voice',
@@ -94,6 +96,13 @@ Kit.add({
       more: 'This is the <b>log-mel spectrogram</b>, the usual input of modern speech recognisers. Whisper, for example, uses 80 buckets, with pieces of 25 ms every 10 ms. From here on, speech is a picture, and much of what you know from <a href="../chapter-08/">computer vision</a> works for it.',
       controls: [{ type: 'choice', key: 'word', label: 'Word', options: Object.entries(WORDS).map(([k, v]) => [k, v[0]]) }, { type: 'choice', key: 'ruler', label: 'Ruler', options: [['hz', 'Hz'], ['ear', 'Ear']] }, listen(s => hear(SPOKEN[s.word]))],
       try: { say: 'find the word that begins with a hiss.', show: { word: 'show' }, ok: s => s.word === 'show', won: 'The "sh" is the cloud at the left. It has no lines, because nothing buzzes.' } },
+    { name: 'Shape without pitch', title: 'Describe a hill with a few numbers', ...DESK,
+      text: 'The dots are the 40 buckets of one piece. They follow the <b>hills</b> of the vowel, and they <b>wiggle</b>, because of the notes of the buzz. We want the hills only. So we build the curve from waves, slow ones first. A <b>few</b> slow waves give the hills. The quick ones only add the wiggles.',
+      draw: s => { const P = [-3.4, 3.4, 0.6, 3.7], y = v => (v - LOW11) / (HIGH11 - LOW11); return [zero('z', P), dots('d', RAW11.map((v, i) => inPane(P, (i + 0.5) / 40, y(v))), 'q', { size: 4.5 }), path('c', smooth(s.keep).map((v, i) => inPane(P, (i + 0.5) / 40, y(v))), 'k', { w: 4 }), tag('l', -3.4, 0.28, 'low', { align: 'left', size: 12 }), tag('h', 3.4, 0.28, 'high', { align: 'right', size: 12 })]; },
+      rows: s => [['Numbers kept', `${s.keep} of 40`], ['Average gap', gap11(s.keep), { max: 1.5, col: 'k' }]], worked: s => (s.keep < 8 ? 'Too few: the hills are not there yet.' : s.keep < 19 ? 'The hills are there, the wiggles are not.' : 'Now the curve follows the pitch as well.'),
+      more: 'The waves come from the <b>discrete cosine transform</b>. The numbers are called <b>MFCCs</b>, mel-frequency cepstral coefficients. "Cepstral" is "spectral" with its first letters turned around, because it is a spectrum of a spectrum. Usually 13 are kept. Neural networks mostly take the 40 or 80 buckets directly and find out for themselves what matters.',
+      controls: [{ key: 'keep', label: 'Waves', min: 1, max: 40, step: 1 }], sweep: { key: 'keep', path: [1, 40], ms: 8000, whole: true },
+      try: { say: 'keep the usual number of 13.', show: { keep: 13 }, ok: s => s.keep === 13, won: 'Thirteen numbers instead of 40, and the shape is still easy to recognise.' } },
   ],
   lab: { html: '', mount() {} },
   builder: {
