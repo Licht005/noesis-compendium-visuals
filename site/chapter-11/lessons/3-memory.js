@@ -16,6 +16,8 @@ const run8 = Stat.keep(replay => { const net = Learn.net([2, 8, 1], 3), score = 
 const DAYS9 = (r => { const a = Sig.make(40, i => +(i < 10)), b = Sig.make(40, i => +(i >= 2 && i < 12)), W = Sig.make(100, () => Sig.make(40, () => Stat.gauss(r))); return [a, b].map(x => W.map(w => V.dot(w, x))).map(h => h.map((v, i) => [v, i]).sort((p, q) => q[0] - p[0]).map(p => p[1])); })(Stat.rng(4)), code9 = s => { const k = Math.round(within(s.active, 2, 60)), [A, B] = DAYS9.map(d => new Set(d.slice(0, k))); return { k, A, B, both: [...A].filter(i => B.has(i)).length }; };
 // Step 10: bell and food, round after round. From round 21 on there may be no food.
 const bell10 = s => { let v = [0]; const out = [0]; for (let i = 0; i < 40; i++) { v = Mind.learn(v, [1], s.stops === 'yes' && i >= 20 ? 0 : 1, within(s.rate, 0.02, 0.8)); out.push(v[0]); } return out; };
+// Step 11: twenty rounds with a tone alone (or nothing), then twenty with tone and light.
+const block11 = s => { let v = [0, 0]; const out = [v]; for (let i = 0; i < 40; i++) { if (i >= 20) v = Mind.learn(v, [1, 1], 1, 0.15); else if (s.before === 'yes') v = Mind.learn(v, [1, 0], 1, 0.15); out.push(v); } return out; };
 
 Kit.add({
   id: 'memory', tab: 'Memory', title: 'Why you forget, and why that is fine',
@@ -92,6 +94,13 @@ Kit.add({
       more: 'This is the rule of <b>Rescorla and Wagner</b>: ΔV = α · β · (λ − ΣV). It is exactly one step of gradient descent on the squared surprise, from <a href="../chapter-03/">chapter 3</a>. The dog’s brain and a network in training correct themselves in the same way: in proportion to the error.',
       controls: [{ key: 'round', label: 'Round', min: 0, max: 40, step: 1 }, { key: 'rate', label: 'Speed of learning', min: 0.02, max: 0.8, step: 0.02 }, { type: 'choice', key: 'stops', label: 'Food stops after 20', options: [['no', 'No'], ['yes', 'Yes']] }], sweep: { key: 'round', path: [0, 40], ms: 5000, whole: true },
       try: { say: 'expect food at 0.9 or more after only five rounds.', show: { rate: 0.5, round: 5, stops: 'no' }, ok: s => Math.round(s.round) <= 5 && bell10(s)[Math.round(within(s.round, 0, 40))] >= 0.9, won: 'Fast learning has a price: a single odd round would throw the dog off just as quickly.' } },
+    { name: 'Blocked', title: 'Nothing new, nothing learned', ...DESK,
+      text: 'First a <b>tone</b> means food. Then tone <b>and light</b> come together, again with food. What does the animal think of the light alone? Almost nothing! The tone had already announced the food, so there was no surprise left to learn from. Skip the first part and the light is learned well.',
+      draw: s => { const P = [-3.3, 3.3, 1, 3.3], H = block11(s), n = Math.round(within(s.round, 0, 40)), go = (k, col) => [path('f' + k, H.map((v, i) => inPane(P, i / 40, v[k])), col, { w: 1.4, alpha: 0.35 }), path('c' + k, Sig.make(41, i => inPane(P, Math.min(i, n) / 40, H[Math.min(i, n)][k])), col, { w: 4, alpha: k ? 1 : 0.7 }), dots('d' + k, [inPane(P, n / 40, H[n][k])], col, { size: 7 })]; return [zero('z', P), segs('m', [inPane(P, 0.5, 0), inPane(P, 0.5, 1.05)], 'soft', { w: 1.5 }), ...go(0, 'q'), ...go(1, 'k'), tag('a', -1.65, 0.65, s.before === 'yes' ? 'tone + food' : 'nothing', { size: 14 }), tag('b', 1.65, 0.65, 'tone + light + food', { size: 14 }), word('l', -3.3, 4.7, 'tone', 'q', { align: 'left' }), word('k', -2.4, 4.7, 'light', 'k', { align: 'left' })]; },
+      rows: s => { const [a, b] = block11(s)[Math.round(within(s.round, 0, 40))]; return [['Tone announces food', a, { max: 1, col: 'q' }], ['Light announces food', b, { max: 1, col: 'k' }]]; },
+      more: 'Leon Kamin found this <b>blocking</b> in 1969. Until then many believed that things are learned just by happening together. The rule from the last step explains it: both cues share <b>one</b> surprise. For you as a learner it means that a clear wrong guess teaches more than reading what you know.',
+      controls: [{ type: 'choice', key: 'before', label: 'Tone and food first', options: [['yes', 'Yes'], ['no', 'No']] }, { key: 'round', label: 'Round', min: 0, max: 40, step: 1 }], sweep: { key: 'round', path: [0, 40], ms: 5000, whole: true },
+      try: { say: 'bring the light to 0.4 or more.', show: { before: 'no', round: 40 }, ok: s => block11(s)[Math.round(within(s.round, 0, 40))][1] >= 0.4, won: 'Now tone and light share the food, half each.' } },
   ],
   lab: { html: '<p>The experiment for this lesson comes next.</p>', mount() {} },
   builder: { inputs: {}, vary: [], blocks: [], tasks: [] },
