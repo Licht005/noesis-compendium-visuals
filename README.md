@@ -205,7 +205,7 @@ node tests/chapters.test.js
 | `tests/math.test.js` | Checks on the maths |
 | `site/chapter-01/index.html` | The vectors page |
 | `site/chapter-01/lessons/` | One file per lesson, with its text, pictures, tasks and code |
-| `site/chapter-02/`, `site/chapter-03/`, `site/chapter-04/`, `site/chapter-05/`, `site/chapter-06/`, `site/chapter-07/`, `site/chapter-08/`, `site/chapter-09/`, `site/chapter-10/` | The same two parts for the matrices, calculus, statistics, probability, machine learning, computational linguistics, computer vision, signal processing, and audio and speech chapters |
+| `site/chapter-02/`, `site/chapter-03/`, `site/chapter-04/`, `site/chapter-05/`, `site/chapter-06/`, `site/chapter-07/`, `site/chapter-08/`, `site/chapter-09/`, `site/chapter-10/`, `site/chapter-11/` | The same two parts for the matrices, calculus, statistics, probability, machine learning, computational linguistics, computer vision, signal processing, audio and speech, and cognitive science chapters |
 | `site/kit/chapters.js` | The list of chapters and what is ready. The Chapters menu and the home page are built from it |
 | `site/kit/vec.js` | Vector helpers |
 | `site/kit/mat.js` | Matrix helpers, from products to the SVD |
@@ -217,12 +217,13 @@ node tests/chapters.test.js
 | `site/kit/vision.js` | Pictures as numbers: filters, edges, waves, colours, boxes and a small network that learns to see |
 | `site/kit/signal.js` | Signals: spectra, filters, spectrograms, wavelets, playing a sound, and drawing waves |
 | `site/kit/audio.js` | Voices and hearing: a calculated voice, mel pictures, a small recogniser, speaker points, and pulling sounds apart |
+| `site/kit/mind.js` | Models of the mind: feelings and chances, noticing, memory, learning from surprise, choices, and guessing what others want |
 | `site/kit/table.js` | Grids of numbers in the scene |
 | `site/kit/space.js` | The 2D and 3D scene for chapters |
 | `site/kit/lesson.js` | Runs a chapter: steps, controls and the experiment |
 | `site/kit/blocks.js` | The block builder for numbers, vectors and matrices |
 | `site/kit/kit.css` | Styles that chapters add to `site/style.css` |
-| `tests/chapter-01.test.js` | Checks the maths of chapter 1. Chapters 2 to 10 have their own files |
+| `tests/chapter-01.test.js` | Checks the maths of chapter 1. Chapters 2 to 11 have their own files |
 | `tests/lessons.js` | Runs every step and circuit of a chapter without a browser |
 
 ## Contributing
@@ -252,6 +253,6 @@ The plan is to go through the source compendium chapter by chapter, starting fro
 
 Noesis Compendium Visuals is designed and built by [Lucas W. Kpatah](https://github.com/Licht005).
 
-The source text it follows is the [Intelligent Systems Compendium](https://github.com/HenryNdubuaku/intelligent-systems-compendium) by Henry Ndubuaku, under the Apache License 2.0. The vectors, matrices, calculus, statistics, probability, machine learning, computational linguistics, computer vision, signal processing, and audio and speech chapters follow chapters 1 to 9, and the end of each lesson says what was added. The attention lesson draws on its deep learning and transformers files. The toy model, 3D scene, block builder and √dₖ experiment are new here.
+The source text it follows is the [Intelligent Systems Compendium](https://github.com/HenryNdubuaku/intelligent-systems-compendium) by Henry Ndubuaku, under the Apache License 2.0. The vectors, matrices, calculus, statistics, probability, machine learning, computational linguistics, computer vision, signal processing, audio and speech, and cognitive science chapters follow chapters 1 to 11, and the end of each lesson says what was added. The attention lesson draws on its deep learning and transformers files. The toy model, 3D scene, block builder and √dₖ experiment are new here.
 
 This project is also under the [Apache License 2.0](LICENSE).
