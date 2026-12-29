@@ -113,7 +113,33 @@ Kit.add({
       controls: [{ key: 'share', label: 'Attention on the right', min: 0.05, max: 0.95, step: 0.01, show: x => pct(x, 0), drag: p => (p[0] + 3.2) / 6.4 }, { key: 'right', label: 'The arrow is right', min: 0.5, max: 0.95, step: 0.05, show: x => pct(x, 0) }], sweep: { key: 'share', path: [0.1, 0.9], ms: 4500 },
       try: { say: 'take an arrow that is right 80% of the time and find the fastest split.', show: { right: 0.8, share: 0.67 }, ok: s => Math.abs(s.right - 0.8) < 0.01 && Math.abs(s.share - best12(s.right)) < 0.025, won: 'About two thirds. It pays to keep some attention on the other side.' } },
   ],
-  lab: { html: '<p>The experiment for this lesson comes next.</p>', mount() {} },
+  lab: {
+    html: `<div class="split"><div><h2>Can you see the change?</h2><p>Two pictures take turns. They are the same, except for <b>one</b> thing. Press Start and click on what changes. With the short grey flash in between it is surprisingly hard. Then switch the flash off and try again.</p>
+      <p><button id="go11" class="solid">Start</button> <button id="tell11" class="quiet">Show me</button></p>
+      <div class="pick"><span>Grey flash in between</span><div id="gap11"><button data-k="yes">On</button><button data-k="no">Off</button></div></div>
+      <p id="note11" aria-live="polite"></p><p id="best11"></p><p><small>The picture changes less than twice a second.</small></p></div>
+      <div><canvas id="town11" style="aspect-ratio:1.4;cursor:crosshair" role="img" aria-label="A drawing of a town that switches between two versions"></canvas></div></div>`,
+    mount() {
+      const pad = $('town11'), E = easel(pad); let deal = Math.floor(Math.random() * 900) + 1, gap = 'yes', on = false, t0 = 0, timer = 0, found = null, note = 'Press Start when you are ready.', hue = null; const times = { yes: [], no: [] };
+      const colours = () => { hue = Object.fromEntries(['q', 'k', 'v', 'soft', 'bg', 'ink', 'card'].map(n => [n, E.hue(n)])); };
+      // Houses in rows, each with a roof, a door and some windows. One part of one house changes.
+      const make = () => { const r = Stat.rng(deal), H = Sig.make(15, i => ({ x: (i % 5 + 0.5) / 5 + (r() - 0.5) * 0.03, y: (Math.floor(i / 5) + 0.93) / 3, w: 0.1 + r() * 0.05, h: 0.13 + r() * 0.07, wall: ['q', 'k', 'v', 'soft'][Math.floor(r() * 4)], roof: ['ink', 'k', 'q'][Math.floor(r() * 3)], win: 1 + Math.floor(r() * 3), chimney: r() < 0.6 })), who = Math.floor(r() * 15), what = ['chimney', 'win', 'wall'][Math.floor(r() * 3)], B = H.map(h => ({ ...h })); if (what === 'chimney') B[who].chimney = !B[who].chimney; else if (what === 'win') B[who].win = B[who].win % 3 + 1; else B[who].wall = B[who].wall === 'q' ? 'k' : 'q'; return { H, B, who, what }; };
+      let world = make();
+      function draw() {
+        const [W, T] = E.begin(); if (!W) return; const c = E.c, t = on ? performance.now() - t0 : 0, turn = 720, k = Math.floor(t / turn) % 2, blank = on && gap === 'yes' && t % turn > turn - 150;
+        c.fillStyle = blank ? hue.soft : hue.bg; c.globalAlpha = blank ? 0.45 : 1; c.fillRect(0, 0, W, T); c.globalAlpha = 1;
+        if (!blank) for (const h of k ? world.B : world.H) { const x = h.x * W, y = h.y * T, w = h.w * W, q = h.h * T; if (h.chimney) { c.fillStyle = hue.ink; c.fillRect(x + w * 0.18, y - q * 1.55, w * 0.14, q * 0.5); } c.globalAlpha = 0.55; c.fillStyle = hue[h.wall]; c.fillRect(x - w / 2, y - q, w, q); c.globalAlpha = 0.9; c.fillStyle = hue[h.roof]; c.beginPath(); c.moveTo(x - w * 0.6, y - q); c.lineTo(x, y - q * 1.6); c.lineTo(x + w * 0.6, y - q); c.fill(); c.globalAlpha = 1; c.fillStyle = hue.card; for (let i = 0; i < h.win; i++) c.fillRect(x - w * 0.4 + i * w * 0.29, y - q * 0.82, w * 0.2, q * 0.26); c.fillStyle = hue.ink; c.fillRect(x - w * 0.09, y - q * 0.4, w * 0.18, q * 0.4); }
+        if (found) { const h = world.H[world.who]; c.beginPath(); c.arc(h.x * W, (h.y - h.h * 0.75) * T, Math.max(h.w * W, h.h * T) * 0.95, 0, 7); c.strokeStyle = hue.v; c.lineWidth = 4; c.stroke(); }
+      }
+      function tell() { for (const b of $('gap11').children) b.setAttribute('aria-pressed', b.dataset.k === gap); $('note11').textContent = note; $('go11').textContent = found ? 'Next picture' : on ? 'Stop' : 'Start'; $('tell11').disabled = !on || !!found; $('best11').textContent = ['yes', 'no'].filter(k => times[k].length).map(k => `${k === 'yes' ? 'With' : 'Without'} the flash: ${n2(Stat.mean(times[k]), 1)} s on average.`).join(' '); draw(); }
+      const stop = () => { clearInterval(timer); on = false; }, begin = () => { on = true; found = null; t0 = performance.now(); note = 'Look for the change and click on it.'; clearInterval(timer); timer = setInterval(() => { if (!pad.isConnected) return stop(); draw(); }, 40); };
+      $('go11').onclick = () => { if (found) { deal++; world = make(); begin(); } else if (on) { stop(); note = 'Stopped.'; } else begin(); tell(); };
+      $('gap11').onclick = e => { const b = e.target.closest('button'); if (!b) return; gap = b.dataset.k; if (on) { deal++; world = make(); begin(); } tell(); };
+      const part = () => ({ chimney: 'the chimney', win: 'the windows', wall: 'the colour of the wall' })[world.what];
+      $('tell11').onclick = () => { found = 'told'; note = `It was ${part()} of this house.`; tell(); };
+      pad.onclick = e => { if (!on || found) return; const [x, y] = E.at(e), i = world.H.map((h, i) => [Math.hypot(x - h.x, (y - h.y + h.h * 0.75) * 0.8), i]).sort((a, b) => a[0] - b[0])[0][1]; if (i === world.who) { const t = (performance.now() - t0) / 1000; times[gap].push(t); found = 'yes'; note = `Found after ${n2(t, 1)} seconds: ${part()}.`; } else note = 'Not this house. Keep looking.'; tell(); };
+      colours(); tell(); return () => { colours(); draw(); };
+    } },
   builder: { inputs: {}, vary: [], blocks: [], tasks: [] },
   code: () => 'import numpy as np',
   about: '<p>This lesson is still growing.</p>',
