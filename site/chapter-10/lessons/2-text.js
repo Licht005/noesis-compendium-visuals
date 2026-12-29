@@ -117,7 +117,36 @@ Kit.add({
       controls: [{ type: 'choice', key: 'guess', label: 'What was written', options: [['0', 'All right'], ['1', 'A word more'], ['2', 'A word less'], ['3', 'Turnip'], ['4', 'Bad line']] }],
       try: { say: 'find a text with an error rate above 100%.', show: { guess: '4' }, ok: s => slips12(s) > 4, won: 'More slips than words. Extra words count too, so there is no upper limit.' } },
   ],
-  lab: { html: '', mount() {} },
+  lab: {
+    html: `<div class="split"><div><h2>A recogniser you can fool</h2><p>Tap sounds to make a word. The voice speaks it, and a small program writes down what it hears. It only compares each moment with sounds it has <b>learned</b>. Add a little noise and it writes nonsense. Then let it learn from noisy recordings and try again.</p>
+      <div class="pick"><span>Your word</span><div id="keys10"></div></div>
+      <div class="pick"><span>Speaker</span><div id="who10"><button data-k="low">Low</button><button data-k="mid">Middle</button><button data-k="kid">Child</button></div></div>
+      <div class="pick"><span>It learned from</span><div id="taught10"><button data-k="one">The low voice</button><button data-k="all">All three</button><button data-k="noisy">All three, with noise</button></div></div>
+      <label>Noise: <output id="noisy10"></output><input id="noise10" type="range" min="0" max="10" step="1"></label>
+      <p><button id="listen10" class="solid">Listen</button> <button id="wipe10" class="quiet">New word</button></p></div>
+      <div><canvas id="heard10" style="aspect-ratio:1.1" role="img" aria-label="Picture of the sound and, below it, the letters the program finds"></canvas><p id="result10" aria-live="polite"></p></div></div>`,
+    mount() {
+      const E = easel($('heard10')), KEYS = ['a', 'e', 'i', 'o', 'u', 'm', 's', 'S', 'z'], SHOWN = { a: 'ah', e: 'eh', i: 'ee', o: 'oh', u: 'oo', m: 'm', s: 's', S: 'sh', z: 'z', _: '·' }, WHO = { low: [115, 1], mid: [175, 1.12], kid: [270, 1.3] }, LIST = [...KEYS, '_'];
+      let word = ['S', 'o', 'm', 'i'], who = 'low', taught = 'one', noise = 0; $('keys10').innerHTML = KEYS.map(k => `<button data-k="${k}">${SHOWN[k]}</button>`).join('');
+      const speak = (list, w, n, seed) => { const [pitch, size] = WHO[w], x = Aud.say(list, { pitch: u => pitch * (1.05 - 0.12 * u), size, seed }), r = Stat.rng(seed + 50); return x.map(v => v + (Stat.gauss(r)) * 0.0035 * n); };
+      // What it learned: the average shape of every sound, for every voice and noise it was given. The first number is the loudness, which only helps to find pauses.
+      const mould = c => c.map((v, i) => (i ? v : v * 0.3)), learned = Stat.keep(kind => (kind === 'one' ? ['low'] : ['low', 'mid', 'kid']).flatMap(w => (kind === 'noisy' ? [0, 2, 4, 7, 10] : [0]).flatMap(n => LIST.map((k, i) => { const C = Aud.shapes(speak([[k, 0.26]], w, n + 0.05, 9 + i)).map(mould).slice(4, -3); return { k, c: C[0].map((_, j) => Stat.mean(C.map(c => c[j]))) }; }))));
+      const hearWord = Stat.keep((text, w, n) => { const x = speak([['_', 0.1], ...[...text].map(k => [k, 0.2]), ['_', 0.1]], w, n + 0.05, 5); return { x, film: Aud.look(x, { ear: true, rows: 40, top: 7600, hop: 320 }), C: Aud.shapes(x).map(mould) }; });
+      const decide = Stat.keep((text, w, n, kind) => { const { C } = hearWord(text, w, n), T = learned(kind), raw = C.map(c => { const d = LIST.map(k => Math.min(...T.filter(t => t.k === k).map(t => farOff(c, t.c)))); return LIST[d.indexOf(Math.min(...d))]; }), calm = raw.map((_, i) => { const near = raw.slice(Math.max(0, i - 2), i + 3), count = k => near.filter(v => v === k).length; return near.reduce((b, k) => (count(k) > count(b) ? k : b), raw[i]); }), runs = []; for (const k of calm) { if (runs.at(-1)?.k === k) runs.at(-1).n++; else runs.push({ k, n: 1 }); } return { calm, text: runs.filter(r => r.k !== '_' && r.n >= 4).map(r => r.k).filter((k, i, all) => k !== all[i - 1]).join('') }; });
+      function draw() {
+        const [W, H] = E.begin(); if (!W) return; const q = E.hue('q'), k = E.hue('k'), soft = E.hue('soft'), text = word.join('');
+        for (const b of $('keys10').children) b.disabled = word.length >= 6 || b.dataset.k === word.at(-1); for (const [id, v] of [['who10', who], ['taught10', taught]]) for (const b of $(id).children) b.setAttribute('aria-pressed', b.dataset.k === v); $('noise10').value = noise; $('noisy10').textContent = noise ? `${noise * 10}%` : 'none'; $('listen10').disabled = !word.length;
+        if (!word.length) { E.text('Tap a few sounds.', W / 2, H / 2, soft, 'center'); $('result10').textContent = ''; return; }
+        const { film } = hearWord(text, who, noise), out = decide(text, who, noise, taught), n = film[0].length, top = H * 0.62, w = W / n, h = top / film.length;
+        E.c.fillStyle = q; film.forEach((r, i) => r.forEach((v, t) => { if (v > 0.02) { E.c.globalAlpha = Math.min(1, v); E.c.fillRect(t * w, i * h, w + 0.6, h + 0.6); } })); E.c.globalAlpha = 1;
+        const y0 = top + 26, step = (H - y0 - 8) / LIST.length; E.text('what it hears at each moment', 4, top + 12, soft); let from = 0;
+        out.calm.forEach((c, t) => { E.c.fillStyle = c === '_' ? soft : k; E.c.globalAlpha = c === '_' ? 0.35 : 1; E.c.fillRect(t * w, y0 + LIST.indexOf(c) * step, w + 0.5, Math.max(3, step * 0.7)); E.c.globalAlpha = 1; if (c !== out.calm[t + 1]) { if (c !== '_' && t - from >= 2) E.text(SHOWN[c], Math.min(W - 24, (t + 1) * w + 3), y0 + (LIST.indexOf(c) + 0.38) * step, k); from = t + 1; } });
+        const say = t => [...t].map(c => SHOWN[c]).join(' ') || 'nothing', slips = Lang.edit(text, out.text).at(-1).at(-1); $('result10').innerHTML = `You made: <b>${say(text)}</b><br>It wrote: <b>${say(out.text)}</b><br>${slips ? `${slips} ${slips === 1 ? 'slip' : 'slips'} in ${word.length} ${word.length === 1 ? 'sound' : 'sounds'}.` : 'No slips.'}`;
+      }
+      const pick = (id, f) => { $(id).onclick = e => { const b = e.target.closest('button'); if (b && !b.disabled) { f(b.dataset.k); draw(); } }; };
+      pick('keys10', k => { if (word.length < 6 && word.at(-1) !== k) word.push(k); }); pick('who10', k => { who = k; }); pick('taught10', k => { taught = k; }); $('noise10').oninput = e => { noise = +e.target.value; draw(); }; $('wipe10').onclick = () => { word = []; draw(); }; $('listen10').onclick = () => { if (word.length) hear(hearWord(word.join(''), who, noise).x); };
+      draw(); return draw;
+    } },
   builder: {
     inputs: { e: { name: 'Slips', cls: 'k', about: 'Wrong, missing and extra words.', get: s => s.slips.map(v => Math.abs(v)) }, n: { name: 'Words', cls: 'v', about: 'How many words were really said.', get: () => 8 },
       a: { name: 'Sound scores', cls: 'q', about: 'How well three sentences fit the recording, as logarithms.', get: s => s.sound }, l: { name: 'Text scores', cls: 'k', about: 'How likely the three sentences are as text, as logarithms.', get: s => s.lang }, w: { name: 'Weight', cls: 'v', about: 'How much the text score counts.', get: () => 0.5 },
