@@ -117,7 +117,29 @@ Kit.add({
       controls: [{ key: 'shift', label: 'Place in the song', min: 0, max: 42, step: 1, drag: p => (p[0] + 3.4) / 6.8 * 60 - 0.5 }], sweep: { key: 'shift', path: [0, 18], ms: 6000, whole: true },
       try: { say: 'find the place where the snippet comes from.', show: { shift: 21 }, ok: s => Math.round(s.shift) === 21, won: 'One tall bar among small ones. Chance alone would hardly ever do that.' } },
   ],
-  lab: { html: '', mount() {} },
+  lab: {
+    html: `<div class="split"><div><h2>You against the computer</h2><p>Four people work here. One of them calls and says a word you have <b>not</b> heard from them before. Listen to the call, listen to the four, and decide who it is. Then see what the computer thinks. It compares voice prints of 13 numbers.</p>
+      <p><button id="call10" class="solid">Listen to the call</button> <button id="fresh10" class="quiet">Next call</button></p>
+      <div class="pick"><span>Listen to</span><div id="team10"></div></div>
+      <div class="pick"><span>It was</span><div id="vote10"></div></div>
+      <label>Noise on the line: <output id="lineo"></output><input id="line10" type="range" min="0" max="10" step="1"></label>
+      <p id="score10" aria-live="polite"></p></div>
+      <div><p>How far the call is from each voice, for the computer</p><div id="dist10"></div><p id="says10" aria-live="polite"></p></div></div>`,
+    mount() {
+      const TEAM = [['Ada', 115, 0.97], ['Bo', 150, 1.08], ['Cleo', 215, 1.1], ['Dan', 125, 1.14]], HELLO = [['h'], ['e', 0.14], ['l'], ['o', 0.24]], WORDS = [[['n'], ['o', 0.3]], [['m'], ['a', 0.16], ['m'], ['a', 0.2]], [['y'], ['e', 0.18], ['s']], [['w'], ['a', 0.26], ['u', 0.1]], [['m'], ['u', 0.2], ['n']], [['i', 0.18], ['z'], ['i', 0.22]]];
+      let at = 1, noise = 0, vote = -1, you = 0, box = 0, all = 0;
+      const say = (list, who, n, seed) => { const [, pitch, size] = TEAM[who], r = Stat.rng(seed), x = Aud.say(list, { pitch: u => pitch * (1.06 - 0.12 * u), size, seed }); return x.map(v => v + 0.004 * n * Stat.gauss(r)); };
+      const known = Stat.keep(who => middle([HELLO, WORDS[0], WORDS[3]].map((w, i) => Aud.print(say(w, who, 0.05, 3 + i))))), call = Stat.keep((at, n) => { const r = Stat.rng(at * 31), who = Math.floor(r() * 4), word = [1, 2, 4, 5][Math.floor(r() * 4)], x = say(WORDS[word], who, n + 0.05, at + 90), p = Aud.print(x), d = TEAM.map((_, i) => V.len(V.sub(p, known(i)))); return { who, x, d, best: d.indexOf(Math.min(...d)) }; });
+      for (const id of ['team10', 'vote10']) $(id).innerHTML = TEAM.map(([n], i) => `<button data-k="${i}">${n}</button>`).join('');
+      $('dist10').innerHTML = TEAM.map(([n], i) => `<div class="row"><span>${n}</span><span class="bar"><i id="d10${i}"></i></span><span class="n" id="n10${i}"></span></div>`).join('');
+      function draw() {
+        const c = call(at, noise), open = vote >= 0; $('lineo').textContent = noise ? `${noise * 10}%` : 'none'; $('line10').value = noise; for (const b of $('vote10').children) { b.setAttribute('aria-pressed', +b.dataset.k === vote); b.disabled = open; }
+        TEAM.forEach((_, i) => { $('d10' + i).style.width = open ? `${Math.min(100, c.d[i] / 8 * 100)}%` : '0'; $('n10' + i).textContent = open ? n2(c.d[i]) : '?'; }); $('says10').textContent = open ? `The computer says ${TEAM[c.best][0]}. It was ${TEAM[c.who][0]}.` : 'Decide first, then you see the numbers. Smaller is closer.'; $('score10').textContent = all ? `After ${all} ${all === 1 ? 'call' : 'calls'}: you ${you}, computer ${box}.` : 'No calls answered yet.'; $('line10').disabled = open;
+      }
+      $('call10').onclick = () => hear(call(at, noise).x); $('team10').onclick = e => { const b = e.target.closest('button'); if (b) hear(say(HELLO, +b.dataset.k, 0, 3)); }; $('fresh10').onclick = () => { at++; vote = -1; draw(); }; $('line10').oninput = e => { noise = +e.target.value; draw(); };
+      $('vote10').onclick = e => { const b = e.target.closest('button'); if (!b || vote >= 0) return; vote = +b.dataset.k; const c = call(at, noise); all++; you += +(vote === c.who); box += +(c.best === c.who); draw(); };
+      draw(); return draw;
+    } },
   builder: {
     inputs: { a: { name: 'First voice', cls: 'q', about: 'A voice as an arrow.', get: s => s.a }, b: { name: 'Second voice', cls: 'k', about: 'Another voice as an arrow.', get: s => s.b },
       e: { name: 'How clear', cls: 'v', about: 'How clear three moments of the recording are.', get: s => s.scores }, h: { name: 'What they say', cls: 'q', about: 'One number about the voice from each moment.', get: s => s.says },
