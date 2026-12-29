@@ -5,6 +5,8 @@ const LETTERS1 = [...'KRTBXFMQWDHS'], GONE1 = Stat.shuffle(Sig.make(12, i => -0.
 const TEXT3 = 'NASAFBIIBMUSA', KNOWN3 = ['NASA', 'FBI', 'IBM', 'USA'], groups3 = s => { const G = []; [...TEXT3].forEach((c, i) => { if (!i || s.cuts[i] === '1') G.push({ t: '', from: i }); G.at(-1).t += c; }); return G; }, places3 = s => groups3(s).reduce((n, g) => n + (KNOWN3.includes(g.t) ? 1 : g.t.length), 0);
 // Step 4: how long one word takes to say, and how many fit into two seconds.
 const secs4 = s => (0.1 + 0.16 * within(s.syllables, 1, 5)) / within(s.speed, 0.7, 1.8), fits4 = s => Math.floor(2 / secs4(s) + 1e-9);
+// Step 5: five memories and the store they belong to (0 fact, 1 event, 2 skill).
+const STORE5 = [['Paris is the capital of France', 0], ['Your first day at school', 1], ['Riding a bicycle', 2], ['A triangle has three corners', 0], ['Typing without looking', 2]], good5 = s => STORE5.filter(([, k], i) => s.kinds[i] === String(k)).length;
 
 Kit.add({
   id: 'memory', tab: 'Memory', title: 'Why you forget, and why that is fine',
@@ -39,6 +41,13 @@ Kit.add({
       more: 'Alan Baddeley and Graham Hitch called this the <b>phonological loop</b>. It is one part of <b>working memory</b>. The others are a sketchpad for pictures, a boss who decides what gets attention, and a place where it all comes together. Because the parts are separate, you can hold a number in mind and still judge shapes.',
       controls: [{ key: 'syllables', label: 'Syllables per word', min: 1, max: 5, step: 1 }, { key: 'speed', label: 'Speed of talking', min: 0.7, max: 1.8, step: 0.05, show: x => `${n2(x)} times` }],
       try: { say: 'keep five words of three syllables or more.', show: { syllables: 3, speed: 1.6 }, ok: s => s.syllables >= 3 && fits4(s) >= 5, won: 'Only a very fast inner voice can do that.' } },
+    { name: 'That, when and how', title: 'Three kinds of long memory', mode: 'grid', hint: 'Tap a box in each row.',
+      text: 'After an operation, a man known as H.M. could not form new memories of <b>events</b>. Each day he said he had never seen a certain drawing task. Yet his hand got better at it from day to day. So a <b>skill</b> is stored somewhere else. Sort these: a fact, an event, or a skill?',
+      table: s => ({ w: 9.4, h: 6.2, items: [...['fact', 'event', 'skill'].map((t, l) => note('h' + l, 5.4 + l * 1.32, 0, t, { w: 1.22, h: 0.7 })), ...STORE5.flatMap(([t], i) => [{ id: 't' + i, x: 0, y: 0.8 + i * 1.07, w: 5.25, h: 0.97, text: t }, ...[0, 1, 2].map(l => { const on = s.kinds[i] === String(l); return { id: `k${i}${l}`, at: i, l, x: 5.4 + l * 1.32, y: 0.8 + i * 1.07, w: 1.22, h: 0.97, text: on ? '✓' : '·', tone: on ? 'k' : '', tap: true, say: `${t}: ${['fact', 'event', 'skill'][l]}${on ? ', chosen' : ''}` }; })])] }),
+      tap: (s, c) => (c.l === undefined ? null : { kinds: [...s.kinds].map((v, i) => (i === c.at ? String(c.l) : v)).join('') }),
+      rows: s => [['Sorted correctly', good5(s), { max: 5, col: 'k' }]],
+      more: 'Facts are <b>semantic</b> memory, events are <b>episodic</b> memory. Both can be told to others and are called <b>declarative</b>. Skills are <b>procedural</b>: you show them rather than tell them. Facts often begin as events. You no longer know when you learned that Paris is a capital, only that it is.',
+      try: { say: 'sort all five.', show: { kinds: '01202' }, ok: s => good5(s) === 5, won: 'Try to explain in words how you keep your balance on a bicycle.' } },
   ],
   lab: { html: '<p>The experiment for this lesson comes next.</p>', mount() {} },
   builder: { inputs: {}, vary: [], blocks: [], tasks: [] },
