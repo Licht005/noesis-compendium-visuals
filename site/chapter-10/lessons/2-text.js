@@ -6,6 +6,7 @@ const shape = x => Aud.shapes(x).map(c => c.slice(1)), typical = Stat.keep((k, p
 const SPELT = { mama: { say: ['m', 'a', 'm', 'a'], parts: [['m', ['m']], ['a', ['ah']], ['m', ['m']], ['a', ['ah']]] }, show: { say: ['S', ['o', 0.2], ['u', 0.12]], parts: [['sh', ['sh']], ['ow', ['oh']]] }, easy: { say: [['i', 0.2], 'z', ['i', 0.22]], parts: [['ea', ['ee']], ['s', ['z']], ['y', ['ee']]] }, box: { say: ['b', ['a', 0.18], 'k', 's'], parts: [['b', ['b']], ['o', ['ah']], ['x', ['k', 's']]] } };
 // Step 2: "money" in 20 ms pieces and how well each piece fits each of its four sounds.
 const MONEY = Aud.say([['m', 0.13], ['a', 0.2], ['n', 0.14], ['i', 0.29]]), FIT2 = shape(MONEY).map(c => ['m', 'a', 'n', 'i'].map(k => -farOff(c, typical(k, 120)))), N2 = FIT2.length, BEST2 = Aud.cut(FIT2).starts, FILM2 = Aud.look(MONEY, { ear: true, rows: 36 }), borders = s => [s.b1, s.b2, s.b3].map(v => within(v, 3, 97)).sort((a, b) => a - b), partOf = (t, C) => C.filter(c => t >= c).length, agree = s => { const C = borders(s).map(v => Math.round(v / 100 * N2)); return Stat.mean(FIT2.map((_, t) => +(partOf(t, C) === partOf(t, BEST2.slice(1))))) * 100; };
+const LETTERS3 = '-helo';
 
 Kit.add({
   id: 'text', tab: 'Sound to text', title: 'From sound to text',
@@ -27,6 +28,14 @@ Kit.add({
       more: 'The model behind this is the <b>hidden Markov model</b> from <a href="../chapter-05/">chapter 5</a>: stay in a sound or move on to the next. The best cut is found with the <b>Viterbi</b> algorithm. It never tries all cuts one by one. For every piece and every sound it only remembers the best way to get there.',
       controls: [{ key: 'b1', label: 'First border', min: 3, max: 97, step: 1, show: x => `${x}%` }, { key: 'b2', label: 'Second', min: 3, max: 97, step: 1, show: x => `${x}%` }, { key: 'b3', label: 'Third', min: 3, max: 97, step: 1, show: x => `${x}%` }, listen(() => hear(MONEY))],
       try: { say: 'find a cut that agrees with the program for 92 percent or more.', show: { b1: Math.round(BEST2[1] / N2 * 100), b2: Math.round(BEST2[2] / N2 * 100), b3: Math.round(BEST2[3] / N2 * 100) }, ok: s => agree(s) >= 92, won: 'You did by eye what the program does with numbers.' } },
+    { name: 'A sign for nothing new', title: 'Write a letter at every moment', mode: 'grid', hint: 'Tap a box to change its letter.',
+      text: 'Cutting by hand is too much work for millions of recordings. Here is a clever way around it. The program writes one sign for <b>every moment</b>. Then two rules tidy up: <b>repeated</b> signs become one, and after that the <b>dashes</b> are removed. A dash means "nothing new here".',
+      table: s => ({ w: 8.6, h: 4.7, items: [note('n1', 0.2, 0, 'one sign for each moment', { w: 8.2, h: 0.7 }), ...[...s.way].map((c, i) => ({ id: 'c' + i, i, x: 0.3 + i, y: 0.8, w: 0.94, h: 0.94, text: c, tap: true, tone: c === '-' ? '' : 'q', dim: i > 0 && c === s.way[i - 1], say: `Moment ${i + 1}: ${c === '-' ? 'nothing new' : c}` })), note('n2', 0.2, 2.35, 'after tidying up', { w: 8.2, h: 0.7 }), { id: 'out', x: 1.8, y: 3.15, w: 5, h: 1.15, text: Aud.tidy(s.way) || ' ', tone: 'k' }] }),
+      tap: (s, c) => ({ way: [...s.way].map((x, i) => (i === c.i ? LETTERS3[(LETTERS3.indexOf(x) + 1) % 5] : x)).join('') }),
+      rows: s => [['Moments', String(s.way.length)], ['Letters left', String(Aud.tidy(s.way).length)]], worked: 'Pale boxes repeat the sign before them, so they do not count.',
+      more: 'This is <b>CTC</b>, connectionist temporal classification. The dash is called the <b>blank</b>. It has two jobs: it fills pauses, and it keeps double letters apart. Without it, "hello" could never be written with two l.',
+      controls: [{ type: 'button', label: 'All dashes', run: () => ({ way: '--------' }) }],
+      try: { say: 'make the result "hello", with two l.', show: { way: 'hhel-loo' }, ok: s => Aud.tidy(s.way) === 'hello', won: 'The dash between the two l keeps them apart.' } },
   ],
   lab: { html: '', mount() {} },
   builder: {
