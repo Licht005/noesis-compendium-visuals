@@ -9,6 +9,8 @@ const MIXED = Aud.say([['_', 0.08], ['s', 0.16], ['a', 0.24], ['_', 0.12], ['S',
 // Step 4: a voice of 160 Hz repeats after 100 samples.
 const VOICED = Aud.say([['e', 0.3]], { pitch: 160 }).slice(1600, 2400), TOP4 = Math.max(...VOICED.map(Math.abs)), ALIKE = Aud.self(VOICED, 230).map((v, k, R) => v / (800 - k) / (R[0] / 800));
 const EASY = Aud.say([['y'], ['e', 0.1], ['s', 0.13]]);
+// Step 6: the "eh" before and after lifting. The gain of the filter at f Hz is |1 − a · e^(−jω)|.
+const lifted = (f, a) => loud(Aud.throat(Aud.SOUNDS.e.F, f) * Math.hypot(1 - a * Math.cos(TAU * f / 16000), a * Math.sin(TAU * f / 16000))), hill = Stat.keep((a, lo, hi) => Math.max(...span(lo, hi, 100).map(f => lifted(f, a))));
 
 Kit.add({
   id: 'voice', tab: 'Hearing a voice', title: 'What a computer hears in a voice',
@@ -51,6 +53,13 @@ Kit.add({
       more: 'With N samples in all, pieces of length L and a step of H there are ⌊(N − L) ÷ H⌋ + 1 pieces. The fading uses a <b>Hamming window</b>. Why it helps, and why long pieces blur the time while short ones blur the pitch, is shown in <a href="../chapter-09/#time">chapter 9</a>.',
       controls: [{ key: 'len', label: 'Length', min: 10, max: 60, step: 5, show: x => `${x} ms` }, { key: 'hop', label: 'A new one every', min: 5, max: 60, step: 5, show: x => `${x} ms` }, listen(() => hear(EASY))],
       try: { say: 'use the setting most speech programs use: pieces of 25 ms, and 98 of them per second.', show: { len: 25, hop: 10 }, ok: s => s.len === 25 && s.hop === 10, won: 'A new piece every 10 milliseconds. That is quick enough for every sound of speech.' } },
+    { name: 'Lift the highs', title: 'Give the quiet notes a chance', ...DESK,
+      text: 'In a voice, the low notes are much <b>stronger</b> than the high ones. But the high ones tell you which vowel it is. A small trick helps: from every sample, take away a part of the <b>sample before</b>. Slow swings hardly change from one sample to the next, so they shrink. Quick ones stay.',
+      draw: s => { const P = [-3.4, 3.4, 0.7, 3.7], y = v => within((v + 45) / 66, 0, 1), go = a => span(0, 4000, 160).map(f => inPane(P, f / 4000, y(lifted(f, a)))); return [zero('z', P), path('o', go(0), 'q', { w: 2, dash: [6, 5], alpha: 0.8 }), path('n', go(s.a), 'k', { w: 4 }), ...marks('m', P, 0.4, 0, 4000, [0, 1000, 2000, 3000, 4000], x => `${x}`), tag('x', 0, 0.05, 'pitch in Hz', { size: 12 }), dots('p', [[530, 0], [1850, 1]].map(([f]) => inPane(P, f / 4000, y(lifted(f, s.a)))), 'v', { size: 6 }), tag('t', 3.4, 4.7, 'dashed: before', { align: 'right', col: 'q' })]; },
+      rows: s => [['First peak', `${n2(hill(s.a, 300, 800), 0)} dB`], ['Second peak', `${n2(hill(s.a, 1500, 2200), 0)} dB`]],
+      more: 'The formula is y[n] = x[n] − a · x[n − 1], and a is usually 0.97. It is called <b>pre-emphasis</b>. The older chains always had it. Large neural networks often leave it out, because they can learn to do the same.',
+      controls: [{ key: 'a', label: 'How much to take away', min: 0, max: 0.97, step: 0.01 }], sweep: { key: 'a', path: [0, 0.6], ms: 5000 },
+      try: { say: 'make the second peak at least as strong as the first.', show: { a: 0.97 }, ok: s => hill(s.a, 1500, 2200) >= hill(s.a, 300, 800), won: 'Now both peaks are easy to see.' } },
   ],
   lab: { html: '', mount() {} },
   builder: {
