@@ -6,6 +6,8 @@ const READ1 = [['Dr.', ['', 'drive', 'doctor'], '2'], ['24', ['', 'two four', 't
 const OUGH = [['though', 'oh'], ['dough', 'oh'], ['through', 'oo'], ['cough', 'off'], ['trough', 'off'], ['rough', 'uff'], ['tough', 'uff'], ['enough', 'uff']], RULES2 = [['oh', 'oh'], ['oo', 'oo'], ['off', 'off'], ['uff', 'uff'], ['book', 'Look it up']], good2 = s => OUGH.filter(([, r]) => s.rule === 'book' || r === s.rule).length;
 // Step 3: the four sounds of "hello" and how many milliseconds each one lasts.
 const HELLO = ['h', 'e', 'l', 'o'], NAMED3 = ['h', 'eh', 'l', 'oh'], long3 = s => [0, 1, 2, 3].map(i => within(s['d' + i], 30, 400)), all3 = s => long3(s).reduce((a, b) => a + b, 0);
+// Step 4: the melody of "okay", four heights with straight lines in between.
+const tune4 = s => [s.p0, s.p1, s.p2, s.p3].map(v => within(v, 70, 260)), along4 = (P, u) => { const i = Math.min(2, Math.floor(u * 3)), f = u * 3 - i; return P[i] + (P[i + 1] - P[i]) * f; }, OKAY = [['o', 0.2], ['k', 0.09], ['e', 0.2], ['i', 0.16]];
 
 Kit.add({
   id: 'speak', tab: 'Text to voice', title: 'From text to a voice',
@@ -33,6 +35,13 @@ Kit.add({
       more: 'A small network guesses the lengths. It learns them from recordings in which each sound was marked, often with the cutting method from lesson 2. This step is called the <b>length regulator</b>. Because the lengths are known, all pieces can be calculated <b>at the same time</b>, as in FastSpeech. That is quick, and no word gets lost.',
       controls: [...NAMED3.map((t, i) => ({ key: 'd' + i, label: `"${t}"`, min: 30, max: 400, step: 10, show: x => `${x} ms` })), listen(s => hear(Aud.say(HELLO.map((k, i) => [k, long3(s)[i] / 1000]))))],
       try: { say: 'say it slowly: at least 700 ms, and more than half of that for the "oh".', show: { d0: 80, d1: 120, d2: 100, d3: 400 }, ok: s => all3(s) >= 700 && long3(s)[3] > all3(s) / 2, won: 'Hellooo. Mostly vowels get longer when we speak slowly.' } },
+    { name: 'Melody', title: 'A question goes up', ...DESK, hint: 'Drag the orange dots up and down, then listen.',
+      text: 'Say "okay." and then "okay?" The sounds are the same, only the <b>melody</b> is different. Drag the dots to draw how high the voice is over time. When the end goes <b>up</b>, English listeners usually hear a question. When it falls, they hear that you are done.',
+      draw: s => { const P = tune4(s), Y = v => 0.7 + (v - 70) / 190 * 3.7, X = i => -3 + i * 2; return [...[100, 150, 200, 250].map((v, i) => [path('g' + i, [[-3.4, Y(v)], [3.4, Y(v)]], 'soft', { w: 1, alpha: 0.35 }), tag('n' + i, -3.5, Y(v), String(v), { size: 12, align: 'right' })]).flat(), path('l', P.map((v, i) => [X(i), Y(v)]), 'k', { w: 4 }), ...P.map((v, i) => dots('d' + i, [[X(i), Y(v)]], 'k', { size: 8, grab: 'p' + i })), ...['o', 'k', 'a', 'y'].map((t, i) => tag('t' + i, X(i), 0.25, t, { size: 18, col: 'q' })), tag('hz', -3.5, 4.75, 'Hz', { size: 12, align: 'right' })]; },
+      rows: s => { const P = tune4(s), up = P[3] - P[2]; return [['The end goes', up, { max: 190, both: true, col: 'k' }], ['Sounds like', up > 25 ? 'a question' : up < -10 ? 'a statement' : 'neither, a bit flat']]; }, worked: 'The first row is in Hz, up to the right, down to the left.',
+      more: 'Pitch, length and loudness together are called <b>prosody</b>. One sentence can be read in many good ways, so there is no single right answer to learn. A model that takes the <b>average</b> of all of them sounds flat. That is a reason why newer systems make a random choice from what they have learned.',
+      controls: [0, 1, 2, 3].map(i => ({ key: 'p' + i, label: ['Start', 'Second', 'Third', 'End'][i], min: 70, max: 260, step: 5, show: x => `${x} Hz`, drag: p => 70 + (p[1] - 0.7) / 3.7 * 190 })).concat(listen(s => { const P = tune4(s); hear(Aud.say(OKAY, { pitch: u => along4(P, u) })); })),
+      try: { say: 'turn it into a question.', show: { p2: 120, p3: 215 }, ok: s => tune4(s)[3] - tune4(s)[2] > 25, won: 'Press Listen. Okay?' } },
   ],
   lab: { html: '', mount() {} },
   builder: {
