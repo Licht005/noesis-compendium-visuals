@@ -7,6 +7,7 @@ const SPELT = { mama: { say: ['m', 'a', 'm', 'a'], parts: [['m', ['m']], ['a', [
 // Step 2: "money" in 20 ms pieces and how well each piece fits each of its four sounds.
 const MONEY = Aud.say([['m', 0.13], ['a', 0.2], ['n', 0.14], ['i', 0.29]]), FIT2 = shape(MONEY).map(c => ['m', 'a', 'n', 'i'].map(k => -farOff(c, typical(k, 120)))), N2 = FIT2.length, BEST2 = Aud.cut(FIT2).starts, FILM2 = Aud.look(MONEY, { ear: true, rows: 36 }), borders = s => [s.b1, s.b2, s.b3].map(v => within(v, 3, 97)).sort((a, b) => a - b), partOf = (t, C) => C.filter(c => t >= c).length, agree = s => { const C = borders(s).map(v => Math.round(v / 100 * N2)); return Stat.mean(FIT2.map((_, t) => +(partOf(t, C) === partOf(t, BEST2.slice(1))))) * 100; };
 const LETTERS3 = '-helo';
+const table4 = Stat.keep((word, T) => { const abc = ['-', ...new Set(word)].join(''); return Aud.ways(Sig.make(T, () => Array(abc.length).fill(1)), abc, word); });
 
 Kit.add({
   id: 'text', tab: 'Sound to text', title: 'From sound to text',
@@ -36,6 +37,13 @@ Kit.add({
       more: 'This is <b>CTC</b>, connectionist temporal classification. The dash is called the <b>blank</b>. It has two jobs: it fills pauses, and it keeps double letters apart. Without it, "hello" could never be written with two l.',
       controls: [{ type: 'button', label: 'All dashes', run: () => ({ way: '--------' }) }],
       try: { say: 'make the result "hello", with two l.', show: { way: 'hhel-loo' }, ok: s => Aud.tidy(s.way) === 'hello', won: 'The dash between the two l keeps them apart.' } },
+    { name: 'Count all the ways', title: 'Many ways lead to the same word', mode: 'grid',
+      text: 'Which row of signs should the program learn for "cat"? <b>Any</b> that tidies up to "cat". There are many. Each box counts the ways to be at that sign at that moment. It adds up only the boxes from <b>one moment earlier</b>. So the whole table is quick to fill, and the last two orange boxes give the answer.',
+      table: s => { const T = Math.round(within(s.moments, 3, 8)), { L, A } = table4(s.target, T), n = L.length; return { w: Math.max(6, T) + 1.2, h: n * 0.8 + 0.8, items: [...Sig.make(T, t => note('m' + t, 1.1 + t, 0, String(t + 1), { w: 0.94, h: 0.7 })), ...L.flatMap((c, i) => [note('l' + i, 0.1, 0.75 + i * 0.8, c, { w: 0.9, h: 0.74, tone: c === '-' ? '' : 'q' }), ...Sig.make(T, t => ({ id: `c${i}_${t}`, x: 1.1 + t, y: 0.75 + i * 0.8, w: 0.94, h: 0.74, text: String(A[t][i]), dim: !A[t][i], tone: t === T - 1 && i >= n - 2 ? 'k' : '' }))])] }; },
+      rows: s => { const T = Math.round(within(s.moments, 3, 8)), k = new Set(s.target).size + 1; return [['Ways to write it', `<b>${many(table4(s.target, T).total)}</b>`], ['All possible rows', many(k ** T)]]; }, worked: 'From left to right are the moments, from top to bottom the signs in order.',
+      more: 'In training the boxes hold <b>chances</b> instead of ones. The sum is then the chance of the word over all ways, and the program learns to make it larger. This is the <b>forward algorithm</b>. The same letter twice needs a dash in between, so "see" allows fewer ways than "cat".',
+      controls: [{ type: 'choice', key: 'target', label: 'Word', options: [['go', 'go'], ['cat', 'cat'], ['see', 'see']] }, { key: 'moments', label: 'Moments', min: 3, max: 8, step: 1 }], sweep: { key: 'moments', path: [3, 8], ms: 5000, whole: true },
+      try: { say: 'find the shortest recording in which "see" still fits, in just one way.', show: { target: 'see', moments: 4 }, ok: s => s.target === 'see' && Math.round(s.moments) === 4, won: 'Four moments: s, e, dash, e. In three moments there is no room for the dash.' } },
   ],
   lab: { html: '', mount() {} },
   builder: {
