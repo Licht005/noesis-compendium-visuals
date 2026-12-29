@@ -12,6 +12,7 @@ const EASY = Aud.say([['y'], ['e', 0.1], ['s', 0.13]]);
 // Step 6: the "eh" before and after lifting. The gain of the filter at f Hz is |1 − a · e^(−jω)|.
 const lifted = (f, a) => loud(Aud.throat(Aud.SOUNDS.e.F, f) * Math.hypot(1 - a * Math.cos(TAU * f / 16000), a * Math.sin(TAU * f / 16000))), hill = Stat.keep((a, lo, hi) => Math.max(...span(lo, hi, 100).map(f => lifted(f, a))));
 const BEEP = f => Sig.make(6400, i => Math.sin(TAU * f * i / 16000));
+const WALL = Stat.keep(n => Sig.make(n, i => Aud.corners(i, n, 0, 8000)));
 
 Kit.add({
   id: 'voice', tab: 'Hearing a voice', title: 'What a computer hears in a voice',
@@ -68,6 +69,13 @@ Kit.add({
       more: 'This ruler is the <b>mel scale</b>: m = 2595 · log₁₀(1 + f ÷ 700). It comes from listening tests and there are several versions of it. Up to about 1000 Hz it is nearly even. Far above that, equal steps mean equal <b>ratios</b>, as with octaves.',
       controls: [{ key: 'tone', label: 'Tone', min: 100, max: 8000, step: 20, show: x => `${many(x)} Hz`, drag: p => (p[0] + 3.3) / 6.6 * 8000 }, listen(s => hear(BEEP(s.tone)))],
       try: { say: 'find the tone that lies in the middle of the ear’s ruler.', show: { tone: 1760 }, ok: s => Math.abs(Aud.mel(s.tone) / Aud.mel(8000) - 0.5) < 0.012, won: 'About 1,770 Hz. Three quarters of the Hz ruler lie above the middle of your hearing.' } },
+    { name: 'Buckets', title: 'Collect the notes in buckets', ...DESK,
+      text: 'One piece of sound has 257 bars in its spectrum. That is more than we need. So we put them into <b>buckets</b>. On the ear’s ruler all buckets have the same width. In Hz that means <b>narrow</b> buckets for low notes and <b>wide</b> ones for high notes. Each bucket gives one number.',
+      draw: s => { const P = [-3.4, 3.4, 0.9, 3.1], C = WALL(s.n); return [zero('z', P), ...Sig.make(40, i => { const c = C[i], p = c ? c.map((f, k) => inPane(P, f / 8000, +(k === 1))) : [[-3.4, 0.9], [-3.4, 0.9], [-3.4, 0.9]]; return path('b' + i, p, i % 2 ? 'k' : 'q', { w: 2.2, alpha: c ? 0.95 : 0.011 }); }), ...marks('m', P, 0.6, 0, 8000, [0, 2000, 4000, 6000, 8000], x => `${x}`), tag('x', 0, 0.2, 'pitch in Hz', { size: 12 })]; },
+      rows: s => { const C = WALL(s.n), w = c => `${many(c[2] - c[0])} Hz wide`; return [['Numbers per piece', `257 → <b>${s.n}</b>`], ['First bucket', w(C[0])], ['Last bucket', w(C.at(-1))]]; },
+      more: 'The triangles are the <b>mel filter bank</b>. A note near the tip of a triangle counts fully, one near its foot hardly at all. Neighbours overlap by half, so every note between the first and the last tip counts exactly once in total. Speech programs use between 40 and 128 buckets.',
+      controls: [{ key: 'n', label: 'Buckets', min: 4, max: 40, step: 1 }], sweep: { key: 'n', path: [4, 30], ms: 6000, whole: true },
+      try: { say: 'use enough buckets to make the first one narrower than 100 Hz.', show: { n: 40 }, ok: s => WALL(s.n)[0][2] < 100, won: 'Now two low notes close together land in different buckets.' } },
   ],
   lab: { html: '', mount() {} },
   builder: {
