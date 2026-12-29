@@ -13,6 +13,8 @@ const many5 = Stat.keep(a => { const up = Array(16).fill(0), down = Array(16).fi
 const stay6 = s => within(s.fav, 0, 10), nights6 = s => Math.round(within(s.nights, 1, 30)), try6 = (f, n) => (5 + (n - 1) * (100 + f * f) / 20) / n;
 // Step 7: rocket A mostly flies to the left planet, B mostly to the right one.
 const next7 = s => ({ habit: s.gold === 'yes' ? s.rocket : s.rocket === 'A' ? 'B' : 'A', plan: (s.gold === 'yes') === (s.planet === 'left') ? 'A' : 'B' });
+// Step 8: a town of 25 rooms and a wall with no door between the second and the third column.
+const WALL8 = [0, 1, 2, 3, 4].map(y => [y * 5 + 1, y * 5 + 2]), town8 = Stat.keep((wall, g) => Mind.visits(Mind.town(5, 5, wall === 'yes' ? WALL8 : []), g), 80), row8 = s => town8(s.wall, +within(s.ahead, 0, 0.97).toFixed(2))[room8(s)], room8 = s => Math.round(within(s.home[1], 0, 4)) * 5 + Math.round(within(s.home[0], 0, 4)), right8 = s => { const m = row8(s), t = m.reduce((a, b) => a + b, 0); return m.reduce((a, v, i) => a + (i % 5 > 1 ? v : 0), 0) / t; };
 
 Kit.add({
   id: 'choose', tab: 'Choosing', title: 'How you choose, and how you read others',
@@ -68,6 +70,14 @@ Kit.add({
       more: 'This is the <b>two-step task</b> of Nathaniel Daw. In reinforcement learning the habit is called <b>model-free</b> and the planner <b>model-based</b>. Real people show a mix of both. Under stress or when tired, habit gains ground. That is why you sometimes find yourself on the way to work on a Saturday.',
       controls: [{ type: 'choice', key: 'rocket', label: 'You flew', options: [['A', 'A'], ['B', 'B']] }, { type: 'choice', key: 'planet', label: 'You landed', options: [['left', 'Left'], ['right', 'Right']] }, { type: 'choice', key: 'gold', label: 'You found', options: [['yes', 'Gold'], ['no', 'Nothing']] }],
       try: { say: 'find a flight after which habit and planner disagree.', show: { rocket: 'A', planet: 'right', gold: 'yes' }, ok: s => { const n = next7(s); return n.habit !== n.plan; }, won: 'They only disagree after a rare landing. This is how researchers tell them apart.' } },
+    { name: 'Where will you be?', title: 'A map of your future', ...DESK, hint: 'Drag the pink dot.',
+      text: 'A town with 25 rooms. You start at the pink dot and wander about at random. The darker a room, the <b>more often</b> you will be there. This is not a map of distances but of <b>expectations</b>. Look further ahead and it spreads. Now build a wall: rooms that are close by are suddenly far away.',
+      drag: (s, key, p) => (key === 'home8' ? { home: [within(Math.round((p[0] + 1.8) / 0.9), 0, 4), within(Math.round((4.3 - p[1]) / 0.9), 0, 4)] } : null),
+      draw: s => { const m = row8(s), top = Math.max(...m), i = room8(s), X = k => -1.8 + 0.9 * k, Y = k => 4.3 - 0.9 * k; return [{ ...heat('h', [0, 1, 2, 3, 4].map(y => m.slice(y * 5, y * 5 + 5).map(v => Math.sqrt(v / top))), [-2.25, 2.25, 0.25, 4.75], 'k') }, ...[0, 1, 2, 3, 4, 5].flatMap(k => [path('v' + k, [[X(k) - 0.45, 0.25], [X(k) - 0.45, 4.75]], 'soft', { w: 0.8, alpha: 0.6 }), path('w' + k, [[-2.25, Y(k) + 0.45], [2.25, Y(k) + 0.45]], 'soft', { w: 0.8, alpha: 0.6 })]), path('wall', [[X(2) - 0.45, 0.2], [X(2) - 0.45, 4.8]], 'ink', { w: 7, alpha: s.wall === 'yes' ? 1 : 0.011 }), dots('s', [[X(i % 5), Y(Math.floor(i / 5))]], 'v', { size: 9, grab: 'home8' })]; },
+      rows: s => [['Time in the three right columns', right8(s) * 100, { max: 100, col: 'k' }]], worked: 'In percent of all future visits, where later ones count less.',
+      more: 'This is the <b>successor representation</b> of Peter Dayan. All rooms together form a table: M = I + γT + γ²T² + … = (I − γT)⁻¹, where T holds the chances of each single step. Cells in the <b>hippocampus</b> of rats that stand for a place behave much like this. Their fields bend around walls.',
+      controls: [{ key: 'ahead', label: 'How far ahead', min: 0, max: 0.97, step: 0.01 }, { type: 'choice', key: 'wall', label: 'Wall', options: [['no', 'None'], ['yes', 'Built']] }], sweep: { key: 'ahead', path: [0, 0.95], ms: 4500 },
+      try: { say: 'start in the second column, look at least 0.9 ahead, and still never expect to be in the three right columns.', show: { home: [1, 2], ahead: 0.9, wall: 'yes' }, ok: s => s.wall === 'yes' && room8(s) % 5 === 1 && s.ahead >= 0.9 && right8(s) < 1e-9, won: 'One step away on paper, out of reach in the map of your future.' } },
   ],
   lab: { html: '<p>The experiment for this lesson comes next.</p>', mount() {} },
   builder: { inputs: {}, vary: [], blocks: [], tasks: [] },
