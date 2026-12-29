@@ -15,6 +15,8 @@ const BEEP = f => Sig.make(6400, i => Math.sin(TAU * f * i / 16000));
 const WALL = Stat.keep(n => Sig.make(n, i => Aud.corners(i, n, 0, 8000)));
 // Step 9: the average of the middle pieces of an "eh" in 24 buckets.
 const STEADY = (who, pitch, n = 24) => { const P = Aud.power(Aud.lift(Aud.say([[who, 0.3]], { pitch })).slice(1600, 3600)); return Aud.bank(n, 512, 16000).map(w => Stat.mean(P.map(p => V.dot(w, p)))); }, SOFT9 = STEADY('e', 120), TOP9 = Math.max(...SOFT9);
+// Step 10: a few words with both pictures.
+const WORDS = { yoyo: ['Yo-yo', [['y'], ['o', 0.17], ['y'], ['o', 0.26]]], show: ['Show', [['S'], ['o', 0.2], ['u', 0.14]]], money: ['Money', [['m'], ['a', 0.13], ['n'], ['i', 0.24]]], easy: ['Easy', [['i', 0.2], ['z'], ['i', 0.24]]] }, SPOKEN = Object.fromEntries(Object.entries(WORDS).map(([k, [, l]]) => [k, Aud.say([['_', 0.05], ...l, ['_', 0.06]], { pitch: u => 135 - 35 * u })])), photo10 = Stat.keep((k, r) => Aud.look(SPOKEN[k], { ear: r === 'ear', rows: 40, top: 8000 })), FILM = [-3, 3.4, 0.5, 4.4];
 
 Kit.add({
   id: 'voice', tab: 'Hearing a voice', title: 'What a computer hears in a voice',
@@ -85,6 +87,13 @@ Kit.add({
       more: 'If all samples are multiplied by g, the power in every bucket is multiplied by g², and its logarithm grows by 2 · log g, the same for all buckets. Our ears work in a similar way: they notice <b>ratios</b>. That is also why loudness is measured in decibels.',
       controls: [{ type: 'choice', key: 'scale', label: 'Show', options: [['plain', 'The power'], ['log', 'Its logarithm']] }, { key: 'quiet', label: 'Loudness', min: 0.02, max: 1, step: 0.02, show: x => `${n2(x * 100, 0)}%` }], sweep: { key: 'quiet', path: [1, 0.02], ms: 5000 },
       try: { say: 'turn the voice down to 10% or less, but keep the shape visible.', show: { quiet: 0.1, scale: 'log' }, ok: s => s.quiet <= 0.1 && s.scale === 'log', won: 'The two hills of the "eh" are still there.' } },
+    { name: 'The finished picture', title: 'What a speech program looks at', ...DESK,
+      text: 'Now put it together: short pieces, buckets, logarithm. The result is a small <b>picture of the word</b>, with time from left to right and low notes at the bottom. Switch to the ear’s ruler: the part where vowels differ gets more <b>room</b>. A hiss is a cloud near the top.',
+      draw: s => [heat('h' + s.word + s.ruler, photo10(s.word, s.ruler), FILM, 'q'), rim('r', FILM), ...(s.ruler === 'ear' ? [500, 1000, 2000, 4000, 7000] : [1000, 2000, 4000, 6000]).map((f, i) => { const u = s.ruler === 'ear' ? (Aud.mel(f) - Aud.mel(60)) / (Aud.mel(8000) - Aud.mel(60)) : f / 8000; return tag('f' + i, -3.1, 0.5 + 3.9 * u, String(f), { size: 12, align: 'right' }); }), tag('t', 0.2, 0.2, 'time', { size: 12 }), tag('hz', -3.75, 4.65, 'pitch in Hz', { size: 12, align: 'left' })],
+      rows: s => [['Samples', many(SPOKEN[s.word].length)], ['Fields of the picture', `40 × ${photo10(s.word, s.ruler)[0].length} = ${many(40 * photo10(s.word, s.ruler)[0].length)}`]],
+      more: 'This is the <b>log-mel spectrogram</b>, the usual input of modern speech recognisers. Whisper, for example, uses 80 buckets, with pieces of 25 ms every 10 ms. From here on, speech is a picture, and much of what you know from <a href="../chapter-08/">computer vision</a> works for it.',
+      controls: [{ type: 'choice', key: 'word', label: 'Word', options: Object.entries(WORDS).map(([k, v]) => [k, v[0]]) }, { type: 'choice', key: 'ruler', label: 'Ruler', options: [['hz', 'Hz'], ['ear', 'Ear']] }, listen(s => hear(SPOKEN[s.word]))],
+      try: { say: 'find the word that begins with a hiss.', show: { word: 'show' }, ok: s => s.word === 'show', won: 'The "sh" is the cloud at the left. It has no lines, because nothing buzzes.' } },
   ],
   lab: { html: '', mount() {} },
   builder: {
