@@ -118,7 +118,34 @@ Kit.add({
       controls: [{ key: 'chunk', label: 'Length of a chunk', min: 1, max: 400, step: 1 }], sweep: { key: 'chunk', path: [400, 50], ms: 6000, whole: true },
       try: { say: 'find the chunk length with the least work.', show: { chunk: 20 }, ok: s => work12(s).all === 40, won: '40 looks in place of 400.' } },
   ],
-  lab: { html: '', mount() {} },
+  lab: {
+    html: `<div class="split"><div><h2>Three people, one row of microphones</h2><p>Everybody talks at once. Drag on the picture to aim the microphones, then listen. The recording of each microphone is calculated from the way the sound travels, and your aim changes only the delays.</p>
+      <label>Microphones: <output id="mico"></output><input id="mic10" type="range" min="1" max="12" step="1"></label>
+      <label>Space between them: <output id="gapo"></output><input id="gap10" type="range" min="2" max="16" step="1"></label>
+      <div class="pick"><span>Aim at</span><div id="goal10"></div></div>
+      <div id="loud10"></div><p id="tell10" aria-live="polite"></p>
+      <p><button id="hear10" class="solid">Listen</button> <button id="raw10" class="quiet">One microphone</button></p></div>
+      <div><canvas id="room10" style="aspect-ratio:1.25;cursor:grab;touch-action:none" role="img" aria-label="Room from above with three people and a row of microphones. Drag to aim"></canvas></div></div>`,
+    mount() {
+      const E = easel($('room10')), CAST = [{ n: 'Ada', d: -55, col: 'q', say: [['m'], ['a', 0.2], ['m'], ['a', 0.24], ['_', 0.08], ['m'], ['i', 0.24]], o: { pitch: 115 } }, { n: 'Bo', d: 5, col: 'k', say: [['n'], ['o', 0.22], ['_', 0.05], ['n'], ['o', 0.22], ['_', 0.05], ['n'], ['o', 0.24]], o: { pitch: 175, size: 1.08 } }, { n: 'Cleo', d: 50, col: 'v', say: [['y'], ['e', 0.14], ['s'], ['_', 0.08], ['y'], ['e', 0.14], ['s'], ['_', 0.1]], o: { pitch: 235, size: 1.16 } }];
+      let mics = 6, gap = 6, aim = -20, held = false; const LONG = 15000, voice = Stat.keep(i => { const x = evenly(Aud.say(CAST[i].say, CAST[i].o)); return Sig.make(LONG, k => x[k] || 0); });
+      // One person as the whole row hears them: copies with small delays, added up.
+      const part = Stat.keep((i, m, g, a) => { const x = voice(i), out = Array(LONG).fill(0), step = 16000 * g / 100 * (Math.sin(CAST[i].d * Math.PI / 180) - Math.sin(a * Math.PI / 180)) / 343; for (let j = 0; j < m; j++) { const t = (j - (m - 1) / 2) * step, k = Math.floor(t), f = t - k; for (let n = 0; n < LONG; n++) out[n] += ((x[n - k] || 0) * (1 - f) + (x[n - k - 1] || 0) * f) / m; } return { x: out, loud: Sig.rms(out) / Sig.rms(x) }; });
+      const TONES = [400, 700, 1100, 1700, 2500], ear = d => Math.sqrt(Stat.mean(TONES.map(f => Aud.beam(mics, gap / 100, f, aim, d) ** 2)));
+      $('goal10').innerHTML = CAST.map((p, i) => `<button data-k="${i}">${p.n}</button>`).join(''); $('loud10').innerHTML = CAST.map((p, i) => `<div class="row"><span>${p.n}</span><span class="bar"><b id="l10${i}" style="left:0;background:var(--${p.col})"></b></span><span class="n" id="m10${i}"></span></div>`).join('');
+      function draw() {
+        $('mic10').value = mics; $('gap10').value = gap; $('mico').textContent = mics; $('gapo').textContent = `${gap} cm`; for (const b of $('goal10').children) b.setAttribute('aria-pressed', CAST[b.dataset.k].d === aim);
+        const L = CAST.map((_, i) => part(i, mics, gap, aim).loud), best = L.indexOf(Math.max(...L)), rest = Math.max(...L.filter((_, i) => i !== best)); L.forEach((v, i) => { $('l10' + i).style.width = `${Math.min(100, v * 100)}%`; $('m10' + i).textContent = `${n2(v * 100, 0)}%`; }); $('tell10').textContent = L[best] > 1.6 * rest ? `${CAST[best].n} stands out clearly.` : L[best] > 1.2 * rest ? `${CAST[best].n} is a bit louder than the others.` : 'Nobody stands out yet.';
+        const [W, H] = E.begin(); if (!W) return; const soft = E.hue('soft'), ink = E.hue('ink'), R = Math.min(W * 0.42, H * 0.74), O = [W / 2, H - 34], at = (d, r) => [O[0] + r * R * Math.sin(d * Math.PI / 180), O[1] - r * R * Math.cos(d * Math.PI / 180)];
+        E.line(span(-90, 90, 60).map(d => at(d, 1)), soft, 1); E.line([at(-90, 1), at(90, 1)], soft, 1); const ring = span(-90, 90, 120).map(d => at(d, ear(d))); E.c.beginPath(); E.c.moveTo(...O); ring.forEach(p => E.c.lineTo(...p)); E.c.closePath(); E.c.globalAlpha = 0.16; E.c.fillStyle = ink; E.c.fill(); E.c.globalAlpha = 1; E.line(ring, ink, 2.5); E.line([O, at(aim, 1)], soft, 1.5);
+        for (const p of CAST) { const q = at(p.d, 1.1); E.dot(q, 11, E.hue(p.col)); E.c.font = '600 15px "Hanken Grotesk",sans-serif'; E.text(p.n, q[0], q[1] - 22, E.hue(p.col), 'center'); } for (let i = 0; i < mics; i++) E.dot([O[0] + (i - (mics - 1) / 2) * gap * W / 420, O[1]], 4, ink); E.dot(at(aim, 1), 7, ink); E.text('microphones', O[0], H - 12, soft, 'center');
+      }
+      const pad = $('room10'), turn = e => { const [x, y] = E.at(e), b = pad.getBoundingClientRect(); aim = Math.round(within(Math.atan2((x - 0.5) * b.width, Math.max(1, (1 - y) * b.height - 34)) * 180 / Math.PI, -90, 90)); draw(); };
+      pad.onpointerdown = e => { pad.setPointerCapture(e.pointerId); held = true; turn(e); }; pad.onpointermove = e => { if (held) turn(e); }; pad.onpointerup = pad.onpointercancel = () => { held = false; };
+      $('mic10').oninput = e => { mics = +e.target.value; draw(); }; $('gap10').oninput = e => { gap = +e.target.value; draw(); }; $('goal10').onclick = e => { const b = e.target.closest('button'); if (b) { aim = CAST[b.dataset.k].d; draw(); } };
+      const all = m => CAST.map((_, i) => part(i, m, gap, aim).x).reduce(V.add); $('hear10').onclick = () => hear(all(mics)); $('raw10').onclick = () => hear(all(1));
+      draw(); return draw;
+    } },
   builder: {
     inputs: { A: { name: 'Mixing', cls: 'k', about: 'How loud each of two sounds arrives at each of two microphones. One row for each microphone.', get: s => s.mix.map((r, i) => r.map((v, j) => (i === j ? 2 + Math.abs(v) : v / 2))) }, x: { name: 'Microphones', cls: 'q', about: 'One sample from both microphones.', get: s => s.heard },
       g: { name: 'Guess', cls: 'k', about: 'The sound a program gives back.', get: s => s.g }, t: { name: 'True sound', cls: 'q', about: 'The sound we wanted.', get: s => s.real.map((v, i) => (i ? v : Math.abs(v) + 1)) },
