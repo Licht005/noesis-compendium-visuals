@@ -21,6 +21,8 @@ const WORDS = { yoyo: ['Yo-yo', [['y'], ['o', 0.17], ['y'], ['o', 0.26]]], show:
 const RAW11 = STEADY('e', 200, 40).map(v => Math.log(v)), COS11 = Aud.dct(RAW11), smooth = Stat.keep(k => Aud.undct(COS11.slice(0, k), 40)), gap11 = k => Stat.mean(smooth(k).map((v, i) => Math.abs(v - RAW11[i]))), LOW11 = Math.min(...RAW11), HIGH11 = Math.max(...RAW11);
 // Step 12: 13 numbers for a vowel, without the first one, which is the loudness.
 const thirteen = Stat.keep((who, pitch) => Aud.dct(STEADY(who, pitch, 26).map(v => Math.log(v)), 13).map((v, i) => (i ? v : 0))), apart = s => V.len(V.sub(thirteen('a', 120), thirteen(s.who2, s.high2)));
+// Step 13: the second number of "yo-yo" over time, and its change per piece, from two pieces before to two after.
+const TRACK = Aud.shapes(SPOKEN.yoyo).map(c => c[2]), CHANGE = TRACK.map((_, i) => { const g = k => TRACK[within(i + k, 0, TRACK.length - 1)]; return (g(1) - g(-1) + 2 * (g(2) - g(-2))) / 10; }), MOST = Math.max(...CHANGE.map(Math.abs)), piece13 = s => within(Math.round(s.at * (TRACK.length - 1)), 0, TRACK.length - 1);
 
 Kit.add({
   id: 'voice', tab: 'Hearing a voice', title: 'What a computer hears in a voice',
@@ -112,6 +114,13 @@ Kit.add({
       more: 'The first of the 13 numbers is the loudness, so it is left out here. A real second speaker also has a shorter or longer throat, which moves the hills. That is why speech programs still need <b>many</b> different voices to learn from, and why the same numbers can also be used to tell speakers apart, as in lesson 4.',
       controls: [{ key: 'high2', label: 'Pitch of the second voice', min: 90, max: 260, step: 10, show: x => `${x} Hz` }, { type: 'choice', key: 'who2', label: 'Its vowel', options: VOWELS }, listen(s => hear([...Aud.say([['a', 0.35], ['_', 0.15]], { pitch: 120 }), ...Aud.say([[s.who2, 0.35]], { pitch: s.high2 })]), 'Listen to both')], sweep: { key: 'high2', path: [90, 260], ms: 5000, whole: 10 },
       try: { say: 'make the distance larger than 6.', show: { who2: 'i' }, ok: s => apart(s) > 6, won: 'Another vowel changes much more than another pitch.' } },
+    { name: 'What changes', extra: true, title: 'Speech lives from change', ...DESK, hint: 'Drag the pink dot.',
+      text: 'One piece alone says little about "yo-yo". The word is a <b>movement</b>: the mouth opens, closes and opens again. So older systems added the <b>change</b> of each number to the list. The upper curve is one of the 13 numbers over time, the lower one says how fast it moves.',
+      draw: s => { const P = [-3.4, 3.4, 3.4, 1], Q = [-3.4, 3.4, 1.1, 0.8], m = Stat.mean(TRACK), r = Math.max(...TRACK.map(v => Math.abs(v - m))), i = piece13(s), u = i / (TRACK.length - 1); return [title('t1', P, 4.75, 'one number over time'), zero('z', P), wave('a', TRACK.map(v => (v - m) / r), P, 'q', { w: 3.4 }), title('t2', Q, 2.15, 'how fast it changes'), zero('z2', Q), wave('b', CHANGE.map(v => v / MOST), Q, 'k', { w: 3.4 }), segs('l', [inPane(Q, u, -1), inPane(P, u, 1)], 'v', { w: 1.6 }), dots('d', [inPane(Q, u, -1)], 'v', { size: 7, grab: 'at' })]; },
+      rows: s => [['Number', n2(TRACK[piece13(s)])], ['Change', CHANGE[piece13(s)], { max: MOST, both: true, col: 'k' }]],
+      more: 'These are the <b>delta</b> features. Do it twice and you get delta-deltas, the change of the change. 13 + 13 + 13 = 39 numbers per piece was the standard for many years. A network that sees many pieces at once can work out such changes by itself.',
+      controls: [{ key: 'at', label: 'Moment', min: 0, max: 1, step: 0.01, drag: p => (p[0] + 3.4) / 6.8 }, listen(() => hear(SPOKEN.yoyo))], sweep: { key: 'at', path: [0, 1], ms: 7000 },
+      try: { say: 'find the moment of the fastest change, up or down.', show: { at: +(CHANGE.findIndex(v => Math.abs(v) === MOST) / (TRACK.length - 1)).toFixed(2) }, ok: s => Math.abs(CHANGE[piece13(s)]) > 0.93 * MOST, won: 'Here the mouth moves quickly from one sound to the next.' } },
   ],
   lab: { html: '', mount() {} },
   builder: {
