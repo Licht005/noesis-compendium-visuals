@@ -41,6 +41,11 @@ const Mind = {
   walk(v, a, seed, { z = 0, dt = 0.01, most = 1000 } = {}) { const r = Stat.rng(seed), out = [z]; while (Math.abs(out.at(-1)) < a && out.length < most) out.push(out.at(-1) + v * dt + Math.sqrt(dt) * Stat.gauss(r)); return out; },
   share: (v, a, z = 0) => (Math.abs(v) < 1e-9 ? (z + a) / (2 * a) : (1 - Math.exp(-2 * v * (z + a))) / (1 - Math.exp(-4 * v * a))),
   wait: (v, a) => (Math.abs(v) < 1e-9 ? a * a : a / v * Math.tanh(v * a)),
+
+  // A town of rooms on a grid. walls is a list of [room, room] that are closed. steps gives the chance to go from room to room on a random walk.
+  town(w, h, walls = []) { const shut = new Set(walls.flatMap(([a, b]) => [`${a},${b}`, `${b},${a}`])); return Array.from({ length: w * h }, (_, i) => { const x = i % w, y = Math.floor(i / w), near = [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]].filter(([a, b]) => a >= 0 && b >= 0 && a < w && b < h).map(([a, b]) => b * w + a).filter(j => !shut.has(`${i},${j}`)); return Array.from({ length: w * h }, (_, j) => (near.includes(j) ? 1 / near.length : 0)); }); },
+  // How often you expect to be in each room from now on, later visits counting less: the inverse of I − g · T.
+  visits: (T, g) => M.inv(T.map((r, i) => r.map((v, j) => +(i === j) - g * v))),
 };
 // Words inside the picture, larger than the marks of an axis.
 const word = (id, x, y, text, col = 'ink', more) => tag(id, x, y, text, { col, size: 16, ...more });
