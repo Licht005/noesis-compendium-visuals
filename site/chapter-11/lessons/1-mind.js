@@ -136,7 +136,16 @@ Kit.add({
       $('yes11').onclick = () => answer(true); $('no11').onclick = () => answer(false); $('again11').onclick = () => { n = { hit: 0, miss: 0, false: 0, right: 0 }; last = 'A fresh start.'; at++; draw(); }; $('amt11').oninput = e => { clear = +e.target.value; n = { hit: 0, miss: 0, false: 0, right: 0 }; last = 'New setting, so counting starts again.'; draw(); };
       draw(); return draw;
     } },
-  builder: { inputs: {}, vary: [], blocks: [], tasks: [] },
+  builder: {
+    inputs: { I: { name: 'Strength', cls: 'q', about: 'How strong the light is now.', get: s => s.light ** 2 + 0.5 }, z: { name: 'Just visible', about: 'The weakest light you can see.', get: s => s.dim ** 2 + 0.5 }, k: { name: 'Scale', cls: 'k', about: 'How much one step on the scale of feeling is.', get: s => s.felt },
+      h: { name: 'Hits', cls: 'k', about: 'The share of real signals that were noticed.', get: s => Learn.sigmoid(s.hz) }, f: { name: 'False alarms', cls: 'q', about: 'The share of empty cases where someone still said yes.', get: s => Learn.sigmoid(s.fz) },
+      u: { name: 'Quality', cls: 'q', about: 'How good the answer is after thinking.', get: s => s.gain }, l: { name: 'Price of time', cls: 'k', about: 'What one second costs.', get: s => s.price }, t: { name: 'Seconds', about: 'How long you think.', get: s => s.secs } },
+    vary: ['light', 'dim', 'felt', 'hz', 'fz', 'gain', 'price', 'secs'], blocks: ['divide', 'ln', 'times', 'place', 'sub', 'add'],
+    tasks: [
+      { name: 'How it feels', say: 'Compare the light with the weakest you can see, take the logarithm, and multiply by the scale.', goal: s => s.felt * Math.log((s.light ** 2 + 0.5) / (s.dim ** 2 + 0.5)), recipe: { r: ['divide', 'I', 'z'], n: ['ln', 'r'], y: ['times', 'n', 'k'], o: ['out', 'y'] }, remove: ['n'], done: 'This is the law of Weber and Fechner. Ten times the light adds the same amount every time.' },
+      { name: 'Skill', say: 'Turn both shares into places on the bell curve and take the difference: hits minus false alarms.', goal: s => Mind.place(Learn.sigmoid(s.hz)) - Mind.place(Learn.sigmoid(s.fz)), recipe: { p: ['place', 'h'], q: ['place', 'f'], y: ['sub', 'p', 'q'], o: ['out', 'y'] }, remove: ['q'], done: 'If hits and false alarms are equal, the skill is 0. That is pure guessing.' },
+      { name: 'Worth thinking?', say: 'Take the price of the time away from the quality of the answer.', goal: s => s.gain - s.price * s.secs, recipe: { c: ['times', 'l', 't'], y: ['sub', 'u', 'c'], o: ['out', 'y'] }, remove: ['c'], done: 'If this is lower than for a quick guess, the quick guess was the smart choice.' },
+    ] },
   code: () => 'import numpy as np',
   about: '<p>This lesson is still growing.</p>',
 });
