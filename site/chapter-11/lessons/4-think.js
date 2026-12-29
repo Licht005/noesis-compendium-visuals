@@ -119,7 +119,21 @@ Kit.add({
       more: 'This is the <b>number game</b> of Joshua Tenenbaum. Two things decide. <b>Simple</b> rules start ahead. And a rule with few numbers gains more from each example: there are 50 even numbers but only 6 powers of 2 (from 2 to 64), so after four examples the second is (50 ÷ 6)⁴, about 4800 times better off. That is how a child can learn a word from three examples, while many networks need thousands.',
       try: { say: 'give examples until one rule is above 95%.', show: { seen: [16, 8, 2, 64] }, ok: s => top12(s)[0][0] > 0.95, won: 'A few well chosen examples are enough when you know which rules are worth thinking of.' } },
   ],
-  lab: { html: '<p>The experiment for this lesson comes next.</p>', mount() {} },
+  lab: {
+    html: `<div class="split"><div><h2>Find my rule</h2><p>I have a rule about three numbers. <b>2, 4, 6</b> fits it. Test other threes, and I will say yes or no. When you are sure, choose the rule. Careful: hardly anyone tries to get a <b>no</b>.</p>
+      <p><label for="n1x11">Your three numbers</label></p>
+      <p style="display:flex;gap:8px;flex-wrap:wrap"><input id="n1x11" type="number" inputmode="numeric" step="1" value="8" style="width:5em" aria-label="First number"><input id="n2x11" type="number" inputmode="numeric" step="1" value="10" style="width:5em" aria-label="Second number"><input id="n3x11" type="number" inputmode="numeric" step="1" value="12" style="width:5em" aria-label="Third number"><button id="test11" class="solid">Test</button></p>
+      <p id="note11" aria-live="polite"></p><p id="best11"></p></div>
+      <div><p><b>Tested so far</b></p><div id="tries11" class="row-list" style="min-height:7em"></div><div class="pick"><span>The rule is</span><div id="rule11"></div></div><p><button id="new11" class="quiet">New rule</button></p></div></div>`,
+    mount() {
+      const RULES = [['Each number is larger than the one before', ([a, b, c]) => a < b && b < c], ['All three are even', L => L.every(x => x % 2 === 0)], ['Always 2 more', ([a, b, c]) => b === a + 2 && c === b + 2], ['The first two add up to the third', ([a, b, c]) => a + b === c], ['Three different numbers', L => new Set(L).size === 3], ['The middle one is the average', ([a, b, c]) => a + c === 2 * b]];
+      let now = 0, L = [], over = false, note = '', wins = 0, rounds = 0; $('rule11').innerHTML = RULES.map((r, i) => `<button data-i="${i}">${r[0]}</button>`).join('');
+      function fresh() { now = Math.floor(Math.random() * RULES.length); L = [[[2, 4, 6], true]]; over = false; note = 'Test some threes first.'; }
+      function draw() { $('tries11').innerHTML = L.slice(-7).map(([t, ok]) => `<p style="margin:0 0 6px"><b>${ok ? 'yes' : 'no'}</b>&nbsp; ${t.join(', ')}</p>`).join(''); $('note11').textContent = note; $('best11').textContent = rounds ? `Rules found at the first guess: ${wins} of ${rounds}.` : ''; $('test11').disabled = over; for (const b of $('rule11').children) { b.disabled = over; b.setAttribute('aria-pressed', over && +b.dataset.i === now); } }
+      $('test11').onclick = () => { const t = ['n1x11', 'n2x11', 'n3x11'].map(id => $(id).value.trim() === '' ? NaN : Number($(id).value)); if (!t.every(x => Number.isInteger(x) && Math.abs(x) <= 9999)) note = 'Please fill in three whole numbers.'; else { const ok = RULES[now][1](t); L.push([t, ok]); note = ok ? `Yes, ${t.join(', ')} fits. Could something quite different fit as well?` : `No, ${t.join(', ')} does not fit. That rules out a lot.`; } draw(); };
+      $('rule11').onclick = e => { const b = e.target.closest('button'); if (!b || over) return; const i = +b.dataset.i, out = L.findIndex(([t, ok]) => RULES[i][1](t) !== ok), no = L.filter(x => !x[1]).length; over = true; rounds++; if (i === now) { wins++; note = `Right! You tested ${L.length - 1} and got ${no} times a no.${no ? '' : ' That was lucky: without a no, several rules still fitted.'}`; } else note = out >= 0 ? `No. ${L[out][0].join(', ')} had already ruled that one out. It was: ${RULES[now][0].toLowerCase()}.` : `No. Your guess fits all your tests, but so does the right one: ${RULES[now][0].toLowerCase()}. A test that gets a no would have told them apart.`; draw(); };
+      $('new11').onclick = () => { fresh(); draw(); }; fresh(); draw(); return draw;
+    } },
   builder: { inputs: {}, vary: [], blocks: [], tasks: [] },
   code: () => 'import numpy as np',
   about: '<p>This lesson is still growing.</p>',
