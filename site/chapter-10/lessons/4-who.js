@@ -6,6 +6,8 @@ const KNOWN1 = [1.2, 0.9], alike1 = s => V.dot(KNOWN1, s.you) / (V.len(KNOWN1) *
 const STRANGER = [0.2, 0.15], FRIEND = [0.65, 0.12], letIn = l => 1 - bell((l - STRANGER[0]) / STRANGER[1]), sentAway = l => bell((l - FRIEND[0]) / FRIEND[1]);
 // Step 3: arrows of single moments scatter around the true one.
 const TRUE3 = [1.5, 1.2], cloud3 = Stat.keep(seed => { const r = Stat.rng(seed * 13 + 1); return Sig.make(60, () => TRUE3.map(v => v + 0.75 * Stat.gauss(r))); }), mean3 = s => middle(cloud3(s.seed).slice(0, Math.round(within(s.moments, 1, 60)))), gap3 = s => V.len(V.sub(mean3(s), TRUE3));
+// Step 4: ten moments that each guess the pitch of the speaker. Three are disturbed by a car.
+const GUESS4 = [152, 148, 155, 236, 251, 243, 149, 151, 146, 153], CLEAR4 = [0.9, 1, 0.8, 0.15, 0.1, 0.2, 0.85, 0.95, 0.9, 0.8], pooled4 = s => { const w = Learn.softmax(CLEAR4.map(c => c * s.trust)); return { w, v: V.dot(w, GUESS4) }; };
 
 Kit.add({
   id: 'who', tab: 'Who and what', title: 'Who is speaking, and what is playing',
@@ -33,6 +35,13 @@ Kit.add({
       more: 'With n independent moments the scatter of the average shrinks like 1 ÷ √n. Four times as long is twice as good. Networks add the <b>spread</b> of the moments to the average, because a lively voice and a calm one can have the same average. This is <b>statistics pooling</b>.',
       controls: [{ key: 'moments', label: 'Moments', min: 1, max: 60, step: 1 }, { type: 'button', label: 'Another recording', run: s => ({ seed: s.seed % 30 + 1 }) }], sweep: { key: 'moments', path: [1, 40], ms: 7000, whole: true },
       try: { say: 'use at least 45 moments and compare two recordings.', show: { moments: 60, seed: 2 }, ok: s => s.moments >= 45 && s.seed !== 1, won: 'With this many moments, both recordings end close to the same arrow.' } },
+    { name: 'Trust the clear moments', title: 'Not all moments count the same', ...DESK,
+      text: 'Ten moments of a call, and each one guesses how high the voice is. In the middle a <b>car</b> drives by, and three guesses are far off. A plain average falls for them. Let the program also judge how <b>clear</b> each moment is, and give the clear ones more weight.',
+      draw: s => { const P = [-3.4, 3.4, 0.7, 3.6], { w, v } = pooled4(s), y = x => (x - 100) / 170, m = Math.max(...w); return [zero('z', P), ...GUESS4.map((g, i) => { const c = (i + 0.5) / 10; return area('b' + i, [inPane(P, c - 0.036, 0), inPane(P, c + 0.036, 0), inPane(P, c + 0.036, y(g)), inPane(P, c - 0.036, y(g))], CLEAR4[i] < 0.5 ? 'k' : 'q', { alpha: 0.25 + 2.6 * w[i] / m, edge: false }); }), path('t', [inPane(P, 0, y(150)), inPane(P, 1, y(150))], 'ink', { w: 1.6, dash: [6, 5] }), path('v', [inPane(P, 0, y(v)), inPane(P, 1, y(v))], 'v', { w: 3.4 }), tag('n', 0, 0.4, 'ten moments, the car passes in the middle', { size: 13 }), tag('h', 3.4, 4.75, 'pink: the answer, dashed: the truth', { size: 13, align: 'right' })]; },
+      rows: s => { const { w, v } = pooled4(s); return [['Answer', `<b>${n2(v, 0)} Hz</b>`], ['Weight of the three bad ones', (w[3] + w[4] + w[5]) * 100, { max: 100, col: 'k' }]]; }, worked: 'The true pitch is 150 Hz.',
+      more: 'This is <b>attentive pooling</b>. In a network nobody writes down how clear a moment is. A small part of the network learns to give the scores, because better scores make fewer mistakes in training. The formula is the usual one: softmax of the scores, then a weighted average.',
+      controls: [{ key: 'trust', label: 'How much clearness counts', min: 0, max: 10, step: 0.5 }], sweep: { key: 'trust', path: [0, 4], ms: 4000 },
+      try: { say: 'bring the answer within 1 Hz of the truth.', show: { trust: 8 }, ok: s => Math.abs(pooled4(s).v - 150) < 1, won: 'The car is still there, but nobody listens to it.' } },
   ],
   lab: { html: '', mount() {} },
   builder: {
