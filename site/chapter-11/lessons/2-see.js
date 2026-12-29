@@ -149,7 +149,30 @@ Kit.add({
       { name: 'Join two clues', say: 'Multiply what they say by the trust and add up. Then divide by all the trust together.', goal: s => { const t = s.trust.map(v => v * v + 0.2); return V.dot(t, s.says) / (t[0] + t[1]); }, recipe: { p: ['dot', 't', 'm'], a: ['sum', 't'], y: ['divide', 'p', 'a'], o: ['out', 'y'] }, remove: ['a'], done: 'This is why the puppet seems to speak.' },
       { name: 'The contest', say: 'Divide every drive by the sum of all drives: take one over the sum and scale with it.', goal: s => { const d = s.drive.map(v => v * v + 0.1), t = d.reduce((a, b) => a + b, 0); return d.map(v => v / t); }, recipe: { a: ['sum', 'd'], r: ['over', 'a'], y: ['scale', 'r', 'd'], o: ['out', 'y'] }, remove: ['a'], done: 'If one gets stronger, all the others get weaker.' },
     ] },
-  code: () => 'import numpy as np',
-  about: '<p>This lesson is still growing.</p>',
+  code: s => `import numpy as np
+
+rng = np.random.default_rng(2)
+
+# two clues about one place: ears at -4 degrees, eyes at +4
+ears, eyes = 3.0, ${n2(s.blur)}
+t = np.array([1 / ears**2, 1 / eyes**2])          # reliability
+w = t / t.sum()
+print("weights of ears and eyes", w.round(3))
+print("the voice is heard at %.2f, spread %.2f" % (w @ [-4, 4], t.sum() ** -0.5))
+
+# check it: many tries, joined with these weights
+tries = np.stack([rng.normal(-4, ears, 50000), rng.normal(4, eyes, 50000)])
+both = w @ tries
+print("measured: %.2f, spread %.2f" % (both.mean(), both.std()))
+
+# searching for something that differs in two ways
+for n in (4, 8, 16, 32):
+    looks = rng.integers(1, n + 1, 20000)         # it is found after this many
+    print("%2d letters: there %.0f ms, not there %.0f ms" % (n, 350 + 25 * looks.mean(), 350 + 25 * n))
+
+# two things compete, attention pushes the first
+drive = np.array([0.6 * ${n2(s.boost)}, 1.0])
+print("firing", (drive / (0.25 + drive.sum())).round(3))`,
+  about: '<p>The topics follow the original: seeing as guessing, light from above, colour constancy, joining clues, Gestalt rules, search and binding, theories of selective attention, biased competition and cueing. The hidden fish, the two senses with one cup, the bet on the arrow, the change game and the block builder are additions. Statements about what most people see are typical, so yours may differ.</p>',
 });
 }
