@@ -1,0 +1,66 @@
+{
+const NAMES = { a: 'ah', e: 'eh', i: 'ee', o: 'oh', u: 'oo' }, VOWELS = Object.entries(NAMES), hear = x => Sig.play(x), loud = g => 20 * Math.log10(Math.max(1e-9, g));
+// Step 1: 0 to 4000 Hz, 55 decibels from bottom to top.
+const NOTES = [-3.4, 3.4, 0.6, 3.6], level = (F, f) => within((loud(Aud.throat(F, f)) + 42) / 62, 0, 1);
+
+Kit.add({
+  id: 'voice', tab: 'Hearing a voice', title: 'What a computer hears in a voice',
+  intro: 'A recording is a long list of numbers, 16,000 for every second. Hardly any of them mean something on their own. In this lesson you find out how a voice is made, and you turn it into the small, tidy picture that speech programs look at.',
+  state: { who: 'a', high: 120, f1: 500, f2: 1500, spot: 0.32, lag: 40, len: 40, hop: 20, a: 0, tone: 4000, n: 10, quiet: 1, scale: 'plain', word: 'yoyo', ruler: 'hz', keep: 3, who2: 'a', high2: 120, at: 0.1, now: [2, 1, -1], old: [1, 3, -2], part: [2, 1, 3], tent: [0.5, 1, 0.5] },
+  steps: [
+    { name: 'Buzz and throat', title: 'How you make a vowel', ...DESK,
+      text: 'Say "ah", then "ee". Your vocal cords do the same both times: they <b>buzz</b>. The buzz holds many notes at once (blue lines). Your throat and mouth let some through and hold others back (orange curve). Change the <b>vowel</b> and only the curve moves. Change the <b>pitch</b> and only the lines move.',
+      draw: s => { const F = Aud.SOUNDS[s.who].F; return [zero('z', NOTES), segs('h', Sig.make(Math.floor(4000 / s.high), i => (i + 1) * s.high).flatMap(f => [inPane(NOTES, f / 4000, 0), inPane(NOTES, f / 4000, level(F, f))]), 'q', { w: 3 }), path('e', span(0, 4000, 160).map(f => inPane(NOTES, f / 4000, level(F, f))), 'k', { w: 3.6 }), ...marks('m', NOTES, 0.3, 0, 4000, [0, 1000, 2000, 3000, 4000], x => `${x}`), tag('x', 0, -0.05, 'pitch in Hz', { size: 12 })]; },
+      rows: s => [['Buzz', `${n2(s.high)} times per second`], ['Peaks of the curve', Aud.SOUNDS[s.who].F.join(', ') + ' Hz']],
+      more: 'This is the <b>source-filter model</b>. The peaks of the curve are called <b>formants</b>. The first two are nearly enough to tell the vowels apart. The numbers here are rounded, typical values for a grown-up. Every speaker has slightly different ones.',
+      controls: [{ type: 'choice', key: 'who', label: 'Vowel', options: VOWELS }, { key: 'high', label: 'Pitch', min: 80, max: 300, step: 5, show: x => `${x} Hz` }, listen(s => hear(Aud.say([[s.who, 0.6]], { pitch: s.high })))], sweep: { key: 'high', path: [80, 240], ms: 5000, whole: 5 },
+      try: { say: 'make an "ee" with a high voice, above 250 Hz.', show: { who: 'i', high: 270 }, ok: s => s.who === 'i' && s.high > 250, won: 'The lines are far apart now, but the curve is still that of an "ee".' } },
+  ],
+  lab: { html: '', mount() {} },
+  builder: {
+    inputs: { x: { name: 'Samples', cls: 'q', about: 'Three samples of a recording.', get: s => s.now }, b: { name: 'One earlier', cls: 'v', about: 'The same samples, each taken one place earlier.', get: s => s.old }, c: { name: 'How much', about: 'The usual amount, 0.97.', get: () => 0.97 },
+      P: { name: 'Power', cls: 'q', about: 'How strong three neighbouring bars of the spectrum are.', get: s => s.part.map(v => v * v + 0.5) }, w: { name: 'Bucket', cls: 'k', about: 'How much each bar counts for this bucket.', get: s => s.tent.map(v => v * v + 0.1) } },
+    vary: ['now', 'old', 'part', 'tent'], blocks: ['sub', 'scale', 'dot', 'ln', 'divide', 'add'],
+    tasks: [
+      { name: 'Lift the highs', say: 'From every sample, take away 0.97 times the one before it.', goal: s => V.sub(s.now, V.scale(0.97, s.old)), recipe: { t: ['scale', 'c', 'b'], y: ['sub', 'x', 't'], o: ['out', 'y'] }, remove: ['t'], done: 'Slow swings nearly cancel, quick ones stay.' },
+      { name: 'One bucket', say: 'Fill one bucket: weigh the bars, add them up, and take the logarithm.', goal: s => Math.log(s.part.reduce((t, v, i) => t + (v * v + 0.5) * (s.tent[i] ** 2 + 0.1), 0)), recipe: { t: ['dot', 'P', 'w'], y: ['ln', 't'], o: ['out', 'y'] }, remove: ['t'], done: 'Do this for every bucket and every piece, and the picture is finished.' },
+      { name: 'How alike', say: 'Compare the samples with the earlier ones: multiply and add, then divide by the energy of the samples.', goal: s => V.dot(s.now, s.old) / V.dot(s.now, s.now), recipe: { p: ['dot', 'x', 'b'], e: ['dot', 'x', 'x'], y: ['divide', 'p', 'e'], o: ['out', 'y'] }, remove: ['e'], done: 'Try this for many shifts. The first high peak gives the pitch.' },
+    ] },
+  code: s => `import numpy as np
+
+fs = 16000
+t = np.arange(fs // 2) / fs
+x = sum(np.sin(2 * np.pi * ${s.high} * k * t) / k for k in range(1, 8))   # a simple buzz
+
+# pitch: slide a copy over the sound until it fits again
+piece = x[2000:2800]
+fit = np.array([piece[: len(piece) - k] @ piece[k:] / (len(piece) - k) for k in range(231)])
+lag = 40 + fit[40:].argmax()
+print("best shift", lag, "samples, so the pitch is about %.0f Hz" % (fs / lag))
+
+# lift the highs, cut into pieces of 25 ms, one every 10 ms
+y = np.append(x[0], x[1:] - 0.97 * x[:-1])
+size, hop, nfft = 400, 160, 512
+starts = np.arange(0, len(y) - size + 1, hop)
+P = abs(np.fft.rfft(y[starts[:, None] + np.arange(size)] * np.hamming(size), nfft)) ** 2 / nfft
+
+# buckets on the ruler of the ear
+mel = lambda f: 2595 * np.log10(1 + f / 700)
+hz = lambda m: 700 * (10 ** (m / 2595) - 1)
+n = ${s.n}
+c = hz(np.linspace(0, mel(fs / 2), n + 2))
+f = np.arange(nfft // 2 + 1) * fs / nfft
+B = np.array([np.clip(np.minimum((f - c[i]) / (c[i + 1] - c[i]), (c[i + 2] - f) / (c[i + 2] - c[i + 1])), 0, None) for i in range(n)])
+L = np.log(P @ B.T + 1e-10)
+print("pieces and buckets:", L.shape)
+
+# the cosine transform: a few numbers for the shape
+k = np.arange(n)
+D = np.cos(np.pi * k[:, None] * (k + 0.5) / n) * np.sqrt(np.where(k == 0, 1, 2) / n)[:, None]
+C = L @ D.T
+print("first numbers of one piece:", C[5, :5].round(2))
+back = C[:, : ${s.keep}] @ D[: ${s.keep}]
+print("average gap with ${s.keep} numbers: %.2f" % abs(back - L).mean())`,
+  about: '<p>The chain from recording to picture follows the original: lifting the highs, short pieces, the mel scale, triangular buckets, the logarithm, the cosine transform and its changes over time. So do loudness, zero crossings and the search for the pitch. The computed voice, the vowel map, the drawing experiment and the block builder are additions. Every voice here is calculated on this page. It is a simple model of a throat, so it sounds like a robot.</p>',
+});
+}
