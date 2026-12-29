@@ -14,6 +14,8 @@ const HOME5 = [90, 210, 330], rad = d => d * Math.PI / 180, sure5 = (angle, marg
 const TALK6 = (r => [0, 0, 1, 1, 0, 2, 2, 2, 1, 0, 0, 2, 1, 1].map(p => ({ p, d: [100, 25, 160][p] + 5.5 * Stat.gauss(r) })))(Stat.rng(21)), sorted6 = Stat.keep(far => Aud.groups(TALK6.map(t => [Math.cos(t.d * Math.PI / 180), Math.sin(t.d * Math.PI / 180)]), far)), COL6 = ['q', 'k', 'v', 'ink', 'soft'];
 // Step 7: who really speaks at each of eight moments.
 const CAST7 = ['Ann', 'Ben', 'Eve'], REAL7 = [[1, 0, 0], [1, 1, 0], [0, 1, 0], [0, 1, 0], [0, 1, 1], [0, 0, 1], [0, 0, 0], [1, 0, 1]], wrong7 = s => REAL7.flat().filter((v, i) => String(v) !== s.sheet[i]).length;
+// Step 8: one second of "show me easy" with 128 bands, cut into squares.
+const FILM8 = Aud.look(Aud.say([['S'], ['o', 0.17], ['u', 0.08], ['m'], ['i', 0.2], ['z'], ['i', 0.2]]), { ear: true, rows: 64, top: 7800 }), cut8 = s => { const p = +s.patch, step = s.overlap === 'yes' ? p * 5 / 8 : p, n = (len) => Math.floor((len - p) / step + 1e-9) + 1; return { p, step, n: n(128) * n(1024) }; };
 
 Kit.add({
   id: 'who', tab: 'Who and what', title: 'Who is speaking, and what is playing',
@@ -70,6 +72,13 @@ Kit.add({
       rows: s => [['Wrong boxes', wrong7(s), { max: 24, col: 'k' }]], worked: 'With one name per moment, at least three boxes stay wrong.',
       more: 'A network that fills such a table directly is called <b>end-to-end diarisation</b>. It uses a sigmoid for each person in place of one softmax over all. A new problem appears: which column is Ann? The order is free, so training has to try all orders and take the best. Lesson 5 comes back to this.',
       try: { say: 'fill in the table without a mistake.', show: { sheet: REAL7.flat().join('') }, ok: s => wrong7(s) === 0, won: 'Three moments have two people at once, and one has nobody.' } },
+    { name: 'Sound as tiles', title: 'Let a picture network listen', ...DESK,
+      text: 'A dog, a siren, rain: how can a program name <b>any</b> sound? The sound picture is a picture. So cut it into square <b>tiles</b> and give them to the same kind of network that looks at photos. Small tiles show more detail. Overlapping tiles do not miss what lies on a border. Both cost more work.',
+      draw: s => { const B = [-3.4, 3.4, 0.9, 4.3], { p, step } = cut8(s), W = FILM8[0].length, X = t => B[0] + 6.8 * t / W, Y = b => B[2] + 3.4 * b / 128, g = []; for (let t = 0; t <= W + 1e-9; t += step) g.push([X(t), B[2]], [X(t), B[3]]); for (let b = 0; b <= 128; b += step) g.push([B[0], Y(b)], [B[1], Y(b)]); return [heat('h', FILM8, B, 'q'), segs('g' + s.patch + s.overlap, g, 'soft', { w: 1, alpha: 0.6 }), rim('r', B), rim('o', [X(step), X(step + p), Y(128 - p), Y(128)], 'k', { w: 4 }), tag('t', 0, 0.55, 'orange: one tile', { size: 13, col: 'k' })]; },
+      rows: s => { const { n } = cut8(s); return [['Tiles for 10 seconds', `<b>${many(n)}</b>`], ['Pairs to compare', many(n * n)]]; }, worked: '10 seconds are 1,024 pieces with 128 bands. The tiles look wide only because the picture is stretched.',
+      more: 'This is the <b>Audio Spectrogram Transformer</b>. It uses tiles of 16 × 16 that overlap by 6, which gives 12 · 101 = 1,212 tiles for ten seconds. It even starts from a network that was trained on photos. That helps, although a photo and a sound picture have little in common.',
+      controls: [{ type: 'choice', key: 'patch', label: 'Tile size', options: [['8', '8'], ['16', '16'], ['32', '32']] }, { type: 'choice', key: 'overlap', label: 'Overlap', options: [['no', 'No'], ['yes', 'Yes']] }],
+      try: { say: 'choose the setting of the Audio Spectrogram Transformer. You find it under "More about this".', show: { patch: '16', overlap: 'yes' }, ok: s => s.patch === '16' && s.overlap === 'yes', won: 'Almost 1.5 million pairs. Ten seconds are already a lot.' } },
   ],
   lab: { html: '', mount() {} },
   builder: {
