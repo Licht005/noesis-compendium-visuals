@@ -33,6 +33,14 @@ const Mind = {
   // Rules about the numbers 1 to 100. Shorter rules start with a better chance, and a rule with few numbers gains more from every example that fits.
   RULES: [['even', x => x % 2 === 0, 1], ['odd', x => x % 2 === 1, 1], ['multiples of 3', x => x % 3 === 0, 1.5], ['multiples of 4', x => x % 4 === 0, 1.5], ['multiples of 5', x => x % 5 === 0, 1.5], ['multiples of 10', x => x % 10 === 0, 1.5], ['powers of 2', x => [2, 4, 8, 16, 32, 64].includes(x), 2], ['squares', x => Number.isInteger(Math.sqrt(x)), 2], ...Array.from({ length: 91 }, (_, i) => [`${i + 1} to ${i + 10}`, x => x > i && x <= i + 10, 5.5]), ['all numbers', () => true, 2]].map(([name, has, long]) => ({ name, long, set: Array.from({ length: 100 }, (_, i) => i + 1).filter(has) })),
   rules(seen) { const p = Mind.RULES.map(h => (seen.every(x => h.set.includes(x)) ? Math.exp(-h.long) / h.set.length ** seen.length : 0)), t = p.reduce((a, b) => a + b, 0), P = p.map(v => (t ? v / t : 0)); return { P, next: Array.from({ length: 100 }, (_, i) => P.reduce((s, v, k) => s + (Mind.RULES[k].set.includes(i + 1) ? v : 0), 0)) }; },
+
+  // What a gain or a loss feels like, and what a chance feels like (prospect theory).
+  feel: (x, loss = 2.25, a = 0.88) => (x >= 0 ? x ** a : -loss * (-x) ** a),
+  weigh: (p, g = 0.65) => (p <= 0 ? 0 : p >= 1 ? 1 : p ** g / (p ** g + (1 - p) ** g) ** (1 / g)),
+  // Evidence that drifts with speed v and wobbles until it meets a limit at a or −a. walk gives one run, share and wait the exact chance to end at a and the average time.
+  walk(v, a, seed, { z = 0, dt = 0.01, most = 1000 } = {}) { const r = Stat.rng(seed), out = [z]; while (Math.abs(out.at(-1)) < a && out.length < most) out.push(out.at(-1) + v * dt + Math.sqrt(dt) * Stat.gauss(r)); return out; },
+  share: (v, a, z = 0) => (Math.abs(v) < 1e-9 ? (z + a) / (2 * a) : (1 - Math.exp(-2 * v * (z + a))) / (1 - Math.exp(-4 * v * a))),
+  wait: (v, a) => (Math.abs(v) < 1e-9 ? a * a : a / v * Math.tanh(v * a)),
 };
 // Words inside the picture, larger than the marks of an axis.
 const word = (id, x, y, text, col = 'ink', more) => tag(id, x, y, text, { col, size: 16, ...more });
