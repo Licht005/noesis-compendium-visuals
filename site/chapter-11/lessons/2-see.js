@@ -7,6 +7,8 @@ const REACH3 = [0.48, 0.6, 0.72], lamp3 = u => [0.75 - 0.3 * u, 0.75, 0.75 + 0.3
 const heard4 = s => Mind.fuse([[-4, 3], [4, within(s.blur, 0.8, 8)]]);
 // Step 5: the same forty tries for the eyes and for the hands.
 const TRY5 = (r => Sig.make(40, () => [Stat.gauss(r), Stat.gauss(r)]))(Stat.rng(12)), tries5 = s => { const { w } = Mind.fuse([[0, s.eyes], [0, s.hands]]); return [TRY5.map(t => t[0] * s.eyes), TRY5.map(t => t[1] * s.hands), TRY5.map(t => w[0] * t[0] * s.eyes + w[1] * t[1] * s.hands)]; };
+// Step 6: closeness and colour both pull dots together.
+const pull6 = s => (s.gapy - s.gapx) + (s.paint === 'rows' ? 0.2 : s.paint === 'columns' ? -0.2 : 0), reads6 = s => (pull6(s) > 0.06 ? 'rows' : pull6(s) < -0.06 ? 'columns' : 'neither');
 
 Kit.add({
   id: 'see', tab: 'Seeing', title: 'Seeing is a very good guess',
@@ -49,6 +51,13 @@ Kit.add({
       more: 'Reliabilities <b>add up</b>: 1/σ² = 1/σ₁² + 1/σ₂². So the mix is always better than the better one of the two. This holds only if the two clues make <b>separate</b> mistakes. Two people who read the same wrong newspaper do not count twice. Self-driving cars join camera and radar in the same way.',
       controls: [{ key: 'eyes', label: 'Spread when looking', min: 0.3, max: 3, step: 0.1 }, { key: 'hands', label: 'Spread when touching', min: 0.3, max: 3, step: 0.1 }], sweep: { key: 'eyes', path: [3, 0.6], ms: 4000 },
       try: { say: 'give both senses a spread of 1.5 or more, but get below 1.1 together.', show: { eyes: 1.5, hands: 1.5 }, ok: s => s.eyes >= 1.5 && s.hands >= 1.5 && Mind.fuse([[0, s.eyes], [0, s.hands]]).sd < 1.1, won: 'Two equally good clues cut the spread by about 30%.' } },
+    { name: 'What belongs together', title: 'Do you see rows or columns?', ...DESK,
+      text: 'Nobody drew a line here, but your eyes make groups. Things that are <b>close</b> to each other belong together. Things of the same <b>colour</b> do too. Bring the dots closer side by side and you see rows. Then paint them in columns and feel the two rules pull against each other.',
+      draw: s => { const gx = within(s.gapx, 0.45, 1.1), gy = within(s.gapy, 0.45, 1.1), at = (i, j) => [(j - 2.5) * gx, 2.4 + (2.5 - i) * gy * 0.72], own = (i, j) => (s.paint === 'rows' ? i % 2 : s.paint === 'columns' ? j % 2 : 0); return [0, 1].map(k => { const L = Sig.make(36, n => [Math.floor(n / 6), n % 6]).filter(([i, j]) => own(i, j) === k); return dots('g' + k + s.paint, L.map(([i, j]) => at(i, j)), k ? 'k' : 'q', { size: 8 }); }); },
+      rows: s => [['Most people see', reads6(s) === 'neither' ? 'hard to say' : `<b>${reads6(s)}</b>`]], worked: 'A simple score decides here: closeness, plus a bonus for equal colour.',
+      more: 'These are two of the <b>Gestalt</b> rules, found by psychologists a hundred years ago. Others are: broken outlines get <b>closed</b>, lines go on <b>smoothly</b>, and what moves together belongs together. The rules work because the world is like that: neighbouring spots of the same colour usually are one thing.',
+      controls: [{ key: 'gapx', label: 'Gap side by side', min: 0.45, max: 1.1, step: 0.05 }, { key: 'gapy', label: 'Gap up and down', min: 0.45, max: 1.1, step: 0.05 }, { type: 'choice', key: 'paint', label: 'Colour', options: [['none', 'One colour'], ['rows', 'By row'], ['columns', 'By column']] }],
+      try: { say: 'paint the dots by column, but make people see rows.', show: { paint: 'columns', gapx: 0.45, gapy: 1.1 }, ok: s => s.paint === 'columns' && reads6(s) === 'rows', won: 'Closeness beats colour here.' } },
   ],
   lab: { html: '<p>The experiment for this lesson comes next.</p>', mount() {} },
   builder: { inputs: {}, vary: [], blocks: [], tasks: [] },
