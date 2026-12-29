@@ -9,6 +9,8 @@ const heard4 = s => Mind.fuse([[-4, 3], [4, within(s.blur, 0.8, 8)]]);
 const TRY5 = (r => Sig.make(40, () => [Stat.gauss(r), Stat.gauss(r)]))(Stat.rng(12)), tries5 = s => { const { w } = Mind.fuse([[0, s.eyes], [0, s.hands]]); return [TRY5.map(t => t[0] * s.eyes), TRY5.map(t => t[1] * s.hands), TRY5.map(t => w[0] * t[0] * s.eyes + w[1] * t[1] * s.hands)]; };
 // Step 6: closeness and colour both pull dots together.
 const pull6 = s => (s.gapy - s.gapx) + (s.paint === 'rows' ? 0.2 : s.paint === 'columns' ? -0.2 : 0), reads6 = s => (pull6(s) > 0.06 ? 'rows' : pull6(s) < -0.06 ? 'columns' : 'neither');
+// Step 7: a fish made of dots in a field of dots. Its dots move together, the others each go their own way.
+const fish7 = ([x, y]) => (x / 1.25) ** 2 + (y / 0.72) ** 2 < 1 || (x < -0.95 && x > -2 && Math.abs(y) < 0.15 + (-0.95 - x) * 0.85), DOTS7 = (r => { const L = []; while (L.length < 420) { const p = [r() * 6.4 - 3.2, r() * 3.8 - 1.9]; if (L.every(q => V.len(V.sub(p, q.p)) > 0.12)) { const own = fish7(p), a = r() * TAU; L.push({ p, own, d: own ? [0.6, 0] : [0.6 * Math.cos(a), 0.6 * Math.sin(a)] }); } } return L; })(Stat.rng(6));
 
 Kit.add({
   id: 'see', tab: 'Seeing', title: 'Seeing is a very good guess',
@@ -58,6 +60,13 @@ Kit.add({
       more: 'These are two of the <b>Gestalt</b> rules, found by psychologists a hundred years ago. Others are: broken outlines get <b>closed</b>, lines go on <b>smoothly</b>, and what moves together belongs together. The rules work because the world is like that: neighbouring spots of the same colour usually are one thing.',
       controls: [{ key: 'gapx', label: 'Gap side by side', min: 0.45, max: 1.1, step: 0.05 }, { key: 'gapy', label: 'Gap up and down', min: 0.45, max: 1.1, step: 0.05 }, { type: 'choice', key: 'paint', label: 'Colour', options: [['none', 'One colour'], ['rows', 'By row'], ['columns', 'By column']] }],
       try: { say: 'paint the dots by column, but make people see rows.', show: { paint: 'columns', gapx: 0.45, gapy: 1.1 }, ok: s => s.paint === 'columns' && reads6(s) === 'rows', won: 'Closeness beats colour here.' } },
+    { name: 'It moves!', title: 'Something hides in the dots', ...DESK, hint: 'Press Play and watch.',
+      text: 'There is an animal in this cloud of dots. As long as nothing moves, you cannot see it. Press <b>Play</b>. Its dots all move the <b>same way</b>, the others go wherever they like, and suddenly the shape is there. When it stops, it is gone again. A cat hunts mice like that.',
+      draw: s => [dots('d', DOTS7.map(({ p, d }) => [p[0] + (within(s.move, 0, 1) - 0.5) * d[0], 2.3 + p[1] + (within(s.move, 0, 1) - 0.5) * d[1]]), 'ink', { size: 3.4 })],
+      rows: s => [['Dots', String(DOTS7.length)], ['Your answer', s.guess === 'none' ? 'not yet' : s.guess]],
+      more: 'This rule is called <b>common fate</b>. Parts that move together are probably parts of one thing. It also explains why an animal freezes when it is afraid. Programs that follow objects in films use the same clue, called optical flow.',
+      controls: [{ type: 'choice', key: 'guess', label: 'What is it?', options: [['bird', 'A bird'], ['fish', 'A fish'], ['snail', 'A snail']] }, { key: 'move', label: 'Move by hand', min: 0, max: 1, step: 0.02 }], sweep: { key: 'move', path: [0, 1, 0, 1, 0], ms: 7000 },
+      try: { say: 'find out which animal it is.', show: { guess: 'fish' }, ok: s => s.guess === 'fish', won: 'It swims to the right and back.' } },
   ],
   lab: { html: '<p>The experiment for this lesson comes next.</p>', mount() {} },
   builder: { inputs: {}, vary: [], blocks: [], tasks: [] },
