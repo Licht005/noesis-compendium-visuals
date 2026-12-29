@@ -17,6 +17,8 @@ const crowd8 = Stat.keep((n, kind, there, seed) => { const r = Stat.rng(seed * 1
 const THINGS9 = [['X', 'q'], ['T', 'k'], ['O', 'v'], ['T', 'q'], ['X', 'k'], ['T', 'v'], ['O', 'k']], HUE9 = { q: 'blue', k: 'orange', v: 'pink' };
 // Step 10: four words in the ear you ignore, and how much of each is needed to notice it.
 const WORDS10 = [['table', 0.8], ['Tuesday', 0.72], ['fire!', 0.42], ['your name', 0.24]], through10 = s => WORDS10.filter(w => within(s.open, 0, 1) >= w[1]);
+// Step 11: two things in view that hold each other down.
+const fire11 = s => { const a = 0.6 * within(s.boost, 0, 5), b = s.rival === 'yes' ? 1 : 0; return [a / (0.25 + a + b), b / (0.25 + a + b)]; };
 
 Kit.add({
   id: 'see', tab: 'Seeing', title: 'Seeing is a very good guess',
@@ -94,6 +96,13 @@ Kit.add({
       more: 'Three theories fought about this. Broadbent said there is an <b>off switch</b> early on. Treisman said it is a <b>dimmer</b>. Deutsch and Deutsch said everything is understood and chosen <b>late</b>. Nilli Lavie later showed that it depends: a hard task fills your mind and shuts the rest out, an easy one leaves room.',
       controls: [{ type: 'choice', label: 'Theory', options: [['0', 'Off switch'], ['0.5', 'Dimmer'], ['1', 'Choose late']], run: (s, v) => ({ open: +v }), now: s => String(s.open) }, { key: 'open', label: 'Ignored voices', min: 0, max: 1, step: 0.01, show: x => pct(x, 0) }], sweep: { key: 'open', path: [1, 0.5], ms: 3500 },
       try: { say: 'turn the ignored voices down until only your name gets through.', show: { open: 0.3 }, ok: s => through10(s).length === 1, won: 'Quiet enough to follow your friend, and still open for what matters.' } },
+    { name: 'Tip the contest', title: 'Attention takes sides', ...DESK,
+      text: 'A dim thing you <b>look for</b> (orange) is next to a bright one you do not want (blue). In the brain they push each other down, and the brighter one wins. Attention does not switch the bright one off. It gives the other a <b>push</b>, and the contest turns around by itself.',
+      draw: s => { const P = [-3.4, 3.4, 1, 3.4], [a, b] = fire11(s), bar = (id, c, v, col) => area(id, [inPane(P, c - 0.11, 0), inPane(P, c + 0.11, 0), inPane(P, c + 0.11, v), inPane(P, c - 0.11, v)], col, { alpha: 3, edge: false }); return [zero('z', P), bar('a', 0.28, a, 'k'), bar('b', 0.72, b, 'q'), word('at', inPane(P, 0.28, 0)[0], 0.6, 'what you look for', 'k'), word('bt', inPane(P, 0.72, 0)[0], 0.6, 'the bright one', 'q'), tag('n', 0, 0.1, 'how strongly the cells fire', { size: 13 })]; },
+      rows: s => { const [a, b] = fire11(s); return [['Winner', a > b ? '<b>what you look for</b>' : '<b>the bright one</b>'], ['The dim one', a * 100, { max: 100, col: 'k' }], ['The bright one', b * 100, { max: 100, col: 'q' }]]; },
+      more: 'This is <b>biased competition</b>. Each answer is divided by the sum of all: R = g · c₁ ÷ (σ + g · c₁ + c₂). The attention of a language model looks similar, a softmax also makes values compete for a fixed total. But a transformer first compares <b>everything</b> with everything. The brain saves that effort and leaves most things out.',
+      controls: [{ key: 'boost', label: 'Push', min: 0, max: 5, step: 0.05, show: x => `${n2(x)} times` }, { type: 'choice', key: 'rival', label: 'Bright thing', options: [['yes', 'There'], ['no', 'Gone']] }], sweep: { key: 'boost', path: [0.3, 1.5], ms: 3500 },
+      try: { say: 'let the dim thing win while the bright one is there.', show: { rival: 'yes', boost: 2.5 }, ok: s => s.rival === 'yes' && fire11(s)[0] > fire11(s)[1], won: 'And the bright one has become weaker, although nobody touched it.' } },
   ],
   lab: { html: '<p>The experiment for this lesson comes next.</p>', mount() {} },
   builder: { inputs: {}, vary: [], blocks: [], tasks: [] },
