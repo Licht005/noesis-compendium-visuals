@@ -143,6 +143,17 @@ Five lessons: what a computer hears in a voice, from sound to text, from text to
 - **Voices as points.** See how a program tells speakers apart, choose how strict the door should be, and try to guess voices better than the computer.
 - **Sounds pulled apart.** Turn two mixed recordings until each voice stands alone, or aim a row of microphones at one person in a noisy room.
 
+### Chapter 11: cognitive science
+
+![Someone leaves home, and lines to three places show where they are probably going](docs/images/chapter-11.png)
+
+Five lessons: how to measure a mind, seeing as a good guess, memory and forgetting, sorting and reasoning, and choosing and reading other people. New in this chapter:
+
+- **Tests you take yourself.** Decide whether a faint spot was really there, look for the one thing that changes between two pictures, and find out how many digits you can hold.
+- **Famous puzzles you can take apart.** The card puzzle, the bat and the ball, Linda, and where Sally will look for her marble.
+- **Small models of memory.** Plan three reviews before a test, watch a network forget its old job, and see joy move from the parcel to the message.
+- **Guessing what others think.** Drag a person through town and watch how sure the program is of where they are going.
+
 ## Run it
 
 There is nothing to install or build. You need any static file server, for example the one that comes with Python:
