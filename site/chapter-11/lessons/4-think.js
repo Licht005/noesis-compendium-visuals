@@ -15,6 +15,8 @@ const cell5 = i => { let P = [[-3.4, 0.5], [3.4, 0.5], [3.4, 4.5], [-3.4, 4.5]];
 const ends5 = s => [s.one, s.two].map(p => [within(p[0], -3.3, 3.3), within(p[1], 0.6, 4.4)]), mix5 = s => { const [a, b] = ends5(s), t = within(s.blend, 0, 1); return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; };
 // Step 7: four parts of a water circuit, the electric parts, and three rules about water that should stay true.
 const WATER7 = ['pressure', 'flow', 'narrow pipe', 'pump'], POWER7 = ['current', 'battery', 'voltage', 'resistor'], TRUE7 = [2, 0, 3, 1], RULES7 = [[[0, 1], (a, b) => `more ${a}, more ${b}`], [[2, 1], (a, b) => `a ${a} means less ${b}`], [[3, 0], (a, b) => `the ${a} makes the ${b}`]], holds7 = s => RULES7.filter(([ids]) => ids.every(i => s.pair[i] === String(TRUE7[i]))).length;
+// Step 8: four cards. Only the first and the last can break the rule, in both stories.
+const CARDS8 = { letters: ['A', 'K', '4', '7'], pub: ['beer', 'lemonade', '24', '16'] }, sure8 = s => s.turn[0] === '1' && s.turn[3] === '1', waste8 = s => +(s.turn[1] === '1') + +(s.turn[2] === '1');
 
 Kit.add({
   id: 'think', tab: 'Thinking', title: 'How minds sort and reason',
@@ -74,6 +76,14 @@ Kit.add({
       worked: 'The three rules are true for water. Your matches turn them into rules about electricity.',
       more: 'Dedre Gentner calls this <b>structure mapping</b>. An apple and a red billiard ball only look alike, and nothing follows from it. The solar system and an atom look nothing alike, but in both something small is held by something heavy in the middle. Once the parts are lined up, you can carry over <b>new</b> guesses: two narrow pipes side by side let more through, and so do two resistors.',
       try: { say: 'match all four parts so that the three rules stay true.', show: { pair: '2031' }, ok: s => holds7(s) === 3, won: 'What you know about water now tells you something about wires.' } },
+    { name: 'Which cards?', title: 'Easy in the pub, hard on paper', mode: 'grid', hint: 'Tap the cards you would turn over.',
+      text: s => (s.story === 'pub' ? 'The rule: whoever drinks <b>beer</b> must be <b>18</b> or older. Each card is a guest, with the drink on one side and the age on the other. Which cards must you turn over to catch every cheat? It is the same puzzle as the one with letters.' : 'Each card has a letter on one side and a number on the other. The rule: if there is a <b>vowel</b> on one side, there is an <b>even</b> number on the other. Which cards <b>must</b> you turn over to find out if the rule is broken? Most people get this wrong. Then try the pub.'),
+      table: s => ({ w: 9.4, h: 3.6, items: CARDS8[s.story].map((t, i) => ({ id: s.story + i, i, x: 0.2 + i * 2.3, y: 0.4, w: 2.1, h: 2.8, text: t, tone: s.turn[i] === '1' ? 'k' : '', ring: s.turn[i] === '1', tap: true, say: `Card ${t}` })) }),
+      tap: (s, c) => (c.i === undefined ? null : { turn: [...s.turn].map((v, i) => (i === c.i ? (v === '1' ? '0' : '1') : v)).join('') }),
+      rows: s => [['Every cheat is caught', s.turn === '0000' ? 'choose some cards' : sure8(s) ? '<b>yes</b>' : 'no, one could slip through'], ['Turned for nothing', String(waste8(s))]],
+      more: 'Peter Wason invented this in the 1960s. Most people choose <b>A</b> and <b>4</b>. But whatever is behind the 4, it cannot break the rule. People look for cases that <b>fit</b>, not for cases that would prove them wrong. This is <b>confirmation bias</b>. In the pub nobody checks the 24-year-old. Philip Johnson-Laird explains it so: we think with small <b>models</b> of a scene, and a scene we know is easy to picture.',
+      controls: [{ type: 'choice', label: 'Story', options: [['letters', 'Letters and numbers'], ['pub', 'In the pub']], run: (s, v) => ({ story: v, turn: '0000' }), now: s => s.story }],
+      try: { say: 'choose exactly the cards that could break the rule.', show: { story: 'letters', turn: '1001' }, ok: s => s.turn === '1001', won: 'An odd number behind the first card or a vowel behind the 7, or a drink behind the 16. Only these can break it.' } },
   ],
   lab: { html: '<p>The experiment for this lesson comes next.</p>', mount() {} },
   builder: { inputs: {}, vary: [], blocks: [], tasks: [] },
