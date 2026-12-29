@@ -19,6 +19,8 @@ const STEADY = (who, pitch, n = 24) => { const P = Aud.power(Aud.lift(Aud.say([[
 const WORDS = { yoyo: ['Yo-yo', [['y'], ['o', 0.17], ['y'], ['o', 0.26]]], show: ['Show', [['S'], ['o', 0.2], ['u', 0.14]]], money: ['Money', [['m'], ['a', 0.13], ['n'], ['i', 0.24]]], easy: ['Easy', [['i', 0.2], ['z'], ['i', 0.24]]] }, SPOKEN = Object.fromEntries(Object.entries(WORDS).map(([k, [, l]]) => [k, Aud.say([['_', 0.05], ...l, ['_', 0.06]], { pitch: u => 135 - 35 * u })])), photo10 = Stat.keep((k, r) => Aud.look(SPOKEN[k], { ear: r === 'ear', rows: 40, top: 8000 })), FILM = [-3, 3.4, 0.5, 4.4];
 // Step 11: 40 buckets of a low "eh", where single notes of the buzz can be seen.
 const RAW11 = STEADY('e', 200, 40).map(v => Math.log(v)), COS11 = Aud.dct(RAW11), smooth = Stat.keep(k => Aud.undct(COS11.slice(0, k), 40)), gap11 = k => Stat.mean(smooth(k).map((v, i) => Math.abs(v - RAW11[i]))), LOW11 = Math.min(...RAW11), HIGH11 = Math.max(...RAW11);
+// Step 12: 13 numbers for a vowel, without the first one, which is the loudness.
+const thirteen = Stat.keep((who, pitch) => Aud.dct(STEADY(who, pitch, 26).map(v => Math.log(v)), 13).map((v, i) => (i ? v : 0))), apart = s => V.len(V.sub(thirteen('a', 120), thirteen(s.who2, s.high2)));
 
 Kit.add({
   id: 'voice', tab: 'Hearing a voice', title: 'What a computer hears in a voice',
@@ -103,6 +105,13 @@ Kit.add({
       more: 'The waves come from the <b>discrete cosine transform</b>. The numbers are called <b>MFCCs</b>, mel-frequency cepstral coefficients. "Cepstral" is "spectral" with its first letters turned around, because it is a spectrum of a spectrum. Usually 13 are kept. Neural networks mostly take the 40 or 80 buckets directly and find out for themselves what matters.',
       controls: [{ key: 'keep', label: 'Waves', min: 1, max: 40, step: 1 }], sweep: { key: 'keep', path: [1, 40], ms: 8000, whole: true },
       try: { say: 'keep the usual number of 13.', show: { keep: 13 }, ok: s => s.keep === 13, won: 'Thirteen numbers instead of 40, and the shape is still easy to recognise.' } },
+    { name: 'Same word, other voice', title: 'Do the numbers mean the vowel?', ...DESK,
+      text: 'Here is the test. Blue is an "ah" by a low voice, described with 13 numbers. Orange is a second voice. First change only its <b>pitch</b>: the two curves stay close. Then change the <b>vowel</b>: they move far apart. That is what we wanted. The numbers say <b>what</b> is spoken more than <b>who</b> speaks.',
+      draw: s => { const P = [-3.4, 3.4, 2.4, 0.42], go = (w, h) => Aud.undct(thirteen(w, h), 60).map((v, i) => inPane(P, i / 59, within(v, -5, 5))); return [zero('z', P), path('a', go('a', 120), 'q', { w: 3.6 }), path('b', go(s.who2, s.high2), 'k', { w: 3.6 }), tag('t1', -3.4, 4.7, '"ah" at 120 Hz', { col: 'q', align: 'left' }), tag('t2', 3.4, 4.7, `"${NAMES[s.who2]}" at ${s.high2} Hz`, { col: 'k', align: 'right' }), tag('l', -3.4, 0.1, 'low', { align: 'left', size: 12 }), tag('h', 3.4, 0.1, 'high', { align: 'right', size: 12 })]; },
+      rows: s => [['Distance', apart(s), { max: 14, col: 'k' }]],
+      more: 'The first of the 13 numbers is the loudness, so it is left out here. A real second speaker also has a shorter or longer throat, which moves the hills. That is why speech programs still need <b>many</b> different voices to learn from, and why the same numbers can also be used to tell speakers apart, as in lesson 4.',
+      controls: [{ key: 'high2', label: 'Pitch of the second voice', min: 90, max: 260, step: 10, show: x => `${x} Hz` }, { type: 'choice', key: 'who2', label: 'Its vowel', options: VOWELS }, listen(s => hear([...Aud.say([['a', 0.35], ['_', 0.15]], { pitch: 120 }), ...Aud.say([[s.who2, 0.35]], { pitch: s.high2 })]), 'Listen to both')], sweep: { key: 'high2', path: [90, 260], ms: 5000, whole: 10 },
+      try: { say: 'make the distance larger than 6.', show: { who2: 'i' }, ok: s => apart(s) > 6, won: 'Another vowel changes much more than another pitch.' } },
   ],
   lab: { html: '', mount() {} },
   builder: {
