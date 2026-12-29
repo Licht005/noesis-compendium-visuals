@@ -14,6 +14,8 @@ const W4 = [[0, 0, 0.2], [0, 0.3, 0], [0, 0, 0.5], [0.3, 0, 0], [0, 0.6, 0], [0,
 const polar = (id, f, col, more) => path(id, span(-90, 90, 180).map(d => [3.2 * f(d) * Math.sin(d * Math.PI / 180), 0.7 + 3.2 * f(d) * Math.cos(d * Math.PI / 180)]), col, { w: 3.4, ...more }), place = (d, r = 3.5) => [r * Math.sin(d * Math.PI / 180), 0.7 + r * Math.cos(d * Math.PI / 180)], yard = [path('half', span(-90, 90, 60).map(d => place(d, 3.2)), 'soft', { w: 1.2 }), path('base', [[-3.2, 0.7], [3.2, 0.7]], 'soft', { w: 1.2 })], beam5 = (s, d) => Aud.beam(Math.round(within(s.mics, 1, 8)), 0.06, s.tone, s.aim, d);
 // Step 6: four microphones at 1500 Hz. The careful way finds weights that keep the friend and leave as little noise as possible.
 const steer6 = d => Sig.make(4, i => { const p = TAU * 1500 * 0.06 * i * Math.sin(d * Math.PI / 180) / 343; return [Math.cos(p), Math.sin(p)]; }), inner = (a, b) => a.reduce(([x, y], [p, q], i) => [x + p * b[i][0] + q * b[i][1], y + p * b[i][1] - q * b[i][0]], [0, 0]), weights6 = Stat.keep((way, from) => { const f = steer6(20), n = steer6(from); if (way === 'plain') return f.map(v => V.scale(1 / 4, v)); const e = 0.02, h = inner(n, f), k = 1 / (e + 4), R = f.map((v, i) => [v[0] - k * (n[i][0] * h[0] - n[i][1] * h[1]), v[1] - k * (n[i][0] * h[1] + n[i][1] * h[0])]), g = inner(f, R)[0]; return R.map(v => V.scale(1 / g, v)); }), gain6 = (s, d) => V.len(inner(weights6(s.way, Math.round(s.noise)), steer6(d)));
+// Step 7: how far each output of a network is from each true voice.
+const FAR7 = [[8, 1, 9], [7, 9, 2], [1, 8, 6]], NAMES7 = ['Ann', 'Ben', 'Eve'], sum7 = o => [...o].reduce((t, c, i) => t + FAR7[i][+c], 0), full7 = o => new Set(o).size === 3 && !o.includes('-'), fill7 = o => (/^[-012]{3}$/.test(o) ? o : '---');
 
 Kit.add({
   id: 'apart', tab: 'Pull sounds apart', title: 'Pull mixed sounds apart',
@@ -63,6 +65,14 @@ Kit.add({
       more: 'The name is <b>MVDR</b>, minimum variance distortionless response: as little power as possible, while the friend stays at exactly 100%. The solution is w = Φ⁻¹d ÷ (dᴴΦ⁻¹d), where Φ describes the noise at the microphones and d the delays of the friend. If noise and friend stand close together, the price is high: other directions get loud.',
       controls: [{ type: 'choice', key: 'way', label: 'Weights', options: [['plain', 'Only aim'], ['smart', 'Careful']] }, { key: 'noise', label: 'Noise from', min: -85, max: 85, step: 1, show: x => `${x}°` }],
       try: { say: 'put the noise within 30° of your friend and still keep it below 5%.', show: { way: 'smart', noise: 45 }, ok: s => Math.abs(s.noise - 20) <= 30 && gain6(s, s.noise) < 0.05, won: 'The friend stays at 100%, and the noise sits in the hole.' } },
+    { name: 'Names do not matter', title: 'Which output is which person?', mode: 'grid', hint: 'Tap one box in each row.',
+      text: 'A network with three outputs separated three voices well. But it put them in <b>another order</b> than our answer sheet. Counting that as a mistake would be unfair. So we try every way to pair outputs with people and take the <b>smallest</b> total. The numbers say how far apart they are.',
+      table: s => { const o = fill7(s.order); return { w: 8, h: 4.9, items: [...NAMES7.map((n, j) => note('n' + j, 2.3 + j * 1.9, 0, n, { w: 1.8, h: 0.8, tone: 'q' })), ...FAR7.flatMap((r, i) => [note('o' + i, 0, 0.95 + i * 1.3, `output ${i + 1}`, { w: 2.1, h: 1.15 }), ...r.map((v, j) => ({ id: `c${i}${j}`, i, j, x: 2.3 + j * 1.9, y: 0.95 + i * 1.3, w: 1.8, h: 1.15, text: String(v), tap: true, tone: o[i] === String(j) ? 'k' : '', ring: o[i] === String(j), say: `Output ${i + 1} is ${NAMES7[j]}, distance ${v}` }))])] }; },
+      tap: (s, c) => (c.i === undefined ? null : { order: [...fill7(s.order)].map((v, i) => (i === c.i ? String(c.j) : v === String(c.j) ? '-' : v)).join('') }),
+      rows: s => { const o = fill7(s.order); return [['Your total', full7(o) ? `<b>${sum7(o)}</b>` : 'choose three'], ['Same order as the sheet', String(sum7('012'))]]; }, worked: 'Each person can be used only once.',
+      more: 'This is <b>permutation invariant training</b>. With 2 voices there are 2 ways, with 3 there are 6, with 10 already 3,628,800. For many voices a clever method finds the best pairs without trying all of them. The same idea is used for people who talk at the same time in lesson 4, and to match boxes with objects in <a href="../chapter-08/">chapter 8</a>.',
+      controls: [{ type: 'button', label: 'Clear', run: () => ({ order: '---' }) }],
+      try: { say: 'find the pairs with the smallest total.', show: { order: '120' }, ok: s => fill7(s.order) === '120', won: 'Only 4 in place of 23. The network did a good job after all.' } },
   ],
   lab: { html: '', mount() {} },
   builder: {
