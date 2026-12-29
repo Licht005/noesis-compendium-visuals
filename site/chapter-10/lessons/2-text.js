@@ -12,6 +12,8 @@ const table4 = Stat.keep((word, T) => { const abc = ['-', ...new Set(word)].join
 const both5 = s => { const p = within(s.pa, 0, 1); return { p, a: 1 - (1 - p) ** 2, none: (1 - p) ** 2, greedy: p > 0.5 ? 'a' : '', best: 1 - (1 - p) ** 2 > 0.5 ? 'a' : '' }; };
 // Step 6: made-up logarithms. How well the sentence fits the sound, and how likely it is as English.
 const SAID6 = [['wreck a nice beach', -4.6, -14], ['recognise speech', -5, -6], ['recognise peach', -5.3, -11], ['thank you', -13, -2]], total6 = s => SAID6.map(([, a, l]) => a + s.lam * l), top6 = s => { const T = total6(s); return T.indexOf(Math.max(...T)); };
+// Step 7: "yo-yo", with each piece compared to a typical sound.
+const YOYO = Aud.say([['y', 0.12], ['o', 0.24], ['y', 0.12], ['o', 0.28]]), SHAPE7 = shape(YOYO), FILM7 = Aud.look(YOYO, { ear: true, rows: 30 }), MID7 = SHAPE7.length * 0.47, look7 = Stat.keep((k, sharp, place) => { const want = typical(k, 120); return Learn.softmax(SHAPE7.map((c, t) => -sharp * farOff(c, want) - (place === 'yes' && t < MID7 ? 12 : 0))); }), late7 = s => look7(s.look, s.sharp, s.place).reduce((t, v, i) => t + (i >= MID7 ? v : 0), 0);
 
 Kit.add({
   id: 'text', tab: 'Sound to text', title: 'From sound to text',
@@ -62,6 +64,13 @@ Kit.add({
       more: 'The rule is: score = log P(sound fits text) + λ · log P(text). Adding the scores while searching is called <b>shallow fusion</b>. The weight λ is found by trying it out on recordings with known text. Often a small bonus for each word is added too, because a language model prefers short sentences.',
       controls: [{ key: 'lam', label: 'Weight of the language', min: 0, max: 2.5, step: 0.05 }], sweep: { key: 'lam', path: [2.5, 1.7], ms: 3000 },
       try: { say: 'make the program at least 95% sure of "recognise speech".', show: { lam: 1 }, ok: s => top6(s) === 1 && Learn.softmax(total6(s))[1] >= 0.95, won: 'Sound and language together find what neither would find alone.' } },
+    { name: 'Where to listen', title: 'Look back at the sound for each letter', ...DESK,
+      text: 'Another way: the program writes letter by letter. For each letter it <b>looks over the whole recording</b> and picks the place that fits. The orange bars show where it listens. The word is "yo-yo", so an "oh" is found in <b>two</b> places. It helps to remember what has been read already.',
+      draw: s => { const w = look7(s.look, s.sharp, s.place), m = Math.max(...w), P = [-3.4, 3.4, 0.5, 1.2]; return [heat('h', FILM7, [-3.4, 3.4, 2.2, 4.5], 'q'), rim('r', [-3.4, 3.4, 2.2, 4.5]), tag('t', -3.4, 4.75, 'the word "yo-yo"', { align: 'left' }), zero('z', P), ...bars('w', w.map(v => Math.max(0.004, v / m)), P, 'k', { fill: 0.86 }), tag('u', -3.4, 0.25, 'where it listens', { align: 'left' })]; },
+      rows: s => { const w = look7(s.look, s.sharp, s.place); return [['On the second "yo"', late7(s), { max: 1, col: 'k' }], ['Largest share of one piece', n2(Math.max(...w))]]; },
+      more: 'This is <b>attention</b>, as in <a href="../attention/">the lesson on attention</a>. The question comes from the text written so far, the keys come from the sound. Speech is different from translation: the reading place only moves <b>forward</b>. Adding knowledge about the last place is called location-aware attention. Whisper writes its text with attention to the sound.',
+      controls: [{ type: 'choice', key: 'look', label: 'It looks for', options: [['y', 'y'], ['o', 'oh']] }, { key: 'sharp', label: 'Sharpness', min: 0.002, max: 0.3, step: 0.002, show: x => n2(x * 100) }, { type: 'choice', key: 'place', label: 'Remember the place', options: [['no', 'No'], ['yes', 'Yes']] }, listen(() => hear(YOYO))],
+      try: { say: 'let it listen to the second "oh", with 95% or more of its attention.', show: { look: 'o', place: 'yes', sharp: 0.1 }, ok: s => s.look === 'o' && late7(s) > 0.95, won: 'It has read the first "yo" already, so it moves on.' } },
   ],
   lab: { html: '', mount() {} },
   builder: {
