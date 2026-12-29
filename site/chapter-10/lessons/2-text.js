@@ -4,6 +4,8 @@ const hear = x => Sig.play(x), HALF = [-3.4, 3.4, 0.5, 4.4];
 const shape = x => Aud.shapes(x).map(c => c.slice(1)), typical = Stat.keep((k, pitch) => { const C = shape(Aud.say([[k, 0.3]], { pitch })).slice(5, -4); return C[0].map((_, i) => Stat.mean(C.map(c => c[i]))); }), farOff = (a, b) => a.reduce((t, v, i) => t + (v - b[i]) ** 2, 0);
 // Step 1: which letters stand for which sounds.
 const SPELT = { mama: { say: ['m', 'a', 'm', 'a'], parts: [['m', ['m']], ['a', ['ah']], ['m', ['m']], ['a', ['ah']]] }, show: { say: ['S', ['o', 0.2], ['u', 0.12]], parts: [['sh', ['sh']], ['ow', ['oh']]] }, easy: { say: [['i', 0.2], 'z', ['i', 0.22]], parts: [['ea', ['ee']], ['s', ['z']], ['y', ['ee']]] }, box: { say: ['b', ['a', 0.18], 'k', 's'], parts: [['b', ['b']], ['o', ['ah']], ['x', ['k', 's']]] } };
+// Step 2: "money" in 20 ms pieces and how well each piece fits each of its four sounds.
+const MONEY = Aud.say([['m', 0.13], ['a', 0.2], ['n', 0.14], ['i', 0.29]]), FIT2 = shape(MONEY).map(c => ['m', 'a', 'n', 'i'].map(k => -farOff(c, typical(k, 120)))), N2 = FIT2.length, BEST2 = Aud.cut(FIT2).starts, FILM2 = Aud.look(MONEY, { ear: true, rows: 36 }), borders = s => [s.b1, s.b2, s.b3].map(v => within(v, 3, 97)).sort((a, b) => a - b), partOf = (t, C) => C.filter(c => t >= c).length, agree = s => { const C = borders(s).map(v => Math.round(v / 100 * N2)); return Stat.mean(FIT2.map((_, t) => +(partOf(t, C) === partOf(t, BEST2.slice(1))))) * 100; };
 
 Kit.add({
   id: 'text', tab: 'Sound to text', title: 'From sound to text',
@@ -17,6 +19,14 @@ Kit.add({
       more: 'A sound that can change the meaning of a word is a <b>phoneme</b>. English has about 44 of them, but only 26 letters. The "ow" of "show" is one phoneme, although the mouth moves while you say it. Modern systems often write <b>word pieces</b>, as language models do.',
       controls: [{ type: 'choice', key: 'word', label: 'Word', options: Object.keys(SPELT).map(k => [k, k]) }, listen(s => hear(Aud.say(SPELT[s.word].say.map(p => (Array.isArray(p) ? p : [p])))))],
       try: { say: 'find the word with more sounds than letters.', show: { word: 'box' }, ok: s => s.word === 'box', won: 'The x stands for two sounds, "k" and "s".' } },
+    { name: 'Cut the word', title: 'Where does each sound begin?', ...DESK, hint: 'Drag the pink dots.',
+      text: 'This is the word "money", four sounds. Where are the borders? Drag them. Each part should look <b>the same inside</b>. Older programs did exactly this. They compared every piece with a typical "m", "ah", "n" and "ee". Then they took the cut that fits best, always <b>in order</b>.',
+      drag: (s, key, p) => { const i = ['c0', 'c1', 'c2'].indexOf(key); if (i < 0) return null; const B = borders(s); B[i] = within(Math.round((p[0] + 3.4) / 6.8 * 100), i ? B[i - 1] + 2 : 3, i < 2 ? B[i + 1] - 2 : 97); return { b1: B[0], b2: B[1], b3: B[2] }; },
+      draw: s => { const B = borders(s), X = v => -3.4 + 6.8 * v / 100, E = [0, ...B, 100]; return [heat('h', FILM2, [-3.4, 3.4, 1, 4.4], 'q'), rim('r', [-3.4, 3.4, 1, 4.4]), segs('l', B.flatMap(v => [[X(v), 0.75], [X(v), 4.4]]), 'v', { w: 3 }), ...B.map((v, i) => dots('d' + i, [[X(v), 0.75]], 'v', { size: 8, grab: 'c' + i })), ...['m', 'ah', 'n', 'ee'].map((t, i) => tag('t' + i, (X(E[i]) + X(E[i + 1])) / 2, 4.7, t, { size: 17, col: 'k' }))]; },
+      rows: s => [['Same as the program', agree(s), { max: 100, col: 'v' }]], worked: 'In percent of all pieces.',
+      more: 'The model behind this is the <b>hidden Markov model</b> from <a href="../chapter-05/">chapter 5</a>: stay in a sound or move on to the next. The best cut is found with the <b>Viterbi</b> algorithm. It never tries all cuts one by one. For every piece and every sound it only remembers the best way to get there.',
+      controls: [{ key: 'b1', label: 'First border', min: 3, max: 97, step: 1, show: x => `${x}%` }, { key: 'b2', label: 'Second', min: 3, max: 97, step: 1, show: x => `${x}%` }, { key: 'b3', label: 'Third', min: 3, max: 97, step: 1, show: x => `${x}%` }, listen(() => hear(MONEY))],
+      try: { say: 'find a cut that agrees with the program for 92 percent or more.', show: { b1: Math.round(BEST2[1] / N2 * 100), b2: Math.round(BEST2[2] / N2 * 100), b3: Math.round(BEST2[3] / N2 * 100) }, ok: s => agree(s) >= 92, won: 'You did by eye what the program does with numbers.' } },
   ],
   lab: { html: '', mount() {} },
   builder: {
