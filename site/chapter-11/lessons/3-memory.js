@@ -109,7 +109,25 @@ Kit.add({
       controls: [{ key: 'trials', label: 'Practice rounds', min: 0, max: 80, step: 1 }, { type: 'choice', key: 'juice', label: 'Juice this time', options: [['yes', 'Comes'], ['no', 'Is left out']] }], sweep: { key: 'trials', path: [0, 80], ms: 7000, whole: true },
       try: { say: 'make the surprise at the juice drop to −0.9 or lower.', show: { trials: 80, juice: 'no' }, ok: s => Mind.surprise(Math.round(within(s.trials, 0, 80)), { missing: s.juice === 'no' }).d[7] <= -0.9, won: 'Something you count on hurts when it does not come. Something you never expected does not.' } },
   ],
-  lab: { html: '<p>The experiment for this lesson comes next.</p>', mount() {} },
+  lab: {
+    html: `<div class="split"><div><h2>How many digits can you hold?</h2><p>Digits appear one after the other. Then type them in the same order. Each time you are right, the next row is one longer. Two mistakes at the same length end the round. Try it once with <b>single</b> digits and once in <b>groups of three</b>.</p>
+      <div class="pick"><span>Show them</span><div id="way11"><button data-k="1">One by one</button><button data-k="3">In groups of three</button></div></div>
+      <p style="margin-top:16px"><button id="go11" class="solid">Start</button></p>
+      <p id="note11" aria-live="polite"></p><p id="best11"></p></div>
+      <div><p id="digits11" style="font-size:64px;font-weight:600;text-align:center;min-height:1.4em;line-height:1.4;margin:0;letter-spacing:.08em"></p>
+      <label for="typed11">Your answer</label><input id="typed11" type="text" inputmode="numeric" autocomplete="off" maxlength="24"><p><button id="check11" class="solid">Check</button></p></div></div>`,
+    mount() {
+      let way = 1, len = 4, row = '', slips = 0, stage = 'rest', timer = 0, note = 'It starts with four digits.'; const best = { 1: 0, 3: 0 };
+      function draw() { for (const b of $('way11').children) b.setAttribute('aria-pressed', +b.dataset.k === way); $('note11').textContent = note; $('go11').disabled = stage === 'show' || stage === 'type'; $('go11').textContent = stage === 'next' ? 'Next row' : 'Start'; $('typed11').disabled = $('check11').disabled = stage !== 'type'; $('best11').textContent = [[1, 'one by one'], [3, 'in groups']].filter(([k]) => best[k]).map(([k, t]) => `Your longest row ${t}: ${best[k]} digits.`).join(' '); }
+      function show() {
+        row = ''; while (row.length < len) { const d = String(Math.floor(Math.random() * 10)); if (d !== row.at(-1)) row += d; } const parts = row.match(new RegExp(`.{1,${way}}`, 'g')); let i = 0, on = false; stage = 'show'; note = `${len} digits. Watch.`; $('typed11').value = ''; $('digits11').textContent = ''; draw(); clearTimeout(timer);
+        const tick = () => { if (!$('digits11')) return; if (on) { on = false; $('digits11').textContent = ''; if (i === parts.length) { stage = 'type'; note = 'Now type them in the same order.'; draw(); $('typed11').focus({ preventScroll: true }); return; } timer = setTimeout(tick, 220); } else { $('digits11').textContent = parts[i++]; on = true; timer = setTimeout(tick, 680 * parts[i - 1].length); } }; timer = setTimeout(tick, 500);
+      }
+      function check() { if (stage !== 'type') return; const said = $('typed11').value.replace(/\D/g, ''); if (said === row) { best[way] = Math.max(best[way], len); note = `Right, ${len} digits.`; len++; slips = 0; stage = 'next'; } else { slips++; note = `It was ${row}. ${slips > 1 ? 'That ends this round.' : `One more try with ${len} digits.`}`; stage = slips > 1 ? 'rest' : 'next'; if (slips > 1) { len = 4; slips = 0; } } draw(); }
+      $('go11').onclick = show; $('check11').onclick = check; $('typed11').onkeydown = e => { if (e.key === 'Enter') check(); };
+      $('way11').onclick = e => { const b = e.target.closest('button'); if (!b) return; clearTimeout(timer); way = +b.dataset.k; len = 4; slips = 0; stage = 'rest'; $('digits11').textContent = ''; note = 'A new round. It starts with four digits.'; draw(); };
+      draw(); return draw;
+    } },
   builder: { inputs: {}, vary: [], blocks: [], tasks: [] },
   code: () => 'import numpy as np',
   about: '<p>This lesson is still growing.</p>',
