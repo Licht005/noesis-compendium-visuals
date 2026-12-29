@@ -20,6 +20,8 @@ const turns6 = (() => { let out = [], F, A, size; const start = () => { const S 
 const reach7 = (n, grow) => (grow === 'double' ? 2 ** n : n + 1);
 // Step 8: five books of eight codes. Each holds "nothing" and seven arrows, half as long as in the book before.
 const BOOKS8 = Sig.make(5, l => [[0, 0], ...Sig.make(7, i => { const a = TAU * (i / 7 + 0.05 * l); return V.scale(1.6 * 0.5 ** l, [Math.cos(a), Math.sin(a)]); })]), code8 = s => { let rest = s.aim, at = [0, 0]; const pts = [at], codes = []; for (let l = 0; l < Math.round(within(s.books, 0, 5)); l++) { const d = BOOKS8[l].map(b => V.len(V.sub(rest, b))), i = d.indexOf(Math.min(...d)); codes.push(i); at = V.add(at, BOOKS8[l][i]); rest = V.sub(rest, BOOKS8[l][i]); pts.push(at); } return { pts, codes, left: V.len(rest) }; };
+// Step 9: the picture of "hello" mixed with noise. This is the straight path that a network learns to follow.
+const FILM9 = Aud.look(Aud.say([['_', 0.04], ['h'], ['e', 0.14], ['l'], ['o', 0.24], ['_', 0.04]]), { ear: true, rows: 36 }), FOG9 = (r => FILM9.map(l => l.map(() => 0.45 + 0.28 * Stat.gauss(r))))(Stat.rng(8)), HALF9 = [-3.4, 3.4, 0.6, 4.5];
 
 Kit.add({
   id: 'speak', tab: 'Text to voice', title: 'From text to a voice',
@@ -82,6 +84,13 @@ Kit.add({
       more: 'This is <b>residual vector quantisation</b>, used in codecs such as SoundStream and EnCodec. There the arrows have over a hundred numbers instead of two, and the books are learned. One book with the same precision as five books of eight would need 8⁵ = 32,768 entries. In layers, 40 are enough.',
       controls: [{ key: 'books', label: 'Books', min: 0, max: 5, step: 1 }], sweep: { key: 'books', path: [0, 2], ms: 3000, whole: true },
       try: { say: 'bring the rest below 0.15.', show: { books: 5, aim: [1.7, 1.1] }, ok: s => code8(s).left < 0.15, won: 'A few small numbers, and the arrows end almost exactly on the dot.' } },
+    { name: 'Out of the noise', title: 'Start with noise, end with a word', ...DESK,
+      text: 'How do you paint a sound picture that is not an average of all good readings? Start from <b>noise</b> and move towards one picture. The slider goes along this way. A network has to learn only one thing: seen from here, in which <b>direction</b> is the picture?',
+      draw: s => { const t = within(s.clean, 0, 1); return [heat('h', FILM9.map((r, i) => r.map((v, j) => within(t * v + (1 - t) * FOG9[i][j], 0, 1))), HALF9, 'q'), rim('r', HALF9), tag('x', 0, 0.3, t > 0.95 ? '"hello"' : 'pitch upwards, time to the right', { size: 13 })]; },
+      rows: s => [['Picture', within(s.clean, 0, 1) * 100, { max: 100, col: 'q' }], ['Noise', 100 - within(s.clean, 0, 1) * 100, { max: 100, col: 'k' }]], worked: 'This picture knows its goal. A real network has to find it from the text.',
+      more: 'The mixture is x = (1 − t) · noise + t · picture, and the direction is picture − noise. This is <b>flow matching</b>. Because the path is nearly straight, a few large steps are enough. Diffusion models follow a more curved path and need more steps. Both are shown with dots you can move in <a href="../chapter-08/">chapter 8</a>.',
+      controls: [{ key: 'clean', label: 'Along the way', min: 0, max: 1, step: 0.02, show: x => `${n2(x * 100, 0)}%` }], sweep: { key: 'clean', path: [0, 0.85], ms: 6000 },
+      try: { say: 'go so far that less than 10% noise is left.', show: { clean: 1 }, ok: s => s.clean > 0.9, won: 'You could see the word long before the end.' } },
   ],
   lab: { html: '', mount() {} },
   builder: {
