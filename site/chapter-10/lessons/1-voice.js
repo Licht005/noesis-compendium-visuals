@@ -4,6 +4,8 @@ const NAMES = { a: 'ah', e: 'eh', i: 'ee', o: 'oh', u: 'oo' }, VOWELS = Object.e
 const NOTES = [-3.4, 3.4, 0.6, 3.6], level = (F, f) => within((loud(Aud.throat(F, f)) + 42) / 62, 0, 1);
 // Step 2: the map of vowels.
 const onMap = (f1, f2) => [-3 + 6 * (f2 - 600) / 1900, 4.4 - 4 * (f1 - 200) / 700], nearest = (f1, f2) => VOWELS.map(([k]) => [k, Math.hypot(Aud.mel(f1) - Aud.mel(Aud.SOUNDS[k].F[0]), Aud.mel(f2) - Aud.mel(Aud.SOUNDS[k].F[1]))]).sort((a, b) => a[1] - b[1])[0];
+// Step 3: "sah, shee" with pauses.
+const MIXED = Aud.say([['_', 0.08], ['s', 0.16], ['a', 0.24], ['_', 0.12], ['S', 0.16], ['i', 0.24], ['_', 0.08]]), LONG = MIXED.length / Aud.FS, TOPS = Math.max(...MIXED.map(Math.abs)), view3 = Stat.keep(at => { const a = within(Math.round(at * Aud.FS) - 200, 0, MIXED.length - 400), x = MIXED.slice(a, a + 400); return { x, r: Sig.rms(x), c: Aud.crossings(x) * Aud.FS }; }), kindOf = ({ r, c }) => (r < 0.004 ? 'silence' : c > 2500 ? 'hiss' : 'buzz');
 
 Kit.add({
   id: 'voice', tab: 'Hearing a voice', title: 'What a computer hears in a voice',
@@ -25,6 +27,13 @@ Kit.add({
       more: 'Phoneticians draw this map too, usually mirrored and turned, so that it looks like a head facing left. A speech program does not get these two numbers for free. It has to find them in the recording, or learn something that works as well.',
       controls: [{ key: 'f1', label: 'First peak', min: 200, max: 900, step: 10, show: x => `${x} Hz` }, { key: 'f2', label: 'Second peak', min: 600, max: 2500, step: 10, show: x => `${x} Hz` }, listen(s => hear(Aud.say([[[s.f1, s.f2, Math.max(2400, s.f2 + 500)], 0.6]])))],
       try: { say: 'find an "oo" with the dot, closer than 60.', show: { f1: 310, f2: 880 }, ok: s => { const [k, d] = nearest(s.f1, s.f2); return k === 'u' && d < 60; }, won: 'Mouth nearly closed, tongue back. Your own mouth does the same.' } },
+    { name: 'Buzz, hiss, silence', title: 'Two simple clues', ...DESK, hint: 'Drag the pink dot.',
+      text: 'Not every sound of speech is a buzz. "s" and "sh" are a <b>hiss</b>, just rushing air. Two easy numbers tell them apart. How <b>loud</b> is a short piece? And how often does the wave <b>cross zero</b>? A buzz crosses rarely, a hiss all the time. Move the window over "sah, shee".',
+      draw: s => { const P = [-3.4, 3.4, 3.75, 0.8], Q = [-3.4, 3.4, 1.15, 0.85], W = view3(s.spot), m = Math.max(0.004, ...W.x.map(Math.abs)), x = inPane(P, s.spot / LONG, 0)[0]; return [title('t', P, 4.8, 'the recording'), hull('h', MIXED, P), zero('z', P), slab('w', [x - 0.09, x + 0.09, 2.95, 4.55], 'v', { alpha: 2.4 }), dots('d', [[x, 2.8]], 'v', { size: 7, grab: 'spot' }), title('t2', Q, 2.35, '25 milliseconds of it, enlarged'), zero('z2', Q), path('p', W.x.slice(0, 400).map((v, i) => inPane(Q, i / 399, v / m)), 'v', { w: 2 })]; },
+      rows: s => { const W = view3(s.spot); return [['Loudness', within(1 + loud(W.r / TOPS) / 60, 0, 1), { max: 1, col: 'q' }], ['Crossings', `${many(W.c)} per second`], ['So it is a', `<b>${kindOf(W)}</b>`]]; }, worked: 'The rule here: very quiet is silence. More than 2,500 crossings per second is a hiss.',
+      more: 'A pure tone of f Hz crosses zero 2 · f times per second, so counting crossings is a rough way to measure pitch. In a noisy street both clues fail. Lesson 3 shows how programs decide whether anybody is speaking at all.',
+      controls: [{ key: 'spot', label: 'Window at', min: 0.02, max: 1.06, step: 0.01, show: x => `${n2(x)} s`, drag: p => (p[0] + 3.4) / 6.8 * LONG }, listen(() => hear(MIXED))], sweep: { key: 'spot', path: [0.02, 1.06], ms: 8000 },
+      try: { say: 'put the window on a hiss.', show: { spot: 0.16 }, ok: s => kindOf(view3(s.spot)) === 'hiss', won: 'Thousands of crossings per second, and no regular pattern.' } },
   ],
   lab: { html: '', mount() {} },
   builder: {
