@@ -46,6 +46,11 @@ const Mind = {
   town(w, h, walls = []) { const shut = new Set(walls.flatMap(([a, b]) => [`${a},${b}`, `${b},${a}`])); return Array.from({ length: w * h }, (_, i) => { const x = i % w, y = Math.floor(i / w), near = [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]].filter(([a, b]) => a >= 0 && b >= 0 && a < w && b < h).map(([a, b]) => b * w + a).filter(j => !shut.has(`${i},${j}`)); return Array.from({ length: w * h }, (_, j) => (near.includes(j) ? 1 / near.length : 0)); }); },
   // How often you expect to be in each room from now on, later visits counting less: the inverse of I − g · T.
   visits: (T, g) => M.inv(T.map((r, i) => r.map((v, j) => +(i === j) - g * v))),
+
+  // How likely each goal is for someone who came from `start` and is now at `now`, if detours are unlikely.
+  goals(start, now, places, care) { const d = (a, b) => V.len(V.sub(a, b)); return Learn.softmax(places.map(g => -care * (d(start, now) + d(now, g) - d(start, g)))); },
+  // Words and worlds (rational speech acts). truth[u][w] is 1 if word u is true in world w. Every row of the answers adds up to 1.
+  speech(truth, care = 1) { const share = r => { const t = r.reduce((a, b) => a + b, 0); return r.map(v => (t ? v / t : 0)); }, L0 = truth.map(share), S1 = truth[0].map((_, w) => share(L0.map(r => (r[w] ? r[w] ** care : 0)))), L1 = truth.map((_, u) => share(S1.map(r => r[u]))); return { L0, S1, L1 }; },
 };
 // Words inside the picture, larger than the marks of an axis.
 const word = (id, x, y, text, col = 'ink', more) => tag(id, x, y, text, { col, size: 16, ...more });
