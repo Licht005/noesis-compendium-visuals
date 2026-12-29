@@ -1,5 +1,5 @@
 // Checks the cognitive science chapter: every step of its lessons, the tools behind them, and what the lessons claim.
-const A = require('assert'), { V, Stat, Mind } = require('./lessons.js')('chapter-11');
+const A = require('assert'), { V, Stat, Mind, lessons } = require('./lessons.js')('chapter-11');
 const near = (a, b, e = 1e-9, m = '') => A(Math.abs(a - b) <= e, `${m} ${a} is not ${b}`), r = Stat.rng(5), make = (n, f) => Array.from({ length: n }, (_, i) => f(i)), sum = L => L.reduce((a, b) => a + b, 0);
 
 // How strong things feel, noticing, and joining clues.
@@ -32,3 +32,28 @@ near(Mind.weigh(0), 0); near(Mind.weigh(1), 1); A(Mind.weigh(0.01) > 0.01 && Min
 { const G = [[-3, 3], [3, 3]], p = Mind.goals([0, 0], [1, 1], G, 4); near(sum(p), 1); A(p[1] > 0.9); near(Mind.goals([0, 0], [0, 2], G, 4)[0], 0.5); }
 { const { L0, S1, L1 } = Mind.speech([[1, 0, 0, 0], [0, 1, 1, 1], [0, 0, 0, 1]]); near(L0[1][3], 1 / 3); near(S1[3][1], 0.25); near(L1[1][3], 1 / 9); for (const q of [...L0, ...S1, ...L1]) near(sum(q), 1); }
 console.log('ok, tools of the mind');
+
+// What the lessons claim, read from their own rows.
+const L = Object.fromEntries(lessons.map(l => [l.id, l])), step = (id, name) => { const p = L[id].steps.find(q => q.name === name); A(p, `${id} has no step ${name}`); return p; }, rows = (id, name, s) => Object.fromEntries(step(id, name).rows({ ...L[id].state, ...s }).map(q => [q[0], q[1]])), bare = t => String(t).replace(/<[^>]*>/g, ''), ok = (id, name, s) => step(id, name).try.ok({ ...L[id].state, ...s });
+{ near(rows('see', 'Two weak clues', { eyes: 1.5, hands: 1.5 })['Spread, both'] / 1.5, Math.SQRT1_2, 1e-9); }
+// Attention on two sides: about two thirds is the best split for an arrow that is right 80% of the time.
+{ const t = a => +bare(rows('see', 'Bet your attention', { share: a, right: 0.8 })['On average']).replace(' ms', ''); for (const a of [0.3, 0.5, 0.8, 0.9]) A(t(a) > t(0.67)); }
+A(rows('memory', 'New wipes out old', { replay: 'no', more: 80 })['Job A, old'] < 10); A(rows('memory', 'New wipes out old', { replay: 'yes', more: 80 })['Job A, old'] >= 95);
+// No checklist lets in all six games and keeps the bus out.
+for (const need of ['all', 'some']) for (let k = 1; k < 16; k++) { const q = rows('think', 'What is a game?', { need, list: k.toString(2).padStart(4, '0') }); A(q['Games let in'] < 6 || q['The bus'] !== 'stays out', need + k); }
+A(rows('think', 'Remember every one', { how: 'mean' })['New ones sorted right'] < 65); A(rows('think', 'Remember every one', { how: 'all', sharp: 3 })['New ones sorted right'] >= 95);
+// Every point between two colours of one name has that name too.
+for (let i = 0; i < 4000; i++) { const p = () => [r() * 6.6 - 3.3, r() * 3.8 + 0.6], q = rows('think', 'Shades of red', { one: p(), two: p(), blend: r() }), [a, b] = q['The two ends'].split(' and '); if (a === b) A.strictEqual(bare(q['The black dot']), a); }
+for (const story of ['letters', 'pub']) for (let k = 0; k < 16; k++) { const turn = k.toString(2).padStart(4, '0'); A.strictEqual(ok('think', 'Which cards?', { story, turn }), turn === '1001'); }
+{ const only = make(256, i => i.toString(4).padStart(4, '0')).filter(pair => ok('think', 'Water and wires', { pair })); A.deepStrictEqual(only, ['2031']); }
+for (let bank = 2; bank <= 40; bank++) for (let active = 0; active <= 1; active += 0.05) { const q = rows('think', 'Linda', { bank, active }); A(q['(2) bank and active'] <= q['(1) bank']); }
+A.strictEqual(bare(rows('think', 'Fast answer, slow answer', { ball: 5 }).Together), '1.10'); A.strictEqual(bare(rows('think', 'Wet street', {})['Best explanation']), 'rain'); A.strictEqual(bare(rows('think', 'Wet street', { roofs: 'yes' })['Best explanation']), 'street cleaner');
+A.strictEqual(bare(rows('choose', 'Losing hurts', { win: 125 })['Most people say']), 'no'); A.strictEqual(bare(rows('choose', 'Losing hurts', { win: 126 })['Most people say']), 'yes');
+for (const deal of ['ticket', 'cover']) { A.strictEqual(bare(rows('choose', 'Ticket and insurance', { deal, odd: -3 })['Most people']), 'buy'); A.strictEqual(bare(rows('choose', 'Ticket and insurance', { deal, odd: -0.3 })['Most people']), 'do not buy'); }
+// Trying something new: the formula against many stays, and never on the last evening with a favourite above 5.
+{ let t = 0; const n = 200000; for (let i = 0; i < n; i++) { const x = 10 * r(); t += (x + 9 * Math.max(x, 7)) / 10 / n; } near(rows('choose', 'Something new tonight?', { fav: 7, nights: 10 })['Try the new one first'], t, 0.03); A.strictEqual(bare(rows('choose', 'Something new tonight?', { fav: 5.5, nights: 1 })['Better plan']), 'stay'); }
+for (const rocket of ['A', 'B']) for (const planet of ['left', 'right']) for (const gold of ['yes', 'no']) A.strictEqual(ok('choose', 'Habit or plan?', { rocket, planet, gold }), (rocket === 'A') !== (planet === 'left'));
+for (let truth = 0.05; truth < 1; truth += 0.05) { const f = say => rows('choose', 'How sure are you?', { truth, say })['Average fine']; for (let p = 0; p <= 1; p += 0.05) A(f(p) >= f(truth) - 1e-12); }
+{ const e = n => rows('choose', 'The café moves', { walks: n })['Largest error of habit']; for (let n = 1; n <= 60; n++) A(e(n) < e(n - 1), 'round ' + n); }
+near(rows('choose', 'Nobody alone', { keep: 0.6, fresh: 1 })['Your people'], 2.5, 1e-6);
+console.log('ok, claims of the lessons');
