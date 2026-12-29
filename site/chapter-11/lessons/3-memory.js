@@ -1,6 +1,8 @@
 {
 // Step 1: twelve letters that fade from the picture one after the other. GONE1 holds the second at which each is lost.
 const LETTERS1 = [...'KRTBXFMQWDHS'], GONE1 = Stat.shuffle(Sig.make(12, i => -0.3 * Math.log((i + 0.5) / 12)), Stat.rng(5)), ROWS1 = ['top', 'middle', 'bottom'], here1 = s => GONE1.map(t => t > s.late), said1 = s => Math.min(4, here1(s).filter((v, i) => v && (s.ask === 'all' || ROWS1[Math.floor(i / 4)] === s.ask)).length);
+// Step 3: thirteen letters with cuts between them. A known group takes one place, an unknown one takes a place for every letter.
+const TEXT3 = 'NASAFBIIBMUSA', KNOWN3 = ['NASA', 'FBI', 'IBM', 'USA'], groups3 = s => { const G = []; [...TEXT3].forEach((c, i) => { if (!i || s.cuts[i] === '1') G.push({ t: '', from: i }); G.at(-1).t += c; }); return G; }, places3 = s => groups3(s).reduce((n, g) => n + (KNOWN3.includes(g.t) ? 1 : g.t.length), 0);
 
 Kit.add({
   id: 'memory', tab: 'Memory', title: 'Why you forget, and why that is fine',
@@ -21,6 +23,13 @@ Kit.add({
       more: 'This is the <b>modal model</b> of Atkinson and Shiffrin: a small short-term store in front of a huge long-term one. Here the desk holds four words, and a new word pushes out a random one. Language models with a very long text show something similar. They often find facts at the start and at the end better than in the middle.',
       controls: [{ type: 'choice', key: 'when', label: 'Say the words', options: [['now', 'At once'], ['later', 'After counting']] }, { key: 'hold', label: 'How well a word sticks', min: 0.02, max: 0.4, step: 0.01 }],
       try: { say: 'take away the advantage of the last words, but keep the one of the first.', show: { when: 'later', hold: 0.12 }, ok: s => { const L = Mind.list(12, 4, within(s.hold, 0.02, 0.4), s.when === 'later'); return L[11] < L[6] && L[0] > L[6]; }, won: 'Counting clears the desk. What was already stored stays.' } },
+    { name: 'Pack it tighter', title: 'Thirteen letters in four places', mode: 'grid', hint: 'Tap a letter to cut in front of it.',
+      text: 'Your mental desk has only about <b>four</b> places. Thirteen loose letters do not fit. But a place can hold a whole <b>group</b>, as long as you know it already. Cut the row so that every piece is something you know. Then all of it fits.',
+      table: s => { const G = groups3(s); return { w: 10.2, h: 3.4, items: G.flatMap((g, k) => [...g.t].map((c, j) => { const i = g.from + j; return { id: 'c' + i, i, x: 0.1 + i * 0.7 + k * (G.length > 5 ? 0.06 : 0.25), y: 1, w: 0.68, h: 1.1, text: c, tone: KNOWN3.includes(g.t) ? 'k' : '', tap: i > 0, say: `${c}${i ? `, ${s.cuts[i] === '1' ? 'join with the letter before' : 'cut in front of it'}` : ''}` }; })) }; },
+      tap: (s, c) => (c.i > 0 ? { cuts: [...s.cuts].map((v, i) => (i === c.i ? (v === '1' ? '0' : '1') : v)).join('') } : null),
+      rows: s => [['Places needed', places3(s), { max: 13, col: places3(s) <= 4 ? 'k' : 'soft' }], ['Groups you know', groups3(s).map(g => g.t).filter(t => KNOWN3.includes(t)).join(', ') || 'none yet']], worked: 'A known group takes one place. An unknown one takes a place for every letter.',
+      more: 'This is <b>chunking</b>. George Miller wrote about "seven, plus or minus two" things. When people cannot group or repeat, it is closer to four. Chess masters do not have a bigger desk, they know bigger pieces. A language model does the same with its text: it cuts it into <b>tokens</b>, common pieces of words, so that more fits in.',
+      try: { say: 'cut the row so that it needs only four places.', show: { cuts: '0000100100100' }, ok: s => places3(s) <= 4, won: 'NASA, FBI, IBM, USA. You could say the letters backwards now.' } },
   ],
   lab: { html: '<p>The experiment for this lesson comes next.</p>', mount() {} },
   builder: { inputs: {}, vary: [], blocks: [], tasks: [] },
