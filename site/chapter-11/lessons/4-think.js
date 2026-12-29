@@ -8,6 +8,11 @@ const MID3 = 2.35, group3 = (seed, n) => { const r = Stat.rng(seed), X = [], y =
 const says3 = (s, p) => { if (s.how === 'all') return Mind.recalled(SEEN3, p, within(s.sharp, 0.2, 6)); const [a, b] = AVG3.map(m => Math.exp(-2 * Math.hypot(p[0] - m[0], p[1] - m[1]))); return b / (a + b); }, right3 = s => Learn.share(NEW3.X, NEW3.y, p => says3(s, p));
 // Step 4: only the direction to the side tells the two kinds apart. Up and down is noise.
 const group4 = (seed, n) => { const r = Stat.rng(seed), X = [], y = []; for (let i = 0; i < 2 * n; i++) { const k = i % 2; X.push([(k ? 0.75 : -0.75) + 0.31 * Stat.gauss(r), MID3 + (r() - 0.5) * 3.8]); y.push(k); } return { X, y }; }, SEEN4 = group4(3, 11), NEW4 = group4(9, 60), says4 = (s, p) => { const w = within(s.look, 0, 1); return Mind.recalled(SEEN4, p, 6, [w, 1 - w]); }, right4 = s => Learn.share(NEW4.X, NEW4.y, p => says4(s, p));
+// Step 5: a patch of colours cut into regions. Every colour gets the name of the nearest best example.
+const BEST5 = [['red', -2.75, 2.2], ['pink', -2.5, 3.9], ['brown', -0.6, 0.95], ['orange', 0, 2.75], ['yellow', 2.6, 2.9], ['olive', 2.4, 0.95]], BOX5 = [-3.4, 3.4, 0.5, 4.5], name5 = p => BEST5.reduce((a, b) => (Math.hypot(p[0] - b[1], p[1] - b[2]) < Math.hypot(p[0] - a[1], p[1] - a[2]) ? b : a))[0];
+const rgb5 = (h, l) => [0, 8, 4].map(n => { const k = (n + h / 30) % 12, a = 0.85 * Math.min(l, 1 - l); return l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)); }), PAINT5 = Sig.make(48 * 68, i => rgb5((i % 68) / 67 * 58, 0.84 - 0.68 * Math.floor(i / 68) / 47));
+const cell5 = i => { let P = [[-3.4, 0.5], [3.4, 0.5], [3.4, 4.5], [-3.4, 4.5]]; const [, ax, ay] = BEST5[i]; BEST5.forEach(([, bx, by], j) => { if (j === i) return; const f = p => (p[0] - (ax + bx) / 2) * (bx - ax) + (p[1] - (ay + by) / 2) * (by - ay), Q = []; P.forEach((p, k) => { const q = P[(k + 1) % P.length], u = f(p), v = f(q); if (u <= 0) Q.push(p); if (u * v < 0) Q.push([p[0] + (q[0] - p[0]) * u / (u - v), p[1] + (q[1] - p[1]) * u / (u - v)]); }); P = Q; }); return [...P, P[0]]; }, CELLS5 = BEST5.map((_, i) => cell5(i));
+const ends5 = s => [s.one, s.two].map(p => [within(p[0], -3.3, 3.3), within(p[1], 0.6, 4.4)]), mix5 = s => { const [a, b] = ends5(s), t = within(s.blend, 0, 1); return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; };
 
 Kit.add({
   id: 'think', tab: 'Thinking', title: 'How minds sort and reason',
@@ -44,6 +49,14 @@ Kit.add({
       more: 'Each feature gets a <b>weight</b> when the distance is measured. A large weight stretches the world in that direction, so small differences count. Learning a new job is often just this: experts look at other things than beginners. (Please do not pick mushrooms with this lesson.)',
       controls: [{ key: 'look', label: 'Attention on the cap', min: 0, max: 1, step: 0.02, show: x => pct(x, 0) }], sweep: { key: 'look', path: [0, 0.3], ms: 3500 },
       try: { say: 'sort at least 95% of the new mushrooms correctly.', show: { look: 0.9 }, ok: s => right4(s) >= 0.95, won: 'Same memories, same rule. Only the attention has moved.' } },
+    { name: 'Shades of red', title: 'Between two reds there is only red', ...DESK, hint: 'Drag the two rings.',
+      text: 'Here are colours with borders between their <b>names</b>. Each name has a best example, and a colour takes the name of the nearest one. Such regions have no dents. If both ends are red, everything on the line between them is <b>red</b> too. What if the two ends have different names?',
+      drag: (s, key, p) => (key === 'one' || key === 'two' ? { [key]: [+within(p[0], -3.3, 3.3).toFixed(2), +within(p[1], 0.6, 4.4).toFixed(2)] } : null),
+      draw: s => { const [a, b] = ends5(s); return [{ id: 'p', type: 'pixels', rows: 48, cols: 68, vals: PAINT5, edge: false, pts: [[-3.4, 4.5], [3.4, 4.5], [-3.4, 0.5]] }, ...CELLS5.map((c, i) => path('c' + i, c, 'white', { w: 2 })), ...BEST5.map((b, i) => word('n' + i, b[1], b[2], b[0], b[2] < 1.5 || i === 0 ? 'white' : 'black', { size: 15 })), segs('l', [a, b], 'white', { w: 3 }), dots('a', [a], 'white', { size: 9, grab: 'one' }), dots('b', [b], 'white', { size: 9, grab: 'two' }), dots('m', [mix5(s)], 'black', { size: 7 })]; },
+      rows: s => { const [a, b] = ends5(s); return [['The two ends', `${name5(a)} and ${name5(b)}`], ['The black dot', `<b>${name5(mix5(s))}</b>`]]; },
+      more: 'A region without dents is called <b>convex</b>. Peter Gärdenfors proposed that natural ideas are convex regions in a space of qualities. It makes learning easy: two examples of "red" already tell you about all shades in between. The meaning vectors of words, from <a href="../chapter-07/">chapter 7</a>, are a space of this kind.',
+      controls: [{ key: 'blend', label: 'Place on the line', min: 0, max: 1, step: 0.02, show: x => pct(x, 0) }], sweep: { key: 'blend', path: [0, 1], ms: 3500 },
+      try: { say: 'start in red, end in yellow, and find a third name on the way.', show: { one: [-2.9, 2.6], two: [2.8, 2.6], blend: 0.5 }, ok: s => { const [a, b] = ends5(s).map(name5), m = name5(mix5(s)); return a !== b && [a, b].includes('red') && [a, b].includes('yellow') && m !== a && m !== b; }, won: 'You leave red once and never come back to it.' } },
   ],
   lab: { html: '<p>The experiment for this lesson comes next.</p>', mount() {} },
   builder: { inputs: {}, vary: [], blocks: [], tasks: [] },
