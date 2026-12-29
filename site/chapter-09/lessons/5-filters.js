@@ -116,7 +116,7 @@ Kit.add({
   lab: {
     html: `<div class="split"><div><h2>Rescue a recording</h2><p>A tune was recorded next to a humming fridge and a hissing fan. You have an equaliser with eight sliders, one for each range of pitch. Drag the bars down where there is mostly noise. How clean can you get it?</p>
       <p><button id="was9">Listen before</button> <button id="isnow9" class="solid">Listen after</button></p>
-      <div class="row"><span class="n">Your score</span><span class="bar"><i id="eqbar9"></i></span><span id="eqval9"></span></div>
+      <div class="row"><span class="n">Your score</span><span class="bar"><b id="eqbar9" style="left:0"></b></span><span id="eqval9"></span></div>
       <p id="eqs9" aria-live="polite"></p><p><button id="flat9">Start again</button> <button id="best9">Show me the best</button></p></div>
       <div><canvas id="eq9" style="aspect-ratio:1.4;cursor:ns-resize;touch-action:none" role="img" aria-label="Equaliser with eight bars over the spectrum of the recording"></canvas></div></div>`,
     mount() {
