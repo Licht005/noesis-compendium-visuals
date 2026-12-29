@@ -14,6 +14,8 @@ const HOOK5 = [[-0.9, -0.9], [0.3, -0.9], [0.3, 0.9], [-0.3, 0.9], [-0.3, -0.3],
 const ages6 = s => Sig.make(Math.round(within(s.uses, 1, 10)), i => within(s.since, 1, 60) + i * within(s.apart, 1, 10)), ready6 = s => Learn.sigmoid((Mind.ease(ages6(s)) + 0.5) / 0.4);
 // Step 10: forty scans with a tumour and forty without, each with one number for how suspicious it looks.
 const SCANS10 = [1.7, 0].map((m, k) => { const r = Stat.rng(31 + k); return Sig.make(40, i => [m + Stat.gauss(r), (i % 8) / 8]); }), calls10 = s => SCANS10.map(l => l.filter(([v]) => v > s.line).length);
+// Step 11: a place on the map of false alarms and hits.
+const spot11 = s => [within(s.false, 0.01, 0.99), within(s.hits, 0.01, 0.99)], skill11 = s => { const [f, h] = spot11(s); return Mind.skill(h, f); };
 
 Kit.add({
   id: 'mind', tab: 'Minds', title: 'How do you measure a mind?',
@@ -95,6 +97,14 @@ Kit.add({
       more: 'The four results are called <b>hit</b>, <b>miss</b>, <b>false alarm</b> and <b>correct rejection</b>. This way of thinking, <b>signal detection theory</b>, came from radar. It is the same choice as the threshold of a classifier in <a href="../chapter-06/">chapter 6</a>.',
       controls: [{ key: 'line', label: 'Where the line is', min: -3, max: 4.5, step: 0.05, drag: p => (p[0] + 3.3) / 6.6 * 7.5 - 3 }], sweep: { key: 'line', path: [4, 1.6], ms: 4500 },
       try: { say: 'find at least 38 of the 40 tumours. How many healthy people do you call back?', show: { line: -0.6 }, ok: s => calls10(s)[0] >= 38, won: 'A missed tumour is worse than a second scan, so doctors accept many false alarms.' } },
+    { name: 'Skill or caution?', title: 'Two reasons to miss something', ...DESK, hint: 'Drag the pink dot.',
+      text: 'Ann finds more tumours than Ben. Does she have better <b>eyes</b>, or does she just say yes <b>more often</b>? You need both numbers to tell. Up is more hits, right is more false alarms. Everyone on the orange curve has the same skill. Moving <b>along</b> the curve is only a change of mind.',
+      drag: (s, key, p) => (key === 'spot11' ? { false: +within((p[0] + 1.9) / 3.8, 0.01, 0.99).toFixed(2), hits: +within((p[1] - 0.7) / 3.8, 0.01, 0.99).toFixed(2) } : null),
+      draw: s => { const at = (f, h) => [-1.9 + 3.8 * f, 0.7 + 3.8 * h], { d } = skill11(s), [f, h] = spot11(s); return [rim('r', [-1.9, 1.9, 0.7, 4.5]), path('e', [at(0, 0), at(1, 1)], 'soft', { w: 1.4, dash: [5, 6] }), path('c', span(-5, 5, 100).map(z => at(Stat.above(z), Stat.above(z - d))), 'k', { w: 3.4 }), dots('d', [at(f, h)], 'v', { size: 8, grab: 'spot11' }), tag('x', 0, 0.35, 'false alarms', { size: 13 }), tag('y', -2.05, 2.6, 'hits', { size: 13, align: 'right' }), tag('g', 0.75, 2.6, 'only guessing', { size: 13, align: 'left' }), tag('b', -1.75, 4.75, 'perfect', { size: 13 })]; },
+      rows: s => { const { d, c } = skill11(s); return [['Skill', d, { max: 4, both: true, col: 'k' }], ['Caution', c, { max: 2, both: true, col: 'v' }]]; }, worked: s => { const c = skill11(s).c; return Math.abs(c) < 0.1 ? 'This person is neither careful nor quick to say yes.' : c > 0 ? 'Above 0: says yes only when quite sure.' : 'Below 0: says yes easily.'; },
+      more: 'Skill is written <b>d′</b> (d-prime): z(H) − z(F), where z turns a share into a place on the bell curve. Caution is the <b>criterion</b> c = −½ (z(H) + z(F)). The orange curve is the <b>ROC curve</b>. The area under it, the AUC, judges a classifier without caring about where its threshold is.',
+      controls: [{ key: 'hits', label: 'Hits', min: 0.01, max: 0.99, step: 0.01, show: x => pct(x, 0) }, { key: 'false', label: 'False alarms', min: 0.01, max: 0.99, step: 0.01, show: x => pct(x, 0) }],
+      try: { say: 'find someone with a skill of 2 or more who is still careful, with a caution of 0.5 or more.', show: { false: 0.05, hits: 0.7 }, ok: s => { const { d, c } = skill11(s); return d >= 2 && c >= 0.5; }, won: 'Good eyes, but slow to raise the alarm.' } },
   ],
   lab: { html: '<p>The experiment for this lesson comes next.</p>', mount() {} },
   builder: { inputs: {}, vary: [], blocks: [], tasks: [] },
