@@ -4,6 +4,8 @@ const hear = x => Sig.play(x);
 const READ1 = [['Dr.', ['', 'drive', 'doctor'], '2'], ['24', ['', 'two four', 'twenty-four'], '2'], ['Dr.', ['', 'doctor', 'drive'], '2']], word1 = (s, i) => READ1[i][1][+s['r' + i]] || READ1[i][1][1], right1 = s => READ1.filter((r, i) => word1(s, i) === r[1][+r[2]]).length;
 // Step 2: eight words with "ough" and how it sounds in each.
 const OUGH = [['though', 'oh'], ['dough', 'oh'], ['through', 'oo'], ['cough', 'off'], ['trough', 'off'], ['rough', 'uff'], ['tough', 'uff'], ['enough', 'uff']], RULES2 = [['oh', 'oh'], ['oo', 'oo'], ['off', 'off'], ['uff', 'uff'], ['book', 'Look it up']], good2 = s => OUGH.filter(([, r]) => s.rule === 'book' || r === s.rule).length;
+// Step 3: the four sounds of "hello" and how many milliseconds each one lasts.
+const HELLO = ['h', 'e', 'l', 'o'], NAMED3 = ['h', 'eh', 'l', 'oh'], long3 = s => [0, 1, 2, 3].map(i => within(s['d' + i], 30, 400)), all3 = s => long3(s).reduce((a, b) => a + b, 0);
 
 Kit.add({
   id: 'speak', tab: 'Text to voice', title: 'From text to a voice',
@@ -24,6 +26,13 @@ Kit.add({
       more: 'The step is called <b>grapheme to phoneme</b>. For new names and words a small network learns the guess from the dictionary. Some words even need the sentence: "I read it now" and "I read it yesterday". Spanish or Finnish are much more regular, so their dictionaries can be short.',
       controls: [{ type: 'choice', key: 'rule', label: '"ough" is spoken as', options: RULES2 }],
       try: { say: 'find the single rule that gets the most words right.', show: { rule: 'uff' }, ok: s => s.rule === 'uff', won: 'Three of eight. The best rule is still wrong most of the time.' } },
+    { name: 'How long', title: 'Give every sound its time', ...DESK,
+      text: 'A list of sounds has no <b>rhythm</b> yet. Every sound needs a length. The program copies each sound as many times as it has to last, one copy for every 10 milliseconds. Move the sliders and listen. A long "oh" sounds friendly, a short one sounds busy.',
+      draw: s => { const D = long3(s), all = all3(s), k = 6.8 / Math.max(700, all), X = i => -3.4 + D.slice(0, i).reduce((a, b) => a + b, 0) * k, col = ['v', 'q', 'v', 'k']; return [...NAMED3.flatMap((t, i) => [...chip('c' + i, -2.1 + i * 1.4, 3.9, t, col[i], { w: 1, h: 0.8, size: 20 }), segs('l' + i, [[-2.1 + i * 1.4 - 0.5, 3.45], [X(i), 2.2], [-2.1 + i * 1.4 + 0.5, 3.45], [X(i + 1), 2.2]], 'soft', { w: 1.3 }), area('b' + i, [[X(i), 1.2], [X(i + 1), 1.2], [X(i + 1), 2.2], [X(i), 2.2]], col[i], { alpha: 1.6 }), segs('s' + i, Sig.make(40, j => { const x = X(i) + Math.min(j * 10, D[i]) * k; return [[x, 1.2], [x, 2.2]]; }).flat(), col[i], { w: 1, alpha: 0.5 }), tag('t' + i, (X(i) + X(i + 1)) / 2, 0.9, String(D[i]), { size: 13 })]), tag('ms', 0, 0.45, 'milliseconds', { size: 12 })]; },
+      rows: s => [['Whole word', `${many(all3(s))} ms`], ['Pieces of 10 ms', many(all3(s) / 10)]],
+      more: 'A small network guesses the lengths. It learns them from recordings in which each sound was marked, often with the cutting method from lesson 2. This step is called the <b>length regulator</b>. Because the lengths are known, all pieces can be calculated <b>at the same time</b>, as in FastSpeech. That is quick, and no word gets lost.',
+      controls: [...NAMED3.map((t, i) => ({ key: 'd' + i, label: `"${t}"`, min: 30, max: 400, step: 10, show: x => `${x} ms` })), listen(s => hear(Aud.say(HELLO.map((k, i) => [k, long3(s)[i] / 1000]))))],
+      try: { say: 'say it slowly: at least 700 ms, and more than half of that for the "oh".', show: { d0: 80, d1: 120, d2: 100, d3: 400 }, ok: s => all3(s) >= 700 && long3(s)[3] > all3(s) / 2, won: 'Hellooo. Mostly vowels get longer when we speak slowly.' } },
   ],
   lab: { html: '', mount() {} },
   builder: {
