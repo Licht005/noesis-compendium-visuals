@@ -15,6 +15,8 @@ const stay6 = s => within(s.fav, 0, 10), nights6 = s => Math.round(within(s.nigh
 const next7 = s => ({ habit: s.gold === 'yes' ? s.rocket : s.rocket === 'A' ? 'B' : 'A', plan: (s.gold === 'yes') === (s.planet === 'left') ? 'A' : 'B' });
 // Step 8: a town of 25 rooms and a wall with no door between the second and the third column.
 const WALL8 = [0, 1, 2, 3, 4].map(y => [y * 5 + 1, y * 5 + 2]), town8 = Stat.keep((wall, g) => Mind.visits(Mind.town(5, 5, wall === 'yes' ? WALL8 : []), g), 80), row8 = s => town8(s.wall, +within(s.ahead, 0, 0.97).toFixed(2))[room8(s)], room8 = s => Math.round(within(s.home[1], 0, 4)) * 5 + Math.round(within(s.home[0], 0, 4)), right8 = s => { const m = row8(s), t = m.reduce((a, b) => a + b, 0); return m.reduce((a, v, i) => a + (i % 5 > 1 ? v : 0), 0) / t; };
+// Step 9: a street of seven corners. The café was at the right end and is now at the left end. The habit has to be learned again, corner by corner.
+const LINE9 = Mind.town(7, 1), MAP9 = Mind.visits(LINE9, 0.8), WAS9 = MAP9.map(r => r[6]), NOW9 = MAP9.map(r => r[0]), habit9 = Stat.keep(n => { let v = WAS9.slice(); for (let k = 0; k < n; k++) v = v.map((x, i) => x + 0.3 * ((i === 0 ? 1 : 0) + 0.8 * V.dot(LINE9[i], v) - x)); return v; }, 80), gap9 = s => Math.max(...habit9(Math.round(within(s.walks, 0, 60))).map((v, i) => Math.abs(v - NOW9[i])));
 
 Kit.add({
   id: 'choose', tab: 'Choosing', title: 'How you choose, and how you read others',
@@ -78,6 +80,13 @@ Kit.add({
       more: 'This is the <b>successor representation</b> of Peter Dayan. All rooms together form a table: M = I + γT + γ²T² + … = (I − γT)⁻¹, where T holds the chances of each single step. Cells in the <b>hippocampus</b> of rats that stand for a place behave much like this. Their fields bend around walls.',
       controls: [{ key: 'ahead', label: 'How far ahead', min: 0, max: 0.97, step: 0.01 }, { type: 'choice', key: 'wall', label: 'Wall', options: [['no', 'None'], ['yes', 'Built']] }], sweep: { key: 'ahead', path: [0, 0.95], ms: 4500 },
       try: { say: 'start in the second column, look at least 0.9 ahead, and still never expect to be in the three right columns.', show: { home: [1, 2], ahead: 0.9, wall: 'yes' }, ok: s => s.wall === 'yes' && room8(s) % 5 === 1 && s.ahead >= 0.9 && right8(s) < 1e-9, won: 'One step away on paper, out of reach in the map of your future.' } },
+    { name: 'The café moves', title: 'Who notices first?', ...DESK,
+      text: 'A street with seven corners. For years the café was at the right end, now it is at the <b>left</b> end. How good is each corner? With the <b>map</b> from the last step you know at once (orange): only the place of the café changed. <b>Habit</b> (blue) stored just one number per corner and must learn each again.',
+      draw: s => { const P = [-3.3, 3.3, 0.9, 3.4], n = Math.round(within(s.walks, 0, 60)), h = habit9(n), top = Math.max(...NOW9, ...WAS9), bar = (id, L, d, col) => L.map((v, i) => { const c = (i + 0.5) / 7 + d; return area(id + i, [inPane(P, c - 0.027, 0), inPane(P, c + 0.027, 0), inPane(P, c + 0.027, v / top), inPane(P, c - 0.027, v / top)], col, { alpha: 2.8, edge: false }); }); return [zero('z', P), ...bar('m', NOW9, -0.03, 'k'), ...bar('h', h, 0.03, 'q'), word('c', slot(P, 0, 7)[0], 0.5, 'café', 'v'), tag('o', slot(P, 6, 7)[0], 0.5, 'old place', { size: 13 }), tag('y', -3.3, 4.75, 'how good each corner is', { size: 13, align: 'left' }), word('k1', 3.3, 4.75, 'map', 'k', { align: 'right' }), word('k2', 2.4, 4.75, 'habit', 'q', { align: 'right' })]; },
+      rows: s => [['Largest error of the map', 0, { max: 2, col: 'k' }], ['Largest error of habit', gap9(s), { max: 2, col: 'q' }]],
+      more: 'With the map, the worth of every corner is one multiplication: v = M · r, where r says where the good things are. But if a <b>bridge</b> closes, the map itself is wrong and has to be learned again. People show exactly this: they adapt faster when rewards move than when paths change.',
+      controls: [{ key: 'walks', label: 'Rounds of practice', min: 0, max: 60, step: 1 }], sweep: { key: 'walks', path: [0, 6], ms: 4000, whole: true },
+      try: { say: 'practise until the largest error of habit is below 0.1.', show: { walks: 30 }, ok: s => gap9(s) < 0.1, won: 'The news travels from corner to corner. The map needed no practice at all.' } },
   ],
   lab: { html: '<p>The experiment for this lesson comes next.</p>', mount() {} },
   builder: { inputs: {}, vary: [], blocks: [], tasks: [] },
