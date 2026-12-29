@@ -117,6 +117,13 @@
           view: { mode: '2d', r: 2.6, c: [0, 0] }, text: `Drag the ringed dot. Of its five nearest neighbours, ${orange} ${orange === 1 ? 'is' : 'are'} orange, so it is called ${orange > 2 ? 'orange' : 'blue'}.` };
       });
     },
+    'chapter-08/': box => scene(box, { box: [0.7, 0.5] }, ({ box: at }) => {
+      // How well does the dragged box fit the boat? Shared area divided by the area of both together.
+      const real = [-1.5, -1.25, 1.65, 1.8], c = at.map((x, i) => Math.max(-2 + i * 0.4, Math.min(2 - i * 0.4, x))), mine = [c[0] - 1.45, c[1] - 1.4, c[0] + 1.45, c[1] + 1.4], area = b => Math.max(0, b[2] - b[0]) * Math.max(0, b[3] - b[1]);
+      const both = [Math.max(real[0], mine[0]), Math.max(real[1], mine[1]), Math.min(real[2], mine[2]), Math.min(real[3], mine[3])], i = area(both), fit = i / (area(real) + area(mine) - i), round = b => [[b[0], b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]], [b[0], b[1]]];
+      return { items: [{ id: 'hull', type: 'poly', pts: [[-1.5, -0.6], [1.65, -0.6], [1.25, -1.25], [-1.1, -1.25]], col: 'ink', alpha: 2.5 }, { id: 'main', type: 'poly', pts: [[0.05, -0.45], [0.05, 1.8], [1.5, -0.45]], col: 'k', alpha: 3 }, { id: 'fore', type: 'poly', pts: [[-0.12, -0.45], [-0.12, 1.35], [-1.2, -0.45]], col: 'soft', alpha: 1.2 }, { id: 'real', type: 'path', pts: round(real), col: 'q', w: 3.5 }, { id: 'mine', type: 'path', pts: round(mine), col: 'v', w: 3.5 }, { id: 'c', type: 'dots', pts: [c], col: 'v', size: 7, grab: 'box' }],
+        view: { mode: '2d', r: 2.5, c: [0, 0.2], bare: true }, text: `Drag the circled point. The boxes match by ${Math.round(fit * 100)}%.` };
+    }),
     'chapter-07/': box => {
       // King minus man plus woman: the same step, taken from another word.
       scene(box, { man: [-1.5, -1], king: [-1, 1], woman: [1, -1.5] }, ({ man, king, woman }) => {
