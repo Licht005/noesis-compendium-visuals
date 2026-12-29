@@ -8,6 +8,7 @@ const onMap = (f1, f2) => [-3 + 6 * (f2 - 600) / 1900, 4.4 - 4 * (f1 - 200) / 70
 const MIXED = Aud.say([['_', 0.08], ['s', 0.16], ['a', 0.24], ['_', 0.12], ['S', 0.16], ['i', 0.24], ['_', 0.08]]), LONG = MIXED.length / Aud.FS, TOPS = Math.max(...MIXED.map(Math.abs)), view3 = Stat.keep(at => { const a = within(Math.round(at * Aud.FS) - 200, 0, MIXED.length - 400), x = MIXED.slice(a, a + 400); return { x, r: Sig.rms(x), c: Aud.crossings(x) * Aud.FS }; }), kindOf = ({ r, c }) => (r < 0.004 ? 'silence' : c > 2500 ? 'hiss' : 'buzz');
 // Step 4: a voice of 160 Hz repeats after 100 samples.
 const VOICED = Aud.say([['e', 0.3]], { pitch: 160 }).slice(1600, 2400), TOP4 = Math.max(...VOICED.map(Math.abs)), ALIKE = Aud.self(VOICED, 230).map((v, k, R) => v / (800 - k) / (R[0] / 800));
+const EASY = Aud.say([['y'], ['e', 0.1], ['s', 0.13]]);
 
 Kit.add({
   id: 'voice', tab: 'Hearing a voice', title: 'What a computer hears in a voice',
@@ -43,6 +44,13 @@ Kit.add({
       more: 'This is <b>autocorrelation</b>: R[k] = Σ x[n] · x[n + k], a dot product of the sound with its own shifted copy. There is also a peak at twice the shift. A program that picks that one hears the voice an octave too low, a common mistake. Pitch trackers have extra rules against it.',
       controls: [{ key: 'lag', label: 'Shift', min: 20, max: 230, step: 1, show: x => `${x} samples`, drag: p => (p[0] + 3.4) / 6.8 * 230 }, listen(() => hear(Aud.say([['e', 0.6]], { pitch: 160 })))], sweep: { key: 'lag', path: [20, 230], ms: 8000, whole: true },
       try: { say: 'find the pitch of this voice.', show: { lag: 100 }, ok: s => Math.abs(s.lag - 100) <= 1, won: 'It fits after 100 samples. 16,000 ÷ 100 gives 160 Hz.' } },
+    { name: 'Short pieces', title: 'Cut the sound into pieces', ...DESK,
+      text: 'Speech changes all the time, but within a <b>very short</b> moment it stands nearly still. So the recording is cut into short pieces, each faded in and out. They <b>overlap</b>, so that nothing falls between two pieces. Each piece becomes one column of the picture.',
+      draw: s => { const P = [-3.4, 3.4, 1.4, 0.9], ms = EASY.length / 16, n = Math.min(60, Aud.pieces(ms, s.len, s.hop)); return [hull('h', EASY, P), zero('z', P), ...Sig.make(60, i => { const on = i < n, a = i * s.hop; return path('w' + i, span(0, 1, 16).map(u => [P[0] + 6.8 * (on ? (a + u * s.len) / ms : 0), 2.75 + (i % 3) * 0.12 + 1.3 * (0.54 - 0.46 * Math.cos(TAU * u))]), i % 2 ? 'v' : 'k', { w: 2, alpha: on ? 0.8 : 0.011 }); }), tag('a', -3.4, 4.75, 'the pieces', { align: 'left' }), tag('b', -3.4, 0.2, `the word "yes", ${n2(ms, 0)} ms long`, { align: 'left' })]; },
+      rows: s => [['Pieces per second', `<b>${Aud.pieces(1000, s.len, s.hop)}</b>`], ['Samples in one piece', many(s.len * 16)], ['Overlap', s.hop < s.len ? `${n2(100 - 100 * s.hop / s.len, 0)}%` : 'none']], worked: s => (s.hop > s.len ? 'There are gaps now. What happens in them is lost.' : ''),
+      more: 'With N samples in all, pieces of length L and a step of H there are ⌊(N − L) ÷ H⌋ + 1 pieces. The fading uses a <b>Hamming window</b>. Why it helps, and why long pieces blur the time while short ones blur the pitch, is shown in <a href="../chapter-09/#time">chapter 9</a>.',
+      controls: [{ key: 'len', label: 'Length', min: 10, max: 60, step: 5, show: x => `${x} ms` }, { key: 'hop', label: 'A new one every', min: 5, max: 60, step: 5, show: x => `${x} ms` }, listen(() => hear(EASY))],
+      try: { say: 'use the setting most speech programs use: pieces of 25 ms, and 98 of them per second.', show: { len: 25, hop: 10 }, ok: s => s.len === 25 && s.hop === 10, won: 'A new piece every 10 milliseconds. That is quick enough for every sound of speech.' } },
   ],
   lab: { html: '', mount() {} },
   builder: {
