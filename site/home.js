@@ -130,6 +130,13 @@
       return { items: [{ id: 'goal', type: 'path', pts: line(x => (Math.sin(x) >= 0 ? 1 : -1)), col: 'soft', w: 1.6 }, { id: 'last', type: 'path', pts: line(x => sum(x, n) - sum(x, n - 1)), col: 'q', w: 2 }, { id: 'sum', type: 'path', pts: line(x => sum(x, n)), col: 'k', w: 4 }, { id: 'rail', type: 'path', pts: [[-2.8, -0.35], [2.8, -0.35]], col: 'soft', w: 1.6 }, { id: 'more', type: 'dots', pts: [[at, -0.35]], col: 'v', size: 7, grab: 'more' }],
         view: { mode: '2d', bare: true, r: 2.5, c: [0, 1.1] }, text: `Drag the circled point. ${n === 1 ? 'One sine wave is' : `${n} sine waves added up are`} ${n < 3 ? 'far from a square' : n < 8 ? 'close to a square' : 'nearly a square'}.` };
     }),
+    'chapter-10/': box => scene(box, { one: [-1.81, 2.5], two: [0.65, 1.9] }, ({ one, two }) => {
+      // The notes of a voice under the two hills that make a vowel. The points move the hills.
+      const X = f => -2.8 + 5.6 * f / 3000, F = x => (x + 2.8) / 5.6 * 3000, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), a = clamp(F(one[0]), 250, 900), b = clamp(F(two[0]), a + 150, 2600), hill = (f, c, w) => 1 / Math.sqrt(1 + ((f - c) / w) ** 2), up = f => 2.6 * Math.max(hill(f, a, 130), 0.75 * hill(f, b, 170)), lines = Array.from({ length: 24 }, (_, i) => 120 * (i + 1));
+      const near = [['ah', 730, 1100], ['eh', 530, 1850], ['ee', 280, 2300], ['oh', 480, 850], ['oo', 310, 880]].map(([n, p, q]) => [n, Math.hypot((a - p) / 200, (b - q) / 500)]).sort((p, q) => p[1] - q[1])[0][0];
+      return { items: [{ id: 'notes', type: 'segs', pts: lines.flatMap(f => [[X(f), 0], [X(f), up(f)]]), col: 'q', w: 3 }, { id: 'hills', type: 'path', pts: Array.from({ length: 141 }, (_, i) => [X(i / 140 * 3000), up(i / 140 * 3000)]), col: 'k', w: 4 }, { id: 'floor', type: 'path', pts: [[-2.8, 0], [2.8, 0]], col: 'soft', w: 1.6 }, { id: 'one', type: 'dots', pts: [[X(a), up(a)]], col: 'v', size: 7, grab: 'one' }, { id: 'two', type: 'dots', pts: [[X(b), up(b)]], col: 'v', size: 7, grab: 'two' }],
+        view: { mode: '2d', bare: true, r: 2.5, c: [0, 1.1] }, text: `Drag a circled point. This voice says something like "${near}".` };
+    }),
     'chapter-07/': box => {
       // King minus man plus woman: the same step, taken from another word.
       scene(box, { man: [-1.5, -1], king: [-1, 1], woman: [1, -1.5] }, ({ man, king, woman }) => {
