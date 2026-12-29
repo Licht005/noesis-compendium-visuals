@@ -15,6 +15,8 @@ const fish7 = ([x, y]) => (x / 1.25) ** 2 + (y / 0.72) ** 2 < 1 || (x < -0.95 &&
 const crowd8 = Stat.keep((n, kind, there, seed) => { const r = Stat.rng(seed * 101 + n), at = Stat.shuffle(Sig.make(40, i => i), r).slice(0, n); return at.map((c, i) => ({ x: -3 + (c % 8) * 0.86 + (r() - 0.5) * 0.3, y: 0.7 + Math.floor(c / 8) * 0.88 + (r() - 0.5) * 0.3, t: i === 0 && there === 'yes' ? ['X', 'k'] : kind === 'one' ? ['X', 'q'] : i % 2 ? ['O', 'k'] : ['X', 'q'] })); }), time8 = s => { const n = Math.round(s.many); return s.kind === 'one' ? (s.there === 'yes' ? 350 : 390) : 350 + 25 * (s.there === 'yes' ? (n + 1) / 2 : n); };
 // Step 9: seven things in closed boxes.
 const THINGS9 = [['X', 'q'], ['T', 'k'], ['O', 'v'], ['T', 'q'], ['X', 'k'], ['T', 'v'], ['O', 'k']], HUE9 = { q: 'blue', k: 'orange', v: 'pink' };
+// Step 10: four words in the ear you ignore, and how much of each is needed to notice it.
+const WORDS10 = [['table', 0.8], ['Tuesday', 0.72], ['fire!', 0.42], ['your name', 0.24]], through10 = s => WORDS10.filter(w => within(s.open, 0, 1) >= w[1]);
 
 Kit.add({
   id: 'see', tab: 'Seeing', title: 'Seeing is a very good guess',
@@ -85,6 +87,13 @@ Kit.add({
       more: 'This is the <b>binding problem</b>. When letters are flashed too briefly for the spotlight, people really mix things up and are sure they saw a pink X that was never there. Such false pairs are called <b>illusory conjunctions</b>. Image generators have a similar weakness when they paint the wrong thing red.',
       controls: [{ key: 'spot', label: 'Spotlight', min: 0, max: 6, step: 1, show: x => `box ${Math.round(x) + 1}`, drag: p => p[0] + 3 }], sweep: { key: 'spot', path: [0, 3], ms: 4000, whole: true },
       try: { say: 'find the pink T.', show: { spot: 5 }, ok: s => Math.round(s.spot) === 5, won: 'The glance showed you a T and something pink, but not that they were one thing.' } },
+    { name: 'Your name at a party', title: 'How closed is a closed ear?', ...DESK,
+      text: 'At a party you listen to one friend and ignore the rest. Then somebody across the room says <b>your name</b>, and you hear it. So the ignored voices are not switched off. They are <b>turned down</b>. Each word needs a certain strength to be noticed (dashed), and your name needs very little.',
+      draw: s => { const P = [-3.4, 3.4, 1, 3.3], o = within(s.open, 0, 1); return [zero('z', P), ...WORDS10.flatMap(([w, need], i) => { const c = (i + 0.5) / 4, a = P[0] + 6.8 * c; return [area('b' + i, [[a - 0.42, 1], [a + 0.42, 1], [a + 0.42, 1 + 3.3 * o], [a - 0.42, 1 + 3.3 * o]], o >= need ? 'k' : 'soft', { alpha: o >= need ? 2.8 : 1.6, edge: false }), path('n' + i, [[a - 0.62, 1 + 3.3 * need], [a + 0.62, 1 + 3.3 * need]], 'ink', { w: 2.4, dash: [5, 5] }), word('w' + i, a, 0.6, w, o >= need ? 'k' : 'soft')]; }), tag('t', 0, 0.15, 'words in the voices you ignore', { size: 13 })]; },
+      rows: s => { const L = through10(s); return [['You notice', L.length ? `<b>${L.map(w => w[0]).join(', ')}</b>` : 'nothing']]; },
+      more: 'Three theories fought about this. Broadbent said there is an <b>off switch</b> early on. Treisman said it is a <b>dimmer</b>. Deutsch and Deutsch said everything is understood and chosen <b>late</b>. Nilli Lavie later showed that it depends: a hard task fills your mind and shuts the rest out, an easy one leaves room.',
+      controls: [{ type: 'choice', label: 'Theory', options: [['0', 'Off switch'], ['0.5', 'Dimmer'], ['1', 'Choose late']], run: (s, v) => ({ open: +v }), now: s => String(s.open) }, { key: 'open', label: 'Ignored voices', min: 0, max: 1, step: 0.01, show: x => pct(x, 0) }], sweep: { key: 'open', path: [1, 0.5], ms: 3500 },
+      try: { say: 'turn the ignored voices down until only your name gets through.', show: { open: 0.3 }, ok: s => through10(s).length === 1, won: 'Quiet enough to follow your friend, and still open for what matters.' } },
   ],
   lab: { html: '<p>The experiment for this lesson comes next.</p>', mount() {} },
   builder: { inputs: {}, vary: [], blocks: [], tasks: [] },
