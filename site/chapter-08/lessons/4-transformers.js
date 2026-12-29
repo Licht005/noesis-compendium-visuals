@@ -154,7 +154,7 @@ Kit.add({
   lab: {
     html: `<div class="split"><div><h2>Turn noise into your drawing</h2><p>Draw something with one or more lines: a letter, a heart, your name. Then press Start. 500 dots of pure noise find their way to your drawing, step by step, with the same method that picture generators use.</p>
       <p><button id="difGo" class="solid">Start</button> <button id="difClear">Empty the drawing</button></p><label for="difN">Steps: <b id="difNv">30</b></label><input type="range" id="difN" min="1" max="60" step="1" value="30"><p id="difSay" aria-live="polite"></p></div>
-      <div><canvas id="difPad" style="aspect-ratio:1;max-width:520px;margin:auto;cursor:crosshair" role="img" aria-label="Draw here. Dots of noise then move onto your lines"></canvas></div></div>`,
+      <div><canvas id="difPad" style="border:1px solid var(--line);aspect-ratio:1;max-width:520px;margin:auto;cursor:crosshair" role="img" aria-label="Draw here. Dots of noise then move onto your lines"></canvas></div></div>`,
     mount() {
       const P = easel($('difPad')), pad = $('difPad'); let strokes = [Array.from({ length: 61 }, (_, i) => { const a = i * Math.PI / 30; return [0.5 + 0.021 * 16 * Math.sin(a) ** 3, 0.47 - 0.021 * (13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a))]; })], first = true, down = false, X = null, D = [], timer = 0, k = 0, seed = 1, scale = 1, c0 = [0, 0];
       const total = () => +$('difN').value, inside = p => p.map(x => C(x)), space = p => V.scale(1 / scale, V.sub(p, c0)), page = p => V.add(c0, V.scale(scale, p));
