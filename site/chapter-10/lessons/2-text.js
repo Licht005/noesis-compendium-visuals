@@ -18,6 +18,8 @@ const YOYO = Aud.say([['y', 0.12], ['o', 0.24], ['y', 0.12], ['o', 0.28]]), SHAP
 const go8 = walk => { let t = 0, w = 0; const pts = [[0, 0]]; for (const c of walk) { if (c === 'w') w++; else t += +c; pts.push([t, w]); } return { t, w, pts, n: walk.length }; }, move8 = c => s => { const { t, w } = go8(s.walk); return (c === 'w' ? w < 3 : t + +c <= 8) ? { walk: s.walk + c } : null; };
 // Step 9: "easy" with a hole, and four pieces of the same size that could fill it.
 const EASY9 = Aud.say([['i', 0.24], ['z', 0.16], ['i', 0.26]]), FILM9 = Aud.look(EASY9, { ear: true, rows: 36, top: 7600 }), HOLE = [24, 38], fromWord = l => Aud.look(Aud.say(l), { ear: true, rows: 36, top: 7600 }).map(r => r.slice(10, 24)), PIECES9 = { A: fromWord([['a', 0.4]]), B: fromWord([['S', 0.4]]), C: FILM9.map(r => r.slice(...HOLE)), D: fromWord([['u', 0.4]]) };
+// Step 10: which of 16 moments each moment may look at. One moment is 40 milliseconds.
+const sees10 = (i, j, s) => { const c = Math.max(1, Math.round(s.chunk)), block = Math.floor(i / c) * c; return j < block + c && j >= block - Math.round(s.past); }, seen10 = s => { let n = 0; for (let i = 0; i < 16; i++) for (let j = 0; j < 16; j++) n += sees10(i, j, s); return n; };
 
 Kit.add({
   id: 'text', tab: 'Sound to text', title: 'From sound to text',
@@ -89,6 +91,13 @@ Kit.add({
       more: 'This is the idea of <b>wav2vec 2.0</b>. It hides stretches inside the network and lets it pick the true one among wrong ones, a <b>contrastive</b> loss. HuBERT instead sorts all pieces into groups first and guesses the group. After that, a small amount of written text is enough to teach it the letters.',
       controls: [{ type: 'choice', key: 'pick', label: 'Fill the hole with', options: ['A', 'B', 'C', 'D'].map(k => [k, k]) }, listen(s => { const x = EASY9.slice(), a = HOLE[0] * 160, b = HOLE[1] * 160; if (s.pick !== 'C') for (let i = a; i < b; i++) x[i] = 0; hear(x); })],
       try: { say: 'find the piece that belongs in the hole.', show: { pick: 'C' }, ok: s => s.pick === 'C', won: 'It is the "z" of "easy": a buzz at the bottom and a hiss on top.' } },
+    { name: 'Writing live', title: 'How long may it wait?', ...DESK,
+      text: 'Subtitles must appear while you talk. Each row here is one moment, and the blue fields are what it may <b>hear</b> when it decides. A large block lets it hear what comes <b>next</b>, which helps, but you wait for it. The <b>past</b> costs no waiting, only some work.',
+      draw: s => { const B = [-2.1, 2.1, 0.5, 4.5]; return [heat('h', Sig.make(16, i => Sig.make(16, j => (sees10(i, j, s) ? (j > i ? 0.9 : 0.45) : 0.03))), B, 'q'), rim('r', B), path('d', [[B[0], B[3]], [B[1], B[2]]], 'k', { w: 2 }), tag('x', 0, 0.22, 'what it can hear, from early to late', { size: 13 }), tag('y', -2.25, 4.35, 'first moment', { size: 13, align: 'right' }), tag('z', -2.25, 0.65, 'last moment', { size: 13, align: 'right' }), tag('n', 2.2, 1.0, 'now', { size: 13, col: 'k', align: 'left' })]; },
+      rows: s => [['Longest wait', `<b>${many(Math.round(s.chunk) * 40)} ms</b>`], ['Fields used', seen10(s), { max: 256, col: 'q' }]], worked: 'Dark blue lies in the future of that moment.',
+      more: 'Each moment is 40 milliseconds here, a common value after the first layers of a recogniser have shortened the sound. The block is called a <b>chunk</b>. With a limited past, the work per second stays the same however long you talk. Without a limit it grows and grows.',
+      controls: [{ key: 'chunk', label: 'Block', min: 1, max: 16, step: 1, show: x => `${x} moments` }, { key: 'past', label: 'Past before the block', min: 0, max: 15, step: 1, show: x => `${x} moments` }], sweep: { key: 'chunk', path: [16, 5], ms: 5000, whole: true },
+      try: { say: 'wait at most 160 ms, but let it hear 8 moments of the past.', show: { chunk: 4, past: 8 }, ok: s => Math.round(s.chunk) <= 4 && s.past >= 8, won: 'A short wait, and it still knows what was said before.' } },
   ],
   lab: { html: '', mount() {} },
   builder: {
