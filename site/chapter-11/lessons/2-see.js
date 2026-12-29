@@ -5,6 +5,8 @@ const disc2 = Stat.keep((deg, flip) => { const n = 72, a = deg * Math.PI / 180, 
 const REACH3 = [0.48, 0.6, 0.72], lamp3 = u => [0.75 - 0.3 * u, 0.75, 0.75 + 0.3 * u], paper3 = u => lamp3(u).map((l, i) => within(REACH3[i] / l, 0, 1)), name3 = u => { const [r, , b] = paper3(u); return b - r > 0.12 ? 'blue' : r - b > 0.12 ? 'gold' : 'white'; };
 // Step 4: a voice at −4 degrees and a moving mouth at +4.
 const heard4 = s => Mind.fuse([[-4, 3], [4, within(s.blur, 0.8, 8)]]);
+// Step 5: the same forty tries for the eyes and for the hands.
+const TRY5 = (r => Sig.make(40, () => [Stat.gauss(r), Stat.gauss(r)]))(Stat.rng(12)), tries5 = s => { const { w } = Mind.fuse([[0, s.eyes], [0, s.hands]]); return [TRY5.map(t => t[0] * s.eyes), TRY5.map(t => t[1] * s.hands), TRY5.map(t => w[0] * t[0] * s.eyes + w[1] * t[1] * s.hands)]; };
 
 Kit.add({
   id: 'see', tab: 'Seeing', title: 'Seeing is a very good guess',
@@ -40,6 +42,13 @@ Kit.add({
       more: 'Each clue counts by its <b>reliability</b>, 1 ÷ σ². The result is μ = (μ₁/σ₁² + μ₂/σ₂²) ÷ (1/σ₁² + 1/σ₂²). It is just Bayes’ rule with two bell curves, and the same step as in a Kalman filter. In experiments with blurred pictures, people come close to these best possible weights.',
       controls: [{ key: 'blur', label: 'Blur of the picture', min: 0.8, max: 8, step: 0.1 }], sweep: { key: 'blur', path: [0.8, 2.6], ms: 4000 },
       try: { say: 'blur the picture until the voice seems nearer to the man than to the puppet.', show: { blur: 4 }, ok: s => heard4(s).m < 0, won: 'Now the ears are the sharper sense, and they win.' } },
+    { name: 'Two weak clues', title: 'Two poor guesses make one good guess', ...DESK,
+      text: 'How far away is the cup? Each dot is one try. In the top row people only <b>look</b>, in the middle one they only <b>touch</b>. Below, they do <b>both</b>, and each clue counts by how good it is. The dots at the bottom always lie closest together. Even a poor clue helps.',
+      draw: s => { const T = tries5(s), X = v => within(v, -6.5, 6.5) * 0.4 + 0.6; return [path('t', [[X(0), 0.6], [X(0), 4.5]], 'soft', { w: 1.6, dash: [5, 6] }), ...['q', 'k', 'v'].map((c, i) => dots('r' + i, T[i].map((v, j) => [X(v), 3.8 - i * 1.25 + ((j % 5) - 2) * 0.13]), c, { size: 5 })), ...[['look', 'q'], ['touch', 'k'], ['both', 'v']].map(([t, c], i) => word('w' + i, -3.3, 3.8 - i * 1.25, t, c, { align: 'left' })), tag('n', X(0), 0.35, 'the true place', { size: 13 })]; },
+      rows: s => [['Spread, look', s.eyes, { max: 3, col: 'q' }], ['Spread, touch', s.hands, { max: 3, col: 'k' }], ['Spread, both', Mind.fuse([[0, s.eyes], [0, s.hands]]).sd, { max: 3, col: 'v' }]],
+      more: 'Reliabilities <b>add up</b>: 1/σ² = 1/σ₁² + 1/σ₂². So the mix is always better than the better one of the two. This holds only if the two clues make <b>separate</b> mistakes. Two people who read the same wrong newspaper do not count twice. Self-driving cars join camera and radar in the same way.',
+      controls: [{ key: 'eyes', label: 'Spread when looking', min: 0.3, max: 3, step: 0.1 }, { key: 'hands', label: 'Spread when touching', min: 0.3, max: 3, step: 0.1 }], sweep: { key: 'eyes', path: [3, 0.6], ms: 4000 },
+      try: { say: 'give both senses a spread of 1.5 or more, but get below 1.1 together.', show: { eyes: 1.5, hands: 1.5 }, ok: s => s.eyes >= 1.5 && s.hands >= 1.5 && Mind.fuse([[0, s.eyes], [0, s.hands]]).sd < 1.1, won: 'Two equally good clues cut the spread by about 30%.' } },
   ],
   lab: { html: '<p>The experiment for this lesson comes next.</p>', mount() {} },
   builder: { inputs: {}, vary: [], blocks: [], tasks: [] },
