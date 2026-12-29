@@ -124,6 +124,12 @@
       return { items: [{ id: 'hull', type: 'poly', pts: [[-1.5, -0.6], [1.65, -0.6], [1.25, -1.25], [-1.1, -1.25]], col: 'ink', alpha: 2.5 }, { id: 'main', type: 'poly', pts: [[0.05, -0.45], [0.05, 1.8], [1.5, -0.45]], col: 'k', alpha: 3 }, { id: 'fore', type: 'poly', pts: [[-0.12, -0.45], [-0.12, 1.35], [-1.2, -0.45]], col: 'soft', alpha: 1.2 }, { id: 'real', type: 'path', pts: round(real), col: 'q', w: 3.5 }, { id: 'mine', type: 'path', pts: round(mine), col: 'v', w: 3.5 }, { id: 'c', type: 'dots', pts: [c], col: 'v', size: 7, grab: 'box' }],
         view: { mode: '2d', r: 2.5, c: [0, 0.2], bare: true }, text: `Drag the circled point. The boxes match by ${Math.round(fit * 100)}%.` };
     }),
+    'chapter-09/': box => scene(box, { more: [-2, -0.35] }, ({ more }) => {
+      // A square made of sine waves. The point sets how many.
+      const n = Math.max(1, Math.min(12, Math.round((more[0] + 2.8) / 5.6 * 11) + 1)), at = -2.8 + 5.6 * (n - 1) / 11, sum = (x, m) => { let y = 0; for (let k = 1; k < 2 * m; k += 2) y += 4 / Math.PI / k * Math.sin(k * x); return y; }, line = f => Array.from({ length: 301 }, (_, i) => [-2.8 + 5.6 * i / 300, 1.6 + 0.95 * f(i / 300 * 4 * Math.PI)]);
+      return { items: [{ id: 'goal', type: 'path', pts: line(x => (Math.sin(x) >= 0 ? 1 : -1)), col: 'soft', w: 1.6 }, { id: 'last', type: 'path', pts: line(x => sum(x, n) - sum(x, n - 1)), col: 'q', w: 2 }, { id: 'sum', type: 'path', pts: line(x => sum(x, n)), col: 'k', w: 4 }, { id: 'rail', type: 'path', pts: [[-2.8, -0.35], [2.8, -0.35]], col: 'soft', w: 1.6 }, { id: 'more', type: 'dots', pts: [[at, -0.35]], col: 'v', size: 7, grab: 'more' }],
+        view: { mode: '2d', bare: true, r: 2.5, c: [0, 1.1] }, text: `Drag the circled point. ${n === 1 ? 'One sine wave is' : `${n} sine waves added up are`} ${n < 3 ? 'far from a square' : n < 8 ? 'close to a square' : 'nearly a square'}.` };
+    }),
     'chapter-07/': box => {
       // King minus man plus woman: the same step, taken from another word.
       scene(box, { man: [-1.5, -1], king: [-1, 1], woman: [1, -1.5] }, ({ man, king, woman }) => {
