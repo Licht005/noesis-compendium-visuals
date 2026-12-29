@@ -18,6 +18,8 @@ const steer6 = d => Sig.make(4, i => { const p = TAU * 1500 * 0.06 * i * Math.si
 const FAR7 = [[8, 1, 9], [7, 9, 2], [1, 8, 6]], NAMES7 = ['Ann', 'Ben', 'Eve'], sum7 = o => [...o].reduce((t, c, i) => t + FAR7[i][+c], 0), full7 = o => new Set(o).size === 3 && !o.includes('-'), fill7 = o => (/^[-012]{3}$/.test(o) ? o : '---');
 // Step 8: a true sound and a guess, each with just two samples, as arrows.
 const REAL8 = [2, 0.4], split8 = s => { const k = V.dot(s.guess, REAL8) / V.dot(REAL8, REAL8), hit = V.scale(k, REAL8); return { hit, miss: V.sub(s.guess, hit), db: Aud.sdr(s.guess, REAL8) }; };
+// Step 9: a hum and its opposite, which comes `late` millionths of a second too late.
+const left9 = s => 2 * Math.abs(Math.sin(Math.PI * s.freq * s.late * 1e-6));
 
 Kit.add({
   id: 'apart', tab: 'Pull sounds apart', title: 'Pull mixed sounds apart',
@@ -81,6 +83,13 @@ Kit.add({
       rows: s => { const p = split8(s); return [['Along the true sound', n2(V.len(p.hit))], ['Across it', n2(V.len(p.miss))], ['Score', `<b>${db(p.db)}</b>`]]; }, worked: 'The score compares the two lengths, squared, in decibels.',
       more: 'The score is the <b>SI-SDR</b>: 10 · log₁₀(|along|² ÷ |across|²). "SI" stands for scale invariant, the loudness does not count. On a well-known test with two mixed speakers, good systems improve it by more than 20 dB. A high score does not always mean it sounds pleasant, so people still listen as well.',
       try: { say: 'reach 20 dB with an orange arrow shorter than 1.', show: { guess: [0.8, 0.15] }, ok: s => V.len(s.guess) < 1 && V.len(s.guess) > 0.05 && split8(s).db >= 20, won: 'Quiet but clean. The direction is what counts.' } },
+    { name: 'Anti-noise', title: 'Silence made of two sounds', ...DESK,
+      text: 'Noise-cancelling headphones add a second sound: the noise turned <b>upside down</b>. Together they cancel. But the headphone needs a moment to react, and then the two no longer fit. For a <b>low</b> hum a small delay does not matter. For a <b>high</b> tone the same delay can make it even louder.',
+      draw: s => { const P = [-3.4, 3.4, 3.6, 0.85], Q = [-3.4, 3.4, 1.2, 0.95], f = t => Math.sin(TAU * s.freq * t), go = (R, g) => span(0, 1, 400).map(u => inPane(R, u, g(u * 0.004))); return [zero('z', P), zero('y', Q), path('n', go(P, f), 'q', { w: 2.6 }), path('a', go(P, t => -f(t - s.late * 1e-6)), 'k', { w: 2.6 }), path('r', go(Q, t => (f(t) - f(t - s.late * 1e-6)) / 2), 'v', { w: 3 }), tag('t1', -3.4, 4.75, 'noise (blue) and anti-noise (orange), 4 milliseconds', { align: 'left', size: 13 }), tag('t2', -3.4, 2.4, 'what reaches your ear', { align: 'left', size: 13, col: 'v' })]; },
+      rows: s => [['Left of the noise', left9(s) * 100, { max: 200, col: 'v' }]], worked: s => (left9(s) > 1 ? 'In percent. More than 100: it would be quieter without the headphones.' : 'In percent of the noise.'),
+      more: 'For a tone of f Hz and a delay of τ seconds, 2 · |sin(π · f · τ)| is left over. That is why headphones cancel an aeroplane engine well and voices badly. High tones are held back by the <b>padding</b> instead. Real headphones learn the way from their loudspeaker to your ear with a method called filtered-x LMS.',
+      controls: [{ key: 'freq', label: 'Noise', min: 50, max: 4000, step: 50, show: x => `${many(x)} Hz` }, { key: 'late', label: 'Delay', min: 0, max: 200, step: 5, show: x => `${x} millionths of a second` }], sweep: { key: 'freq', path: [50, 1500], ms: 6000 },
+      try: { say: 'keep the delay at 100 or more, and find a setting where the headphones make it louder.', show: { freq: 3000, late: 100 }, ok: s => s.late >= 100 && left9(s) > 1, won: 'So real headphones do not even try to cancel such tones.' } },
   ],
   lab: { html: '', mount() {} },
   builder: {
