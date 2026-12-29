@@ -16,6 +16,8 @@ const TALK6 = (r => [0, 0, 1, 1, 0, 2, 2, 2, 1, 0, 0, 2, 1, 1].map(p => ({ p, d:
 const CAST7 = ['Ann', 'Ben', 'Eve'], REAL7 = [[1, 0, 0], [1, 1, 0], [0, 1, 0], [0, 1, 0], [0, 1, 1], [0, 0, 1], [0, 0, 0], [1, 0, 1]], wrong7 = s => REAL7.flat().filter((v, i) => String(v) !== s.sheet[i]).length;
 // Step 8: one second of "show me easy" with 128 bands, cut into squares.
 const FILM8 = Aud.look(Aud.say([['S'], ['o', 0.17], ['u', 0.08], ['m'], ['i', 0.2], ['z'], ['i', 0.2]]), { ear: true, rows: 64, top: 7800 }), cut8 = s => { const p = +s.patch, step = s.overlap === 'yes' ? p * 5 / 8 : p, n = (len) => Math.floor((len - p) / step + 1e-9) + 1; return { p, step, n: n(128) * n(1024) }; };
+// Step 9: the chance of a dog at each of ten moments.
+const dog9 = s => Sig.make(10, i => (i >= 3 && i < 3 + Math.round(within(s.bark, 1, 7)) ? 0.92 : s.click === 'yes' && i === 1 ? 0.6 : 0.05)), pool9 = s => { const p = dog9(s); return s.pool === 'max' ? Math.max(...p) : s.pool === 'mean' ? Stat.mean(p) : V.dot(p, p) / p.reduce((a, b) => a + b, 0); };
 
 Kit.add({
   id: 'who', tab: 'Who and what', title: 'Who is speaking, and what is playing',
@@ -79,6 +81,13 @@ Kit.add({
       more: 'This is the <b>Audio Spectrogram Transformer</b>. It uses tiles of 16 × 16 that overlap by 6, which gives 12 · 101 = 1,212 tiles for ten seconds. It even starts from a network that was trained on photos. That helps, although a photo and a sound picture have little in common.',
       controls: [{ type: 'choice', key: 'patch', label: 'Tile size', options: [['8', '8'], ['16', '16'], ['32', '32']] }, { type: 'choice', key: 'overlap', label: 'Overlap', options: [['no', 'No'], ['yes', 'Yes']] }],
       try: { say: 'choose the setting of the Audio Spectrogram Transformer. You find it under "More about this".', show: { patch: '16', overlap: 'yes' }, ok: s => s.patch === '16' && s.overlap === 'yes', won: 'Almost 1.5 million pairs. Ten seconds are already a lot.' } },
+    { name: 'When did it bark?', title: 'Learn from a lazy label', ...DESK,
+      text: 'Most sound collections say only "there is a <b>dog</b> in this clip", not when. So the network gives a chance for each moment, and we squeeze them into <b>one</b> number for the clip. The average overlooks a short bark. The largest value notices it, but it also believes a single slip.',
+      draw: s => { const P = [-3.4, 3.4, 0.8, 3.5], v = pool9(s); return [zero('z', P), ...bars('b', dog9(s), P, 'q', { tone: i => (i === 1 ? 'k' : 'q') }), path('h', [inPane(P, 0, 0.5), inPane(P, 1, 0.5)], 'soft', { w: 1.4, dash: [5, 5] }), path('v', [inPane(P, 0, v), inPane(P, 1, v)], 'v', { w: 3.4 }), tag('t', 0, 0.45, 'chance of a dog at ten moments', { size: 13 }), tag('p', 3.4, 4.7, 'pink: the whole clip', { size: 13, col: 'v', align: 'right' })]; },
+      rows: s => [['Whole clip', pool9(s) * 100, { max: 100, col: 'v' }], ['Label', pool9(s) > 0.5 ? '<b>dog</b>' : 'no dog']],
+      more: 'The third way weighs each moment with its own chance: Σ p² ÷ Σ p. It lies between the other two. Labels for the whole clip are called <b>weak labels</b>. A nice side effect: after training, the chances of the single moments show <b>when</b> the dog barked, although nobody ever said so.',
+      controls: [{ type: 'choice', key: 'pool', label: 'Squeeze with', options: [['mean', 'Average'], ['max', 'Largest'], ['self', 'Weighted']] }, { key: 'bark', label: 'Moments with barking', min: 1, max: 7, step: 1 }, { type: 'choice', key: 'click', label: 'A slip', options: [['no', 'No'], ['yes', 'Yes']] }],
+      try: { say: 'shorten the bark to one moment. Which way still finds the dog?', show: { bark: 1, pool: 'max' }, ok: s => Math.round(s.bark) === 1 && pool9(s) > 0.5, won: 'Now make a slip and see what each way does with it.' } },
   ],
   lab: { html: '', mount() {} },
   builder: {
