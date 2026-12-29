@@ -2,6 +2,8 @@
 const hear = x => Sig.play(x);
 // Step 1: how to read three spots of a sentence. The first entry of each is the wrong one here.
 const READ1 = [['Dr.', ['', 'drive', 'doctor'], '2'], ['24', ['', 'two four', 'twenty-four'], '2'], ['Dr.', ['', 'doctor', 'drive'], '2']], word1 = (s, i) => READ1[i][1][+s['r' + i]] || READ1[i][1][1], right1 = s => READ1.filter((r, i) => word1(s, i) === r[1][+r[2]]).length;
+// Step 2: eight words with "ough" and how it sounds in each.
+const OUGH = [['though', 'oh'], ['dough', 'oh'], ['through', 'oo'], ['cough', 'off'], ['trough', 'off'], ['rough', 'uff'], ['tough', 'uff'], ['enough', 'uff']], RULES2 = [['oh', 'oh'], ['oo', 'oo'], ['off', 'off'], ['uff', 'uff'], ['book', 'Look it up']], good2 = s => OUGH.filter(([, r]) => s.rule === 'book' || r === s.rule).length;
 
 Kit.add({
   id: 'speak', tab: 'Text to voice', title: 'From text to a voice',
@@ -15,6 +17,13 @@ Kit.add({
       rows: s => [['Sentence', `${word1(s, 0)} Lee lives at ${word1(s, 1)} Lake ${word1(s, 2)}`], ['Read correctly', `${right1(s)} of 3`]],
       more: 'This is <b>text normalisation</b>. Dates, prices, phone numbers and units all need their own rules. Small mistakes here are embarrassing, because the voice says the wrong thing in a perfectly clear way. Many systems still use written rules for this part and a network only for the unclear cases.',
       try: { say: 'read the whole address the way a person would.', show: { r0: '2', r1: '2', r2: '2' }, ok: s => right1(s) === 3, won: 'Doctor Lee lives at twenty-four Lake Drive.' } },
+    { name: 'Letters to sounds', title: 'English has no simple rule', mode: 'grid',
+      text: 'Now letters become sounds. For many words a rule works. But look at "ough". Choose one rule for it and see how many of these words come out <b>right</b>. No single rule does well. So programs keep a <b>dictionary</b> and guess only the words that are not in it.',
+      table: s => ({ w: 9, h: 4.4, items: OUGH.map(([w, r], i) => { const ok = s.rule === 'book' || r === s.rule, x = (i % 4) * 2.25 + 0.05, y = Math.floor(i / 4) * 2.25; return [note('w' + i, x, y, w, { w: 2.15, h: 0.8 }), { id: 's' + i, x, y: y + 0.85, w: 2.15, h: 1, text: (s.rule === 'book' ? r : s.rule), tone: ok ? 'q' : 'k', say: `${w}: ${ok ? 'right' : 'wrong'}` }]; }).flat() }),
+      rows: s => [['Right', good2(s), { max: 8, col: 'q' }]], worked: 'Blue is right, orange is wrong.',
+      more: 'The step is called <b>grapheme to phoneme</b>. For new names and words a small network learns the guess from the dictionary. Some words even need the sentence: "I read it now" and "I read it yesterday". Spanish or Finnish are much more regular, so their dictionaries can be short.',
+      controls: [{ type: 'choice', key: 'rule', label: '"ough" is spoken as', options: RULES2 }],
+      try: { say: 'find the single rule that gets the most words right.', show: { rule: 'uff' }, ok: s => s.rule === 'uff', won: 'Three of eight. The best rule is still wrong most of the time.' } },
   ],
   lab: { html: '', mount() {} },
   builder: {
