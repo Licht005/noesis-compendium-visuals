@@ -17,6 +17,8 @@ const next7 = s => ({ habit: s.gold === 'yes' ? s.rocket : s.rocket === 'A' ? 'B
 const WALL8 = [0, 1, 2, 3, 4].map(y => [y * 5 + 1, y * 5 + 2]), town8 = Stat.keep((wall, g) => Mind.visits(Mind.town(5, 5, wall === 'yes' ? WALL8 : []), g), 80), row8 = s => town8(s.wall, +within(s.ahead, 0, 0.97).toFixed(2))[room8(s)], room8 = s => Math.round(within(s.home[1], 0, 4)) * 5 + Math.round(within(s.home[0], 0, 4)), right8 = s => { const m = row8(s), t = m.reduce((a, b) => a + b, 0); return m.reduce((a, v, i) => a + (i % 5 > 1 ? v : 0), 0) / t; };
 // Step 9: a street of seven corners. The café was at the right end and is now at the left end. The habit has to be learned again, corner by corner.
 const LINE9 = Mind.town(7, 1), MAP9 = Mind.visits(LINE9, 0.8), WAS9 = MAP9.map(r => r[6]), NOW9 = MAP9.map(r => r[0]), habit9 = Stat.keep(n => { let v = WAS9.slice(); for (let k = 0; k < n; k++) v = v.map((x, i) => x + 0.3 * ((i === 0 ? 1 : 0) + 0.8 * V.dot(LINE9[i], v) - x)); return v; }, 80), gap9 = s => Math.max(...habit9(Math.round(within(s.walks, 0, 60))).map((v, i) => Math.abs(v - NOW9[i])));
+// Step 10: the average penalty if you say p and are right a share q of the time.
+const fine10 = (p, q) => q * (1 - p) ** 2 + (1 - q) * p * p;
 
 Kit.add({
   id: 'choose', tab: 'Choosing', title: 'How you choose, and how you read others',
@@ -87,6 +89,13 @@ Kit.add({
       more: 'With the map, the worth of every corner is one multiplication: v = M · r, where r says where the good things are. But if a <b>bridge</b> closes, the map itself is wrong and has to be learned again. People show exactly this: they adapt faster when rewards move than when paths change.',
       controls: [{ key: 'walks', label: 'Rounds of practice', min: 0, max: 60, step: 1 }], sweep: { key: 'walks', path: [0, 6], ms: 4000, whole: true },
       try: { say: 'practise until the largest error of habit is below 0.1.', show: { walks: 30 }, ok: s => gap9(s) < 0.1, won: 'The news travels from corner to corner. The map needed no practice at all.' } },
+    { name: 'How sure are you?', title: 'Honest is best', ...DESK, hint: 'Drag the pink dot.',
+      text: 'You answer quiz questions and say <b>how sure</b> you are. Then you pay a fine: the square of your error. Say 95% and be wrong, and it hurts. You are right 7 times out of 10. What should you say to pay as little as possible? Look for the lowest point of the curve.',
+      draw: s => { const P = [-3.2, 3.2, 0.8, 3.7], p = within(s.say, 0, 1), q = within(s.truth, 0.05, 0.95); return [zero('z', P), path('c', span(0, 1, 160).map(u => inPane(P, u, fine10(u, q))), 'v', { w: 3.4 }), path('t', [inPane(P, q, 0), inPane(P, q, 1)], 'soft', { w: 1.6, dash: [6, 6] }), dots('d', [inPane(P, p, fine10(p, q))], 'v', { size: 9, grab: 'say' }), ...marks('m', P, 0.45, 0, 1, [0, 0.25, 0.5, 0.75, 1], x => pct(x, 0)), tag('x', 0, 0.02, 'how sure you say you are', { size: 13 }), tag('y', -3.2, 4.75, 'average fine', { size: 13, align: 'left' }), tag('q', inPane(P, q, 0)[0], 4.75, `right ${pct(q, 0)} of the time`, { size: 13 })]; },
+      rows: s => { const p = within(s.say, 0, 1), q = within(s.truth, 0.05, 0.95); return [['Average fine', fine10(p, q), { max: 1, col: 'v' }], ['You are', Math.abs(p - q) < 0.015 ? '<b>honest</b>' : p > q ? 'too sure of yourself' : 'too modest']]; },
+      more: 'Knowing how well you know something is called <b>metacognition</b>. The fine here is the <b>Brier score</b>. It is lowest only if you say what you truly believe. Whoever is right in 80 of 100 cases in which they say "80%" is <b>well calibrated</b>. Chatbots are often too sure of themselves, and that is a real problem.',
+      controls: [{ key: 'say', label: 'You say', min: 0, max: 1, step: 0.01, show: x => pct(x, 0), drag: p => (p[0] + 3.2) / 6.4 }, { key: 'truth', label: 'You are right', min: 0.05, max: 0.95, step: 0.05, show: x => pct(x, 0) }], sweep: { key: 'say', path: [1, 0.2], ms: 4500 },
+      try: { say: 'be right 70% of the time and pay the lowest possible fine.', show: { truth: 0.7, say: 0.7 }, ok: s => Math.abs(s.truth - 0.7) < 0.01 && Math.abs(s.say - s.truth) < 0.015, won: 'A fine of 0.21. Bragging and false modesty both cost more.' } },
   ],
   lab: { html: '<p>The experiment for this lesson comes next.</p>', mount() {} },
   builder: { inputs: {}, vary: [], blocks: [], tasks: [] },
