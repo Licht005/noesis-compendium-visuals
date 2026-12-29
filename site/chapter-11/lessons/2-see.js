@@ -3,6 +3,8 @@
 const disc2 = Stat.keep((deg, flip) => { const n = 72, a = deg * Math.PI / 180, k = flip ? -1 : 1; return Sig.make(n * n, i => { const x = (i % n + 0.5) / n * 2 - 1, y = 1 - (Math.floor(i / n) + 0.5) / n * 2; return x * x + y * y > 1 ? null : 0.52 + 0.44 * k * (x * Math.cos(a) + y * Math.sin(a)); }); }, 900), up2 = s => Math.sin(s.sun * Math.PI / 180);
 // Step 3: the light that reaches the eye, the lamp you assume, and the paper that would explain both.
 const REACH3 = [0.48, 0.6, 0.72], lamp3 = u => [0.75 - 0.3 * u, 0.75, 0.75 + 0.3 * u], paper3 = u => lamp3(u).map((l, i) => within(REACH3[i] / l, 0, 1)), name3 = u => { const [r, , b] = paper3(u); return b - r > 0.12 ? 'blue' : r - b > 0.12 ? 'gold' : 'white'; };
+// Step 4: a voice at −4 degrees and a moving mouth at +4.
+const heard4 = s => Mind.fuse([[-4, 3], [4, within(s.blur, 0.8, 8)]]);
 
 Kit.add({
   id: 'see', tab: 'Seeing', title: 'Seeing is a very good guess',
@@ -31,6 +33,13 @@ Kit.add({
       more: 'This is <b>colour constancy</b>. In 2015 a photo of a dress split the internet: some people saw white and gold, others blue and black. The photo gave no clue about the lamp, so different brains assumed different ones. Here the lamp is divided out for red, green and blue separately.',
       controls: [{ key: 'lamp', label: 'Assumed lamp', min: -1, max: 1, step: 0.05, show: x => (x < -0.1 ? 'warm' : x > 0.1 ? 'bluish' : 'neutral') }], sweep: { key: 'lamp', path: [-1, 0.2], ms: 3500 },
       try: { say: 'assume a lamp that makes the paper white.', show: { lamp: 0.5 }, ok: s => name3(s.lamp) === 'white', won: 'With a lamp just as blue as the light, the paper itself must be white.' } },
+    { name: 'Eyes against ears', title: 'Why the puppet seems to talk', ...DESK,
+      text: 'The voice comes from the man (blue), but you see the <b>mouth</b> of the puppet move (orange). Your brain mixes both clues, and the <b>sharper</b> one counts more. Eyes are good at places, so the voice seems to come from the puppet (pink). Now put on foggy glasses: make the picture blurry.',
+      draw: s => { const X = v => 3.3 * v / 12, { m, sd } = heard4(s), top = Stat.pdf(0, 0, 0.8), bell = (id, c, d, col) => { const pts = span(-12, 12, 160).map(v => [X(v), 1 + 3.4 * (Stat.pdf(v, c, d) / top) ** 0.6]); return [area(id + 'a', [[X(-12), 1], ...pts, [X(12), 1]], col, { alpha: 0.8, edge: false }), path(id, pts, col, { w: 3 })]; }; return [path('z', [[-3.4, 1], [3.4, 1]], 'soft', { w: 1.5 }), ...bell('a', -4, 3, 'q'), ...bell('b', 4, within(s.blur, 0.8, 8), 'k'), ...bell('c', m, sd, 'v'), word('m', X(-4), 2.82, 'man', 'q'), word('p', X(4) + 0.35, 1.25 + 3.4 * (0.8 / within(s.blur, 0.8, 8)) ** 0.6, 'puppet', 'k', { align: 'left' }), arrow('h', [X(m), 0.35], [X(m), 0.95], 'v', '', { w: 3 }), word('v', X(m), 0.02, 'voice heard here', 'v', { size: 14 })]; },
+      rows: s => { const { w, m } = heard4(s); return [['Weight of the ears', w[0] * 100, { max: 100, col: 'q' }], ['Weight of the eyes', w[1] * 100, { max: 100, col: 'k' }], ['Voice is heard at', `${n2(m, 1)}°`]]; }, worked: 'The man stands at −4° and the puppet at 4°. The hills are drawn flatter than they are, so that all fit.',
+      more: 'Each clue counts by its <b>reliability</b>, 1 ÷ σ². The result is μ = (μ₁/σ₁² + μ₂/σ₂²) ÷ (1/σ₁² + 1/σ₂²). It is just Bayes’ rule with two bell curves, and the same step as in a Kalman filter. In experiments with blurred pictures, people come close to these best possible weights.',
+      controls: [{ key: 'blur', label: 'Blur of the picture', min: 0.8, max: 8, step: 0.1 }], sweep: { key: 'blur', path: [0.8, 2.6], ms: 4000 },
+      try: { say: 'blur the picture until the voice seems nearer to the man than to the puppet.', show: { blur: 4 }, ok: s => heard4(s).m < 0, won: 'Now the ears are the sharper sense, and they win.' } },
   ],
   lab: { html: '<p>The experiment for this lesson comes next.</p>', mount() {} },
   builder: { inputs: {}, vary: [], blocks: [], tasks: [] },
