@@ -13,6 +13,8 @@ const EASY = Aud.say([['y'], ['e', 0.1], ['s', 0.13]]);
 const lifted = (f, a) => loud(Aud.throat(Aud.SOUNDS.e.F, f) * Math.hypot(1 - a * Math.cos(TAU * f / 16000), a * Math.sin(TAU * f / 16000))), hill = Stat.keep((a, lo, hi) => Math.max(...span(lo, hi, 100).map(f => lifted(f, a))));
 const BEEP = f => Sig.make(6400, i => Math.sin(TAU * f * i / 16000));
 const WALL = Stat.keep(n => Sig.make(n, i => Aud.corners(i, n, 0, 8000)));
+// Step 9: the average of the middle pieces of an "eh" in 24 buckets.
+const STEADY = (who, pitch, n = 24) => { const P = Aud.power(Aud.lift(Aud.say([[who, 0.3]], { pitch })).slice(1600, 3600)); return Aud.bank(n, 512, 16000).map(w => Stat.mean(P.map(p => V.dot(w, p)))); }, SOFT9 = STEADY('e', 120), TOP9 = Math.max(...SOFT9);
 
 Kit.add({
   id: 'voice', tab: 'Hearing a voice', title: 'What a computer hears in a voice',
@@ -76,6 +78,13 @@ Kit.add({
       more: 'The triangles are the <b>mel filter bank</b>. A note near the tip of a triangle counts fully, one near its foot hardly at all. Neighbours overlap by half, so every note between the first and the last tip counts exactly once in total. Speech programs use between 40 and 128 buckets.',
       controls: [{ key: 'n', label: 'Buckets', min: 4, max: 40, step: 1 }], sweep: { key: 'n', path: [4, 30], ms: 6000, whole: true },
       try: { say: 'use enough buckets to make the first one narrower than 100 Hz.', show: { n: 40 }, ok: s => WALL(s.n)[0][2] < 100, won: 'Now two low notes close together land in different buckets.' } },
+    { name: 'Loud and quiet', title: 'Why everything goes through a logarithm', ...DESK,
+      text: 'You understand a whisper as well as a shout. The raw numbers do not: turn the voice down and the picture <b>disappears</b>. The logarithm turns "ten times weaker" into "one step down". Then a quieter voice has the <b>same shape</b>, only a bit lower.',
+      draw: s => { const P = [-3.4, 3.4, 0.7, 3.6], e = SOFT9.map(v => v * s.quiet ** 2 / TOP9); return [zero('z', P), ...bars('b', e.map(v => (s.scale === 'log' ? within(1 + Math.log10(v + 1e-12) / 7, 0.004, 1) : Math.max(0.003, v))), P, 'k'), tag('l', -3.4, 0.38, 'low', { align: 'left', size: 12 }), tag('h', 3.4, 0.38, 'high', { align: 'right', size: 12 }), tag('t', 0, 0.38, '24 buckets', { size: 12 })]; },
+      rows: s => [['Loudness', `${n2(s.quiet * 100, 0)}%`], ['Power', `${n2(s.quiet ** 2 * 100, 2)}%`]], worked: s => (s.scale === 'log' ? 'Each step up means the same factor.' : 'The bars show the power itself.'),
+      more: 'If all samples are multiplied by g, the power in every bucket is multiplied by g², and its logarithm grows by 2 · log g, the same for all buckets. Our ears work in a similar way: they notice <b>ratios</b>. That is also why loudness is measured in decibels.',
+      controls: [{ type: 'choice', key: 'scale', label: 'Show', options: [['plain', 'The power'], ['log', 'Its logarithm']] }, { key: 'quiet', label: 'Loudness', min: 0.02, max: 1, step: 0.02, show: x => `${n2(x * 100, 0)}%` }], sweep: { key: 'quiet', path: [1, 0.02], ms: 5000 },
+      try: { say: 'turn the voice down to 10% or less, but keep the shape visible.', show: { quiet: 0.1, scale: 'log' }, ok: s => s.quiet <= 0.1 && s.scale === 'log', won: 'The two hills of the "eh" are still there.' } },
   ],
   lab: { html: '', mount() {} },
   builder: {
