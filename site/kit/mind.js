@@ -14,6 +14,18 @@ const Mind = {
   // A network of on and off cells that stores patterns of −1 and 1 in the wires between them (Hopfield). cut is the share of wires that are gone.
   store(P, cut = 0, seed = 1) { const n = P[0].length, r = Stat.rng(seed), W = Array.from({ length: n }, () => new Float64Array(n)); for (let i = 0; i < n; i++) for (let j = 0; j < i; j++) { const gone = r() < cut; W[i][j] = W[j][i] = gone ? 0 : P.reduce((s, p) => s + p[i] * p[j], 0) / n; } return W; },
   recall(W, x, rounds = 8) { let a = x.slice(); for (let k = 0; k < rounds; k++) a = a.map((v, i) => { let t = 0; for (let j = 0; j < a.length; j++) t += W[i][j] * a[j]; return Math.abs(t) < 1e-9 ? v : Math.sign(t); }); return a; },
+
+  // A memory that fades: e to the minus time ÷ strength. Every review brings it back to 1 and makes it stronger, and more so if it was nearly gone.
+  fade: (t, S) => Math.exp(-t / S),
+  reviews(days, { first = 1.5, gain = 2.8 } = {}) { const parts = [{ from: 0, S: first }]; for (const d of days.slice().sort((a, b) => a - b)) { const p = parts.at(-1), R = Mind.fade(d - p.from, p.S); parts.push({ from: d, S: p.S * (1 + gain * (1 - R)) }); } return { parts, at: t => { const p = parts.findLast(p => p.from <= t) || parts[0]; return Mind.fade(Math.max(0, t - p.from), p.S); } }; },
+  // How easily a fact comes to mind (ACT-R): every use counts, old uses count less.
+  ease: (ages, d = 0.5) => Math.log(ages.reduce((s, t) => s + Math.max(0.01, t) ** -d, 0)),
+  // Chance to remember each of n words. A desk holds `size` words, a new word pushes out a random one, and every step on the desk stores a word with chance r. later: true empties the desk first.
+  list(n, size, r, later) { return Array.from({ length: n }, (_, i) => { let on = 1 - r, lost = 0; for (let j = i + 1; j < n; j++) { const out = j >= size ? 1 / size : 0; lost += on * out; on *= (1 - out) * (1 - r); } return 1 - lost - (later ? on : 0); }); },
+  // One round of learning from surprise (Rescorla and Wagner). V holds what each cue predicts, on says which cues are there.
+  learn(V, on, outcome, rate) { const miss = outcome - V.reduce((s, v, i) => s + (on[i] ? v : 0), 0); return V.map((v, i) => v + (on[i] ? rate * miss : 0)); },
+  // Learning inside a trial. The cue comes at step `cue`, juice at step `juice`. Gives the surprise at every step after `trials` rounds. V[t] is what is expected just after step t.
+  surprise(trials, { steps = 10, cue = 2, juice = 7, gamma = 0.95, rate = 0.25, missing = false } = {}) { const V = Array(steps).fill(0), go = (gift, learn) => Array.from({ length: steps }, (_, t) => { const before = t ? V[t - 1] : 0, d = (t === juice ? gift : 0) + gamma * V[t] - before; if (learn && t - 1 >= cue && t <= juice) V[t - 1] += rate * d; return d; }); for (let k = 0; k < trials; k++) go(1, true); return { d: go(missing ? 0 : 1, false), V: V.slice() }; },
 };
 // Words inside the picture, larger than the marks of an axis.
 const word = (id, x, y, text, col = 'ink', more) => tag(id, x, y, text, { col, size: 16, ...more });
