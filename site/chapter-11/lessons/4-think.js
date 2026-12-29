@@ -21,6 +21,8 @@ const CARDS8 = { letters: ['A', 'K', '4', '7'], pub: ['beer', 'lemonade', '24', 
 const CAUSE9 = [['rain', 0.3, 'q'], ['street cleaner', 0.05, 'k'], ['burst pipe', 0.01, 'v']], CLUE9 = [[1, 1, 0.9], [0.9, 0.1, 0.1], [0.02, 0.9, 0.9], [0.05, 0.02, 0.9]], post9 = s => { const on = [true, s.brolly === 'yes', s.roofs === 'yes', s.bubble === 'yes'], p = CAUSE9.map(([, prior], i) => CLUE9.reduce((a, c, k) => (on[k] ? a * c[i] : a), prior)), t = p.reduce((a, b) => a + b, 0); return p.map(v => v / t); };
 // Step 11: a hundred women who fit the description of Linda. The first ones work in a bank, the share of active ones is spread evenly.
 const bank11 = s => Math.round(within(s.bank, 2, 40)), both11 = s => Math.round(bank11(s) * within(s.active, 0, 1));
+// Step 12: the most likely rules about the numbers that were given.
+const seen12 = s => s.seen.filter(x => Number.isInteger(x) && x >= 1 && x <= 100), top12 = s => { const { P } = Mind.rules(seen12(s)); return P.map((p, i) => [p, i]).sort((a, b) => b[0] - a[0]).slice(0, 3); };
 
 Kit.add({
   id: 'think', tab: 'Thinking', title: 'How minds sort and reason',
@@ -109,6 +111,13 @@ Kit.add({
       more: 'This is the <b>conjunction fallacy</b> of Amos Tversky and Daniel Kahneman. We judge by how well the story <b>matches</b>, not by counting. Two more shortcuts of this sort: what comes to mind easily seems <b>common</b> (shark attacks), and the first number you hear <b>pulls</b> your guess ("was 100, now 60"). Shortcuts are not stupid. They save time and are usually good enough.',
       controls: [{ key: 'bank', label: 'Work in a bank', min: 2, max: 40, step: 1 }, { key: 'active', label: 'Share who are active', min: 0, max: 1, step: 0.05, show: x => pct(x, 0) }], sweep: { key: 'active', path: [0.1, 0.8], ms: 3500 },
       try: { say: 'make (2) as large as you can compared with (1).', show: { bank: 10, active: 1 }, ok: s => both11(s) === bank11(s), won: 'At best they are equal. An extra condition never makes something more likely.' } },
+    { name: 'Guess the rule', title: 'Big conclusions from four numbers', mode: 'grid', hint: 'Tap numbers to add or remove examples.',
+      text: 'I think of a rule about numbers and tell you that <b>16</b> fits. Is it even numbers? Powers of 2? Tap more examples. Orange numbers probably fit too, blue ones maybe. With 16, 8, 2 and 64 you are suddenly almost <b>sure</b>, though "even" fits as well. It would be a strange accident to see only powers of 2.',
+      table: s => { const seen = seen12(s), { next } = Mind.rules(seen); return { w: 10.2, h: 7.4, items: next.map((p, i) => ({ id: 'n' + i, n: i + 1, x: 0.05 + (i % 10) * 1.01, y: 0.02 + Math.floor(i / 10) * 0.735, w: 0.96, h: 0.69, text: String(i + 1), tone: p >= 0.5 ? 'k' : p >= 0.12 ? 'q' : '', dim: p < 0.03, ring: seen.includes(i + 1), tap: true, say: `${i + 1}${seen.includes(i + 1) ? ', an example' : ''}` })) }; },
+      tap: (s, c) => { if (!c.n) return null; const L = seen12(s); return L.includes(c.n) ? (L.length > 1 ? { seen: L.filter(x => x !== c.n) } : null) : L.length < 6 ? { seen: [...L, c.n] } : null; },
+      rows: s => { const L = top12(s); return L[0][0] > 0 ? [['Examples', seen12(s).join(', ') || 'none'], ...L.map(([p, i]) => [Mind.RULES[i].name, p * 100, { max: 100, col: 'k' }])] : [['Examples', seen12(s).join(', ')], ['Rules that fit', 'none of the ones I know']]; }, worked: 'Chance of the best rules in percent.',
+      more: 'This is the <b>number game</b> of Joshua Tenenbaum. Two things decide. <b>Simple</b> rules start ahead. And a rule with few numbers gains more from each example: there are 50 even numbers but only 6 powers of 2 (from 2 to 64), so after four examples the second is (50 ÷ 6)⁴, about 4800 times better off. That is how a child can learn a word from three examples, while many networks need thousands.',
+      try: { say: 'give examples until one rule is above 95%.', show: { seen: [16, 8, 2, 64] }, ok: s => top12(s)[0][0] > 0.95, won: 'A few well chosen examples are enough when you know which rules are worth thinking of.' } },
   ],
   lab: { html: '<p>The experiment for this lesson comes next.</p>', mount() {} },
   builder: { inputs: {}, vary: [], blocks: [], tasks: [] },
