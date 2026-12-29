@@ -19,6 +19,8 @@ const WALL8 = [0, 1, 2, 3, 4].map(y => [y * 5 + 1, y * 5 + 2]), town8 = Stat.kee
 const LINE9 = Mind.town(7, 1), MAP9 = Mind.visits(LINE9, 0.8), WAS9 = MAP9.map(r => r[6]), NOW9 = MAP9.map(r => r[0]), habit9 = Stat.keep(n => { let v = WAS9.slice(); for (let k = 0; k < n; k++) v = v.map((x, i) => x + 0.3 * ((i === 0 ? 1 : 0) + 0.8 * V.dot(LINE9[i], v) - x)); return v; }, 80), gap9 = s => Math.max(...habit9(Math.round(within(s.walks, 0, 60))).map((v, i) => Math.abs(v - NOW9[i])));
 // Step 10: the average penalty if you say p and are right a share q of the time.
 const fine10 = (p, q) => q * (1 - p) ** 2 + (1 - q) * p * p;
+// Step 12: three places and someone on the way.
+const GOAL12 = [['café', -2.7, 4.1, 'q'], ['park', 0.4, 4.3, 'k'], ['station', 2.8, 3.1, 'v']], FROM12 = [0, 0.7], guess12 = s => Mind.goals(FROM12, [within(s.walker[0], -3.3, 3.3), within(s.walker[1], 0.5, 4.5)], GOAL12.map(g => [g[1], g[2]]), 4);
 
 Kit.add({
   id: 'choose', tab: 'Choosing', title: 'How you choose, and how you read others',
@@ -103,6 +105,13 @@ Kit.add({
       more: 'Three-year-olds often say: in the box, because that is where it is. Around the age of four or five most children say: in the basket. They have understood that others can <b>believe</b> something that is not true. This skill is called <b>theory of mind</b>. Whether chatbots have it, or only know the story, is still argued about.',
       controls: [{ key: 'scene', label: 'Story', min: 0, max: 3, step: 1, show: x => `part ${Math.round(x) + 1} of 4` }, { type: 'choice', key: 'look', label: 'Sally looks in the', options: [['basket', 'Basket'], ['box', 'Box']] }], sweep: { key: 'scene', path: [0, 3], ms: 6000, whole: true },
       try: { say: 'follow the story to its end and say where Sally looks first.', show: { scene: 3, look: 'basket' }, ok: s => Math.round(s.scene) === 3 && s.look === 'basket', won: 'She looks where she believes it is, not where it really is.' } },
+    { name: 'Where is she going?', title: 'Reading a mind from a few steps', ...DESK, hint: 'Drag the person.',
+      text: 'Someone leaves home and starts walking. After a few steps you already have a feeling where they are <b>going</b>. How? You assume that people do not take silly detours. A place fits well if the path so far would be a <b>sensible</b> way to get there. Drag the person around.',
+      drag: (s, key, p) => (key === 'walker' ? { walker: [+within(p[0], -3.3, 3.3).toFixed(2), +within(p[1], 0.5, 4.5).toFixed(2)] } : null),
+      draw: s => { const p = guess12(s), w = [within(s.walker[0], -3.3, 3.3), within(s.walker[1], 0.5, 4.5)]; return [...GOAL12.flatMap(([t, x, y, col], i) => [segs('l' + i, [w, [x, y]], col, { w: 1 + 5 * p[i], alpha: 0.12 + 0.6 * p[i] }), dots('g' + i, [[x, y]], col, { size: 8 + 14 * p[i] }), word('t' + i, x, y + 0.5, `${t} ${pct(p[i], 0)}`, col)]), segs('d', [FROM12, w], 'ink', { w: 2.5 }), dots('h', [FROM12], 'soft', { size: 7 }), tag('ht', FROM12[0], 0.35, 'home', { size: 13 }), dots('w', [w], 'ink', { size: 10, grab: 'walker' })]; },
+      rows: s => { const p = guess12(s); return GOAL12.map(([t, , , col], i) => [t, p[i] * 100, { max: 100, col }]); }, worked: 'In percent.',
+      more: 'This is <b>inverse planning</b>. You imagine how someone with a certain goal would walk, and then turn it around with Bayes’ rule. Here a goal loses chance for every bit of <b>detour</b>: how much longer the way over the present place is than the straight way. The same idea lets robots learn from people what they want, instead of being told.',
+      try: { say: 'walk so that the station gets more than 90%, without going further than halfway to the right.', show: { walker: [1.5, 1.9] }, ok: s => s.walker[0] <= 1.65 && guess12(s)[2] > 0.9, won: 'No word was spoken, and still everyone knows.' } },
   ],
   lab: { html: '<p>The experiment for this lesson comes next.</p>', mount() {} },
   builder: { inputs: {}, vary: [], blocks: [], tasks: [] },
