@@ -128,7 +128,16 @@ Kit.add({
       $('way11').onclick = e => { const b = e.target.closest('button'); if (!b) return; clearTimeout(timer); way = +b.dataset.k; len = 4; slips = 0; stage = 'rest'; $('digits11').textContent = ''; note = 'A new round. It starts with four digits.'; draw(); };
       draw(); return draw;
     } },
-  builder: { inputs: {}, vary: [], blocks: [], tasks: [] },
+  builder: {
+    inputs: { t: { name: 'Days', cls: 'q', about: 'How many days have passed.', get: s => s.days ** 2 / 4 }, S: { name: 'Firmness', cls: 'k', about: 'How firm the memory is, in days.', get: s => s.firm ** 2 / 4 + 0.5 }, m: { name: 'Minus one', about: 'The number −1.', get: () => -1 },
+      V: { name: 'Expected', cls: 'q', about: 'What the animal expects now.', get: s => s.hope }, L: { name: 'What comes', cls: 'k', about: 'What really happens. 1 is food, 0 is no food.', get: s => s.real }, a: { name: 'Speed', cls: 'v', about: 'How strongly one surprise counts.', get: s => s.pace },
+      r: { name: 'Reward now', cls: 'k', about: 'The reward of this moment.', get: s => s.gift }, g: { name: 'Patience', about: 'How much the next moment counts, 0.9.', get: () => 0.9 }, n: { name: 'Next value', cls: 'v', about: 'What is expected from the next moment on.', get: s => s.next }, v: { name: 'Value now', cls: 'q', about: 'What was expected from now on.', get: s => s.now } },
+    vary: ['days', 'firm', 'hope', 'real', 'pace', 'gift', 'next', 'now'], blocks: ['divide', 'times', 'exp', 'sub', 'add'],
+    tasks: [
+      { name: 'What is left', say: 'Divide the days by the firmness, turn the sign around, and take e to that power.', goal: s => Math.exp(-(s.days ** 2 / 4) / (s.firm ** 2 / 4 + 0.5)), recipe: { d: ['divide', 't', 'S'], q: ['times', 'm', 'd'], y: ['exp', 'q'], o: ['out', 'y'] }, remove: ['d'], done: 'This is the forgetting curve. After as many days as it is firm, 37% is left.' },
+      { name: 'Learn from surprise', say: 'Find the surprise (what comes minus what was expected), multiply it by the speed, and add it to the old expectation.', goal: s => s.hope + s.pace * (s.real - s.hope), recipe: { e: ['sub', 'L', 'V'], c: ['times', 'a', 'e'], y: ['add', 'V', 'c'], o: ['out', 'y'] }, remove: ['e'], done: 'No surprise, no change. That is all of blocking in one circuit.' },
+      { name: 'The dopamine number', say: 'Multiply the next value by the patience, add the reward, and take away the value now.', goal: s => s.gift + 0.9 * s.next - s.now, recipe: { d: ['times', 'g', 'n'], q: ['add', 'r', 'd'], y: ['sub', 'q', 'v'], o: ['out', 'y'] }, remove: ['q'], done: 'Above 0 means better than expected, below 0 means worse.' },
+    ] },
   code: () => 'import numpy as np',
   about: '<p>This lesson is still growing.</p>',
 });
