@@ -137,6 +137,12 @@
       return { items: [{ id: 'notes', type: 'segs', pts: lines.flatMap(f => [[X(f), 0], [X(f), up(f)]]), col: 'q', w: 3 }, { id: 'hills', type: 'path', pts: Array.from({ length: 141 }, (_, i) => [X(i / 140 * 3000), up(i / 140 * 3000)]), col: 'k', w: 4 }, { id: 'floor', type: 'path', pts: [[-2.8, 0], [2.8, 0]], col: 'soft', w: 1.6 }, { id: 'one', type: 'dots', pts: [[X(a), up(a)]], col: 'v', size: 7, grab: 'one' }, { id: 'two', type: 'dots', pts: [[X(b), up(b)]], col: 'v', size: 7, grab: 'two' }],
         view: { mode: '2d', bare: true, r: 2.5, c: [0, 1.1] }, text: `Drag a circled point. This voice says something like "${near}".` };
     }),
+    'chapter-11/': box => scene(box, { walker: [-0.7, 1] }, ({ walker }) => {
+      // Where is this person going? A place loses chance for every bit of detour.
+      const home = [0, 0], w = [Math.max(-2.7, Math.min(2.7, walker[0])), Math.max(-0.1, Math.min(2.7, walker[1]))], far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]), places = [['café', -2.2, 2.1, 'q'], ['park', 0.2, 2.5, 'k'], ['station', 2.3, 1.7, 'v']], fit = places.map(([, x, y]) => Math.exp(-4 * (far(home, w) + far(w, [x, y]) - far(home, [x, y])))), all = fit.reduce((a, b) => a + b, 0), p = fit.map(v => v / all), i = p.indexOf(Math.max(...p));
+      return { items: [...places.flatMap(([name, x, y, col], k) => [{ id: 'l' + k, type: 'segs', pts: [w, [x, y]], col, w: 1 + 4 * p[k], alpha: 0.15 + 0.6 * p[k] }, { id: 'd' + k, type: 'dots', pts: [[x, y]], col, size: 6 + 12 * p[k] }, { id: 't' + k, type: 'text', pts: [[x, y + 0.45]], text: name, col, size: 16 }]), { id: 'way', type: 'segs', pts: [home, w], col: 'ink', w: 2.5 }, { id: 'home', type: 'dots', pts: [home], col: 'soft', size: 6 }, { id: 'walker', type: 'dots', pts: [w], col: 'ink', size: 9, grab: 'walker' }],
+        view: { mode: '2d', bare: true, r: 2.5, c: [0, 1.3] }, text: `Drag the person. ${p[i] > 0.85 ? 'Surely' : p[i] > 0.55 ? 'Probably' : 'Perhaps'} on the way to the ${places[i][0]}.` };
+    }),
     'chapter-07/': box => {
       // King minus man plus woman: the same step, taken from another word.
       scene(box, { man: [-1.5, -1], king: [-1, 1], woman: [1, -1.5] }, ({ man, king, woman }) => {
