@@ -18,6 +18,8 @@ const CAST7 = ['Ann', 'Ben', 'Eve'], REAL7 = [[1, 0, 0], [1, 1, 0], [0, 1, 0], [
 const FILM8 = Aud.look(Aud.say([['S'], ['o', 0.17], ['u', 0.08], ['m'], ['i', 0.2], ['z'], ['i', 0.2]]), { ear: true, rows: 64, top: 7800 }), cut8 = s => { const p = +s.patch, step = s.overlap === 'yes' ? p * 5 / 8 : p, n = (len) => Math.floor((len - p) / step + 1e-9) + 1; return { p, step, n: n(128) * n(1024) }; };
 // Step 9: the chance of a dog at each of ten moments.
 const dog9 = s => Sig.make(10, i => (i >= 3 && i < 3 + Math.round(within(s.bark, 1, 7)) ? 0.92 : s.click === 'yes' && i === 1 ? 0.6 : 0.05)), pool9 = s => { const p = dog9(s); return s.pool === 'max' ? Math.max(...p) : s.pool === 'mean' ? Stat.mean(p) : V.dot(p, p) / p.reduce((a, b) => a + b, 0); };
+// Step 10: a chord from the keys that are pressed, its twelve names, and the closest of the 24 major and minor chords.
+const chord10 = Stat.keep((keys, octave) => { const on = [...keys].flatMap((k, i) => (k === '1' ? [i] : [])), x = Sig.make(12000, i => on.reduce((t, k) => t + [1, 0.5, 0.25].reduce((u, a, h) => u + a * Math.sin(TAU * Aud.note(12 * (Math.round(octave) + 1) + k) * (h + 1) * i / 16000), 0), 0) * Math.min(1, i / 200) * Math.exp(-i / 9000) * 0.2), c = on.length ? Aud.chroma(x.slice(0, 8192), 16000, 100, 3000) : Array(12).fill(0); let best = null; if (on.length > 2) for (let r = 0; r < 12; r++) for (const [name, T] of [['major', [0, 4, 7]], ['minor', [0, 3, 7]]]) { const v = T.reduce((t, k) => t + c[(r + k) % 12], 0) / (V.len(c) * Math.sqrt(3)); if (!best || v > best.v) best = { v, name: `${Aud.NOTES[r]} ${name}` }; } return { x, c, best }; });
 
 Kit.add({
   id: 'who', tab: 'Who and what', title: 'Who is speaking, and what is playing',
@@ -88,6 +90,14 @@ Kit.add({
       more: 'The third way weighs each moment with its own chance: Σ p² ÷ Σ p. It lies between the other two. Labels for the whole clip are called <b>weak labels</b>. A nice side effect: after training, the chances of the single moments show <b>when</b> the dog barked, although nobody ever said so.',
       controls: [{ type: 'choice', key: 'pool', label: 'Squeeze with', options: [['mean', 'Average'], ['max', 'Largest'], ['self', 'Weighted']] }, { key: 'bark', label: 'Moments with barking', min: 1, max: 7, step: 1 }, { type: 'choice', key: 'click', label: 'A slip', options: [['no', 'No'], ['yes', 'Yes']] }],
       try: { say: 'shorten the bark to one moment. Which way still finds the dog?', show: { bark: 1, pool: 'max' }, ok: s => Math.round(s.bark) === 1 && pool9(s) > 0.5, won: 'Now make a slip and see what each way does with it.' } },
+    { name: 'Twelve note names', title: 'Which chord is this?', mode: 'grid', hint: 'Tap the keys.',
+      text: 'A C is a C, high or low. So for harmony we throw all octaves together, and only <b>twelve names</b> are left. Tap keys and look at the numbers above them: they show how strong each name is in the sound. Change the <b>octave</b>. The numbers hardly move, although every note is different.',
+      table: s => { const { c } = chord10(s.keys, s.octave); return { w: 9.7, h: 4.2, items: Aud.NOTES.flatMap((n, i) => [{ id: 'v' + i, x: i * 0.8 + 0.05, y: 0.3, w: 0.76, h: 0.8, text: n2(c[i], 1), tone: c[i] > 0.5 ? 'k' : '', dim: c[i] < 0.05 }, { id: 'k' + i, i, x: i * 0.8 + 0.05, y: 1.35, w: 0.76, h: n.includes('♯') ? 1.7 : 2.6, text: n, tone: s.keys[i] === '1' ? 'q' : '', ring: s.keys[i] === '1', tap: true, say: `Key ${n}` }]) }; },
+      tap: (s, c) => (c.i === undefined ? null : { keys: [...s.keys].map((v, i) => (i === c.i ? (v === '1' ? '0' : '1') : v)).join('') }),
+      rows: s => { const { best } = chord10(s.keys, s.octave); return [['Closest chord', best ? `<b>${best.name}</b>` : 'needs three keys'], ['How close', best ? best.v : 0, { max: 1, col: 'k' }]]; },
+      more: 'The twelve numbers are called <b>chroma</b>. Each bar of the spectrum belongs to the nearest note, and notes an octave apart share a name. A string also rings at three times its pitch, which is <b>another</b> name. That is why a single C also shows a little G. Chords are found by comparing with 24 patterns, major and minor on each of the twelve notes.',
+      controls: [{ key: 'octave', label: 'Octave', min: 3, max: 5, step: 1 }, listen(s => hear(chord10(s.keys, s.octave).x)), { type: 'button', label: 'Clear', run: () => ({ keys: '000000000000' }) }],
+      try: { say: 'find a minor chord. Start with A, C and E.', show: { keys: '100010000100' }, ok: s => /minor/.test(chord10(s.keys, s.octave).best?.name || ''), won: 'Change only the C to a C♯ and it turns into A major.' } },
   ],
   lab: { html: '', mount() {} },
   builder: {
