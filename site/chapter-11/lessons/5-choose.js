@@ -9,6 +9,8 @@ const odds3 = s => 10 ** within(s.odd, -3, -0.3), sides3 = s => { const p = odds
 const run4 = Stat.keep((v, a, seed) => Mind.walk(v, a, seed, { most: 501 }), 500), wrong4 = s => run4(within(s.clear, 0, 2), 1.2, Math.round(s.run)).at(-1) <= -1.2;
 // Step 5: four hundred decisions for one level of caution, counted by how long they took.
 const many5 = Stat.keep(a => { const up = Array(16).fill(0), down = Array(16).fill(0); for (let i = 0; i < 400; i++) { const w = Mind.walk(0.9, a, 500 + i, { dt: 0.02, most: 400 }), k = Math.min(15, Math.floor(w.length * 0.02 / 0.5)); (w.at(-1) > 0 ? up : down)[k]++; } return { up, down }; }, 40), care5 = s => +within(s.careful, 0.2, 2.4).toFixed(1);
+// Step 6: a favourite with a known score, or a new place that may be anything from 0 to 10. If the new one is better, you stay with it.
+const stay6 = s => within(s.fav, 0, 10), nights6 = s => Math.round(within(s.nights, 1, 30)), try6 = (f, n) => (5 + (n - 1) * (100 + f * f) / 20) / n;
 
 Kit.add({
   id: 'choose', tab: 'Choosing', title: 'How you choose, and how you read others',
@@ -50,6 +52,13 @@ Kit.add({
       more: 'This is the <b>speed-accuracy trade-off</b>. If someone tells you to hurry, your lines move closer together. The model also gets the shape right: a steep hill with a long tail to the slow side, just as measured in people. For this model the share of right answers is 1 ÷ (1 + e^(−2·v·a)).',
       controls: [{ key: 'careful', label: 'Distance of the lines', min: 0.2, max: 2.4, step: 0.1 }], sweep: { key: 'careful', path: [0.3, 1.4], ms: 4500 },
       try: { say: 'be right at least 95% of the time.', show: { careful: 1.7 }, ok: s => Mind.share(0.9, care5(s)) >= 0.95, won: 'From about 75% to 95% costs you several times as much thinking.' } },
+    { name: 'Something new tonight?', title: 'It depends on how long you stay', ...DESK,
+      text: 'Your favourite place is a safe <b>7</b> out of 10. A new one could be anything from 0 to 10, so on average only 5. Stupid to try it? Not if you have many evenings left. If it is better, you can go there <b>again and again</b>. On your last evening it is not worth it.',
+      draw: s => { const P = [-3.3, 3.3, 0.9, 3.6], f = stay6(s), n = nights6(s); return [zero('z', P), path('f', [inPane(P, 0, f / 10), inPane(P, 1, f / 10)], 'q', { w: 3 }), path('c', Sig.make(30, i => inPane(P, i / 29, try6(f, i + 1) / 10)), 'k', { w: 3.4 }), dots('a', [inPane(P, (n - 1) / 29, f / 10)], 'q', { size: 7 }), dots('b', [inPane(P, (n - 1) / 29, try6(f, n) / 10)], 'k', { size: 8, grab: 'nights' }), ...marks('m', P, 0.55, 1, 30, [1, 10, 20, 30]), tag('x', 0, 0.1, 'evenings left', { size: 13 }), tag('y', -3.3, 4.65, 'average score per evening', { size: 13, align: 'left' }), word('k1', 3.3, 1.55, 'try the new one first', 'k', { align: 'right' }), word('k2', 3.3, 1.15, 'always the favourite', 'q', { align: 'right' })]; },
+      rows: s => { const f = stay6(s), n = nights6(s); return [['Always the favourite', f, { max: 10, col: 'q' }], ['Try the new one first', try6(f, n), { max: 10, col: 'k' }], ['Better plan', try6(f, n) > f ? '<b>try it</b>' : '<b>stay</b>']]; },
+      more: 'Staying is called <b>exploiting</b>, trying is <b>exploring</b>. People do explore more when they have more time ahead. They use two tricks: a <b>bonus</b> for places they know little about, and a bit of pure <b>chance</b>. Programs do the same. In the experiment below you can compete with them.',
+      controls: [{ key: 'nights', label: 'Evenings left', min: 1, max: 30, step: 1, drag: p => 1 + (p[0] + 3.3) / 6.6 * 29 }, { key: 'fav', label: 'Score of your favourite', min: 0, max: 10, step: 0.5 }], sweep: { key: 'nights', path: [30, 1], ms: 4500, whole: true },
+      try: { say: 'take a favourite of 8 or better and find a stay for which trying something new still pays.', show: { fav: 8, nights: 25 }, ok: s => stay6(s) >= 8 && try6(stay6(s), nights6(s)) > stay6(s) + 1e-9, won: 'The better your favourite, the longer you must stay before curiosity pays.' } },
   ],
   lab: { html: '<p>The experiment for this lesson comes next.</p>', mount() {} },
   builder: { inputs: {}, vary: [], blocks: [], tasks: [] },
