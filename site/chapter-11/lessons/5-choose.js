@@ -7,6 +7,8 @@ const chance2 = s => within(s.chance, 0.01, 0.99);
 const odds3 = s => 10 ** within(s.odd, -3, -0.3), sides3 = s => { const p = odds3(s), big = Mind.weigh(p) * Mind.feel(5 / p), pay = -Mind.feel(-5); return s.deal === 'ticket' ? [pay, big] : [pay, big * 2.25]; }, buys3 = s => sides3(s)[1] > sides3(s)[0];
 // Step 4: single runs of evidence.
 const run4 = Stat.keep((v, a, seed) => Mind.walk(v, a, seed, { most: 501 }), 500), wrong4 = s => run4(within(s.clear, 0, 2), 1.2, Math.round(s.run)).at(-1) <= -1.2;
+// Step 5: four hundred decisions for one level of caution, counted by how long they took.
+const many5 = Stat.keep(a => { const up = Array(16).fill(0), down = Array(16).fill(0); for (let i = 0; i < 400; i++) { const w = Mind.walk(0.9, a, 500 + i, { dt: 0.02, most: 400 }), k = Math.min(15, Math.floor(w.length * 0.02 / 0.5)); (w.at(-1) > 0 ? up : down)[k]++; } return { up, down }; }, 40), care5 = s => +within(s.careful, 0.2, 2.4).toFixed(1);
 
 Kit.add({
   id: 'choose', tab: 'Choosing', title: 'How you choose, and how you read others',
@@ -41,6 +43,13 @@ Kit.add({
       more: 'This is Roger Ratcliff’s <b>drift-diffusion model</b>. The path drifts with speed v and wobbles by chance: dx = v dt + σ dW. The clearer the dots, the larger v. In monkeys, some brain cells fire faster and faster while the animal decides, much like such a path. If all hints are equally good, this is also the best possible way to decide.',
       controls: [{ key: 'clear', label: 'How clear the dots are', min: 0, max: 2, step: 0.1 }, { type: 'button', label: 'New run', run: s => ({ run: Math.round(s.run) % 90 + 1, clock: 1 }) }, { key: 'clock', label: 'Time', min: 0, max: 1, step: 0.01, show: x => pct(x, 0) }], sweep: { key: 'clock', path: [0, 1], ms: 4000 },
       try: { say: 'find a run that ends with a mistake, although the dots are at least 0.3 clear.', show: { clear: 0.5, run: 2, clock: 1 }, ok: s => s.clear >= 0.3 && s.clock >= 1 && wrong4(s), won: 'Nothing was broken. The hints were just unlucky at the start.' } },
+    { name: 'Fast or right', title: 'How much evidence is enough?', ...DESK,
+      text: 'You can choose how far apart the two lines are. <b>Close</b> together: you answer fast, but chance decides too often. <b>Far</b> apart: you are nearly always right, but slow. The picture shows 400 decisions. Orange ones above are correct, blue ones below are mistakes.',
+      draw: s => { const a = care5(s), { up, down } = many5(a), P = [-3.3, 3.3, 2, 2.5], Q = [-3.3, 3.3, 2, -1.3], top = Math.max(...up, ...down, 1); return [zero('z', P), ...bars('u', up.map(v => v / top), P, 'k'), ...bars('d', down.map(v => v / top * 2.5 / 1.3), Q, 'q'), ...marks('m', P, 0.35, 0, 8, [0, 2, 4, 6, 8]), tag('x', 0, 0, 'seconds until the answer', { size: 13 }), word('c', 3.3, 4.2, 'correct', 'k', { align: 'right' }), word('f', 3.3, 1.2, 'mistakes', 'q', { align: 'right' })]; },
+      rows: s => { const a = care5(s); return [['Correct', Mind.share(0.9, a) * 100, { max: 100, col: 'k' }], ['Average time', `${n2(Mind.wait(0.9, a))} s`]]; }, worked: 'Correct in percent.',
+      more: 'This is the <b>speed-accuracy trade-off</b>. If someone tells you to hurry, your lines move closer together. The model also gets the shape right: a steep hill with a long tail to the slow side, just as measured in people. For this model the share of right answers is 1 ÷ (1 + e^(−2·v·a)).',
+      controls: [{ key: 'careful', label: 'Distance of the lines', min: 0.2, max: 2.4, step: 0.1 }], sweep: { key: 'careful', path: [0.3, 1.4], ms: 4500 },
+      try: { say: 'be right at least 95% of the time.', show: { careful: 1.7 }, ok: s => Mind.share(0.9, care5(s)) >= 0.95, won: 'From about 75% to 95% costs you several times as much thinking.' } },
   ],
   lab: { html: '<p>The experiment for this lesson comes next.</p>', mount() {} },
   builder: { inputs: {}, vary: [], blocks: [], tasks: [] },
