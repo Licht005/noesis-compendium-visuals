@@ -16,6 +16,8 @@ const ages6 = s => Sig.make(Math.round(within(s.uses, 1, 10)), i => within(s.sin
 const SCANS10 = [1.7, 0].map((m, k) => { const r = Stat.rng(31 + k); return Sig.make(40, i => [m + Stat.gauss(r), (i % 8) / 8]); }), calls10 = s => SCANS10.map(l => l.filter(([v]) => v > s.line).length);
 // Step 11: a place on the map of false alarms and hits.
 const spot11 = s => [within(s.false, 0.01, 0.99), within(s.hits, 0.01, 0.99)], skill11 = s => { const [f, h] = spot11(s); return Mind.skill(h, f); };
+// Step 12: an answer that gets better with time, and time that costs something.
+const worth12 = t => 100 * (1 - Math.exp(-t / 3)), net12 = (s, t) => worth12(t) - s.cost * t, best12 = s => Math.max(0, 3 * Math.log(100 / (3 * s.cost)));
 
 Kit.add({
   id: 'mind', tab: 'Minds', title: 'How do you measure a mind?',
@@ -105,6 +107,13 @@ Kit.add({
       more: 'Skill is written <b>d′</b> (d-prime): z(H) − z(F), where z turns a share into a place on the bell curve. Caution is the <b>criterion</b> c = −½ (z(H) + z(F)). The orange curve is the <b>ROC curve</b>. The area under it, the AUC, judges a classifier without caring about where its threshold is.',
       controls: [{ key: 'hits', label: 'Hits', min: 0.01, max: 0.99, step: 0.01, show: x => pct(x, 0) }, { key: 'false', label: 'False alarms', min: 0.01, max: 0.99, step: 0.01, show: x => pct(x, 0) }],
       try: { say: 'find someone with a skill of 2 or more who is still careful, with a caution of 0.5 or more.', show: { false: 0.05, hits: 0.7 }, ok: s => { const { d, c } = skill11(s); return d >= 2 && c >= 0.5; }, won: 'Good eyes, but slow to raise the alarm.' } },
+    { name: 'Stop thinking', title: 'When is it time to decide?', ...DESK, hint: 'Drag the pink dot.',
+      text: 'Thinking longer makes an answer <b>better</b>, but each second helps less than the one before. And time <b>costs</b> something: more with a bus coming at you, less on a quiet Sunday. The pink curve is what is left: the quality minus the cost. Find its highest point.',
+      draw: s => { const X = t => -3.3 + 6.6 * t / 12, Y = v => 0.9 + 3.5 * within(v, -20, 100) / 100, t = within(s.think, 0, 12); return [path('ax', [[X(0), Y(100)], [X(0), Y(0)], [X(12), Y(0)]], 'soft', { w: 1.6 }), path('w', span(0, 12, 80).map(u => [X(u), Y(worth12(u))]), 'q', { w: 3 }), path('k', [[X(0), Y(0)], [X(Math.min(12, 100 / s.cost)), Y(Math.min(100, 12 * s.cost))]], 'k', { w: 3 }), path('n', span(0, 12, 80).map(u => [X(u), Y(net12(s, u))]), 'v', { w: 4 }), dots('d', [[X(t), Y(net12(s, t))]], 'v', { size: 8, grab: 'think' }), word('wt', 2.7, 4.65, 'quality', 'q', { size: 14 }), word('kt', X(Math.min(11, 60 / s.cost)) + 0.42, Y(Math.min(60, 11 * s.cost)) - 0.1, 'cost', 'k', { size: 14 }), tag('t', 0, 0.02, 'seconds of thinking', { size: 13 }), ...marks('m', [X(0), X(12)], 0.55, 0, 12, [0, 3, 6, 9, 12])]; },
+      rows: s => [['Quality', worth12(s.think), { max: 100, col: 'q' }], ['Cost', s.cost * s.think, { max: 100, col: 'k' }], ['What is left', net12(s, s.think), { max: 100, both: true, col: 'v' }]],
+      more: 'Herbert Simon pointed out that real minds have little time and little memory. They often take the first option that is <b>good enough</b>. The newer name is <b>resource-rational</b>: the best way to think, once thinking itself has a price. Language models face the same choice when they decide how long to reason before they answer.',
+      controls: [{ key: 'think', label: 'Thinking time', min: 0, max: 12, step: 0.1, show: x => `${n2(x, 1)} s`, drag: p => (p[0] + 3.3) / 6.6 * 12 }, { key: 'cost', label: 'Cost of a second', min: 1, max: 30, step: 1 }], sweep: { key: 'think', path: [0, 10], ms: 5000 },
+      try: { say: 'find the best moment to stop.', show: { cost: 8, think: 4.3 }, ok: s => s.think > 0 && Math.abs(s.think - best12(s)) < 0.25, won: 'Now make time more expensive. The best moment comes earlier.' } },
   ],
   lab: { html: '<p>The experiment for this lesson comes next.</p>', mount() {} },
   builder: { inputs: {}, vary: [], blocks: [], tasks: [] },
