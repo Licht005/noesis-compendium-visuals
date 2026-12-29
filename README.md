@@ -6,11 +6,11 @@ Learn how intelligent systems work by moving the parts yourself. Read an idea, s
 
 ![The home page: a sentence with lines from one word to the words it looks at](docs/images/home.png)
 
-**Try it in your browser:** [home page](https://licht005.github.io/noesis-compendium-visuals/), [attention](https://licht005.github.io/noesis-compendium-visuals/attention/), [chapter 1, vectors](https://licht005.github.io/noesis-compendium-visuals/chapter-01/), [chapter 2, matrices](https://licht005.github.io/noesis-compendium-visuals/chapter-02/), [chapter 3, calculus](https://licht005.github.io/noesis-compendium-visuals/chapter-03/), [chapter 4, statistics](https://licht005.github.io/noesis-compendium-visuals/chapter-04/), [chapter 5, probability](https://licht005.github.io/noesis-compendium-visuals/chapter-05/), [chapter 6, machine learning](https://licht005.github.io/noesis-compendium-visuals/chapter-06/) or [chapter 7, computational linguistics](https://licht005.github.io/noesis-compendium-visuals/chapter-07/).
+**Try it in your browser:** [home page](https://licht005.github.io/noesis-compendium-visuals/), [attention](https://licht005.github.io/noesis-compendium-visuals/attention/), [chapter 1, vectors](https://licht005.github.io/noesis-compendium-visuals/chapter-01/), [chapter 2, matrices](https://licht005.github.io/noesis-compendium-visuals/chapter-02/), [chapter 3, calculus](https://licht005.github.io/noesis-compendium-visuals/chapter-03/), [chapter 4, statistics](https://licht005.github.io/noesis-compendium-visuals/chapter-04/), [chapter 5, probability](https://licht005.github.io/noesis-compendium-visuals/chapter-05/), [chapter 6, machine learning](https://licht005.github.io/noesis-compendium-visuals/chapter-06/), [chapter 7, computational linguistics](https://licht005.github.io/noesis-compendium-visuals/chapter-07/) or [chapter 8, computer vision](https://licht005.github.io/noesis-compendium-visuals/chapter-08/).
 
 ## What works today
 
-The project is at an early stage. Seven chapters are ready: **vectors**, **matrices**, **calculus**, **statistics**, **probability**, **machine learning** and **computational linguistics**. A page of its own on **transformer attention** belongs to the machine learning chapter.
+The project is at an early stage. Eight chapters are ready: **vectors**, **matrices**, **calculus**, **statistics**, **probability**, **machine learning**, **computational linguistics** and **computer vision**. A page of its own on **transformer attention** belongs to the machine learning chapter.
 
 ### Chapter 1: vectors
 
@@ -109,6 +109,18 @@ Five lessons: how language works, from text to numbers, words as arrows, transfo
 - **Choices you can follow.** Beam search on a tree of words, a small model that drafts for a large one, and a reward model that falls for flattery.
 - **New experiments**, such as a tokeniser trained on your own text, a tiny language model that writes like you, and a search through your own notes.
 
+### Chapter 8: computer vision
+
+![Dots of pure noise have moved onto the outline of a boat](docs/images/chapter-08.png)
+
+Five lessons: what a picture is made of, networks that learn to see, finding things, making pictures, and video and 3D. New in this chapter:
+
+- **Pictures that are really calculated.** Filters, edges, waves and heat maps run on the pixels in front of you, and you can drag a point to see the numbers behind it.
+- **Boxes and outlines you can judge.** Drag a box over a boat, clean up doubles, and pay as little as possible for matching guesses to boats.
+- **Noise that turns into a shape.** In a world of dots the best guess can be worked out exactly, so you see how picture generators work without a large network.
+- **Movement and depth.** Follow a window through two frames, two boats through fog, and a ray through coloured clouds.
+- **New experiments**, such as your own filter, a network that learns to read your drawings, a contest in drawing boxes, noise that becomes your drawing, and a fish to track.
+
 ## Run it
 
 There is nothing to install or build. You need any static file server, for example the one that comes with Python:
@@ -132,6 +144,7 @@ node tests/chapter-04.test.js
 node tests/chapter-05.test.js
 node tests/chapter-06.test.js
 node tests/chapter-07.test.js
+node tests/chapter-08.test.js
 node tests/chapters.test.js
 ```
 
@@ -156,7 +169,7 @@ node tests/chapters.test.js
 | `tests/math.test.js` | Checks on the maths |
 | `site/chapter-01/index.html` | The vectors page |
 | `site/chapter-01/lessons/` | One file per lesson, with its text, pictures, tasks and code |
-| `site/chapter-02/`, `site/chapter-03/`, `site/chapter-04/`, `site/chapter-05/`, `site/chapter-06/`, `site/chapter-07/` | The same two parts for the matrices, calculus, statistics, probability, machine learning and computational linguistics chapters |
+| `site/chapter-02/`, `site/chapter-03/`, `site/chapter-04/`, `site/chapter-05/`, `site/chapter-06/`, `site/chapter-07/`, `site/chapter-08/` | The same two parts for the matrices, calculus, statistics, probability, machine learning, computational linguistics and computer vision chapters |
 | `site/kit/chapters.js` | The list of chapters and what is ready. The Chapters menu and the home page are built from it |
 | `site/kit/vec.js` | Vector helpers |
 | `site/kit/mat.js` | Matrix helpers, from products to the SVD |
@@ -165,12 +178,13 @@ node tests/chapters.test.js
 | `site/kit/chance.js` | Counting, the distributions of probability, and bits |
 | `site/kit/learn.js` | Small data sets, trees, support vector machines, clustering and small neural networks |
 | `site/kit/lang.js` | Edit distance, word pieces, a small grammar, word counts and word vectors, plus sentence trees and words in boxes |
+| `site/kit/vision.js` | Pictures as numbers: filters, edges, waves, colours, boxes and a small network that learns to see |
 | `site/kit/table.js` | Grids of numbers in the scene |
 | `site/kit/space.js` | The 2D and 3D scene for chapters |
 | `site/kit/lesson.js` | Runs a chapter: steps, controls and the experiment |
 | `site/kit/blocks.js` | The block builder for numbers, vectors and matrices |
 | `site/kit/kit.css` | Styles that chapters add to `site/style.css` |
-| `tests/chapter-01.test.js` | Checks the maths of chapter 1. Chapters 2 to 7 have their own files |
+| `tests/chapter-01.test.js` | Checks the maths of chapter 1. Chapters 2 to 8 have their own files |
 | `tests/lessons.js` | Runs every step and circuit of a chapter without a browser |
 
 ## Contributing
@@ -200,6 +214,6 @@ The plan is to go through the source compendium chapter by chapter, starting fro
 
 Noesis Compendium Visuals is designed and built by [Lucas W. Kpatah](https://github.com/Licht005).
 
-The source text it follows is the [Intelligent Systems Compendium](https://github.com/HenryNdubuaku/intelligent-systems-compendium) by Henry Ndubuaku, under the Apache License 2.0. The vectors, matrices, calculus, statistics, probability and machine learning chapters follow chapters 1 to 6, and the end of each lesson says what was added. The attention lesson draws on its deep learning and transformers files. The toy model, 3D scene, block builder and √dₖ experiment are new here.
+The source text it follows is the [Intelligent Systems Compendium](https://github.com/HenryNdubuaku/intelligent-systems-compendium) by Henry Ndubuaku, under the Apache License 2.0. The vectors, matrices, calculus, statistics, probability, machine learning, computational linguistics and computer vision chapters follow chapters 1 to 8, and the end of each lesson says what was added. The attention lesson draws on its deep learning and transformers files. The toy model, 3D scene, block builder and √dₖ experiment are new here.
 
 This project is also under the [Apache License 2.0](LICENSE).
