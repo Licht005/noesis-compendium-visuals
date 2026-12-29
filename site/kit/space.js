@@ -1,10 +1,11 @@
 // Draws arrows, areas, paths and dots in 2D or 3D on a canvas, and moves smoothly between what it is given.
 // x points right, y points away from you and z points up. The 2D view is the same space seen from straight above.
-// Item: { id, type: 'arrow' | 'poly' | 'path' | 'dots' | 'segs' | 'mesh' | 'text' | 'field', pts: [[x, y, z?], ...], col, alpha, w, label, grab, from, dash }
+// Item: { id, type: 'arrow' | 'poly' | 'path' | 'dots' | 'segs' | 'mesh' | 'text' | 'field' | 'pixels', pts: [[x, y, z?], ...], col, alpha, w, label, grab, from, dash }
 // { type: 'text', pts: [[x, y]], text, align } writes plain words, such as the numbers on an axis.
 // segs holds loose lines, two points each. mesh is a surface of n by n points, coloured from col (lowest) to the colour named in `to` (highest).
 // dots can have a list of sizes, or hollow: true for rings. With mix, a list of numbers from 0 to 1, each dot lies between col and the colour named in `to`.
 // field colours a flat rectangle between two corners from n by n numbers, see field() in learn.js.
+// pixels is a picture that hangs between three corners, see photo() in vision.js.
 // bare: true hides the grid and the axes, for pictures that are diagrams.
 function Space(canvas, { onDrag }) {
   const ctx = canvas.getContext('2d'), still = matchMedia('(prefers-reduced-motion: reduce)');
@@ -19,7 +20,7 @@ function Space(canvas, { onDrag }) {
       const c = document.createElement('canvas').getContext('2d'); // turns any CSS colour into red, green and blue
       c.fillStyle = getComputedStyle(probe).color; c.fillRect(0, 0, 1, 1); colours[n] = [...c.getImageData(0, 0, 1, 1).data].slice(0, 3);
     }
-    probe.remove();
+    probe.remove(); colours.white = [255, 255, 255]; colours.black = [0, 0, 0]; // the same in every theme, for writing on pictures
   }
   function set(next, opt = {}) {
     const was = mode; mode = opt.mode || '2d'; names = opt.names || []; bare = !!opt.bare; goalView = { r: opt.r || 5, c: three(opt.c || [0, 0, 0]) };
@@ -78,6 +79,22 @@ function Space(canvas, { onDrag }) {
     }
     const p = proj(now.pts[0]), q = proj(now.pts[1]); ctx.globalAlpha = Math.min(1, now.alpha); ctx.drawImage(e.c, p.x, p.y, q.x - p.x, q.y - p.y); ctx.globalAlpha = 1;
   }
+  // A picture made of pixels. Seen from straight above it is stretched from a small canvas, in 3D every pixel is painted as its own shape.
+  function paint(it) {
+    const { now, rows, cols, vals, signed, heat, to } = it, tint = v => {
+      if (v === null) return [0, 0, 0, 0]; if (heat) return [...now.col, 0.88 * Math.max(0, Math.min(1, v))]; if (signed) return [...(v < 0 ? now.col : colours[to]), Math.min(1, Math.abs(v))];
+      const c = Array.isArray(v) ? v : [v, v, v]; return [...c.map(x => 255 * Math.max(0, Math.min(1, x))), 1]; };
+    const [a, b, c] = now.pts, p = proj(a);
+    if (cam.pitch > 1.565) {
+      const key = heat || signed ? [...now.col, ...colours[to]].map(Math.round).join() : ''; let e = painted.get(vals);
+      if (!e || e.key !== key) { const k = document.createElement('canvas'), g = k.getContext('2d'); k.width = cols; k.height = rows; const d = g.createImageData(cols, rows); vals.forEach((v, i) => { const [x, y, z, q] = tint(v); d.data.set([x, y, z, q * 255], i * 4); }); g.putImageData(d, 0, 0); e = { key, c: k }; painted.set(vals, e); }
+      const q = proj(b), r = proj(c); ctx.imageSmoothingEnabled = false; ctx.globalAlpha = Math.min(1, now.alpha); ctx.drawImage(e.c, p.x, p.y, q.x - p.x, r.y - p.y); ctx.globalAlpha = 1; ctx.imageSmoothingEnabled = true;
+    } else {
+      const P = []; for (let i = 0; i <= rows; i++) for (let j = 0; j <= cols; j++) P.push(proj(a.map((v, k) => v + (b[k] - v) * j / cols + (c[k] - v) * i / rows)));
+      ctx.lineWidth = 0.6; for (let i = 0; i < rows; i++) for (let j = 0; j < cols; j++) { const [x, y, z, q] = tint(vals[i * cols + j]); if (!q) continue; const m = i * (cols + 1) + j; ctx.beginPath(); [m, m + 1, m + cols + 2, m + cols + 1].forEach((n, k) => (k ? ctx.lineTo(P[n].x, P[n].y) : ctx.moveTo(P[n].x, P[n].y))); ctx.closePath(); ctx.fillStyle = rgba([x, y, z], q * now.alpha); ctx.fill(); if (q * now.alpha > 0.99) { ctx.strokeStyle = ctx.fillStyle; ctx.stroke(); } }
+    }
+    if (it.edge !== false) line([a, b, V.add(b, V.sub(c, a)), c, a], rgba(colours.soft, 0.8 * now.alpha), 1.2);
+  }
   function draw() {
     if (!W || !view) return;
     S = Math.min(W * 0.47, H * 0.44) / view.r; ctx.clearRect(0, 0, W, H); ctx.lineCap = ctx.lineJoin = 'round';
@@ -103,6 +120,7 @@ function Space(canvas, { onDrag }) {
     }
     const all = [...items.values()].filter(i => i.now.alpha > 0.01), of = t => all.filter(i => i.type === t);
     for (const it of of('mesh')) mesh(it);
+    for (const it of of('pixels').map(i => [proj(V.mix(i.now.pts[1], i.now.pts[2], 0.5)).z, i]).sort((a, b) => a[0] - b[0])) paint(it[1]); // the nearest picture last. If they lie flat, the order of the list counts
     for (const { now, edge } of of('poly')) { trace(now.pts); ctx.closePath(); ctx.fillStyle = rgba(now.col, now.alpha * 0.2); ctx.fill(); if (edge !== false) { ctx.strokeStyle = rgba(now.col, now.alpha * 0.75); ctx.lineWidth = 1.5; ctx.stroke(); } }
     if (flat < 0.95) for (const { now } of of('arrow')) line(now.pts.map(p => [p[0], p[1], 0]), rgba(colours.ink, 0.11 * now.alpha * (1 - flat)), now.w * 1.2);
     for (const { now } of of('segs')) lines(now.pts.flatMap((p, i, all) => (i % 2 ? [[all[i - 1], p]] : [])), rgba(now.col, now.alpha), now.w);

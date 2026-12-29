@@ -14,7 +14,7 @@ const Kit = (() => {
   let L, s, space, sheets, timer = 0, raf = 0, repaint = null, playing = false, played = false, aided = null, slow = 0, saving = 0, chapter = '';
   const KEY = 'noesis:' + (typeof location === 'undefined' ? '' : location.pathname);
   const step = () => L.steps[s.step], say = t => (typeof t === 'function' ? t(s) : t || '');
-  const snap = x => Math.round(x * 2) / 2, limit = () => step().limit || 6; // how far numbers may be dragged or typed
+  const snap = x => Math.round(x * (step().fine || 2)) / (step().fine || 2), limit = () => step().limit || 6; // how far numbers may be dragged or typed. A step with fine: 10 lets tips move in tenths instead of halves
 
   // aided holds the learner's own numbers while "Show me" is on. Leaving the step brings them back, so an answer that was shown never counts as solved.
   const unaid = () => { if (aided) Object.assign(s, aided); aided = null; };
