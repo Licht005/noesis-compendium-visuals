@@ -101,4 +101,18 @@ Aud.turned = ([a, b], t) => { const c = Math.cos(t), s = Math.sin(t); return [a.
 Aud.unbell = (z, t) => Aud.turned(z, t).reduce((s, y) => s + Math.abs(Stat.moment(y, 4) - 3), 0);
 // A row of m microphones, gap metres apart, that listens towards `aim`. How loud is a wave of f Hz from the direction `from`? Angles in degrees, 0 is straight ahead. Sound travels 343 m in a second.
 Aud.beam = (m, gap, f, aim, from) => { const d = TAU * f * gap * (Math.sin(from * Math.PI / 180) - Math.sin(aim * Math.PI / 180)) / 343; let a = 0, b = 0; for (let i = 0; i < m; i++) { a += Math.cos(i * d); b += Math.sin(i * d); } return Math.hypot(a, b) / m; };
+
+// Things to draw that all lessons of the chapter share. A frame B is [left, right, bottom, top].
+const DESK = { bare: true, r: 3.4, c: [0, 1.9] };
+const rim = (id, [a, b, c, d], col = 'soft', more) => path(id, [[a, c], [b, c], [b, d], [a, d], [a, c]], col, { w: 1.3, ...more });
+const slab = (id, [a, b, c, d], col, more) => area(id, [[a, c], [b, c], [b, d], [a, d]], col, { edge: false, alpha: 1.6, ...more });
+const within = (x, a, b) => Math.max(a, Math.min(b, x));
+// Names along the left edge of a frame, for values from lo to hi.
+const aside = (id, B, lo, hi, list, show = String) => list.map((v, i) => tag(id + i, B[0] - 0.1, B[2] + (B[3] - B[2]) * (v - lo) / (hi - lo), show(v), { size: 12, align: 'right' }));
+// The outline of a long recording as one shape around the zero line of a pane.
+const hull = (id, x, P, col = 'q', n = 160) => { const m = Math.max(1e-9, ...x.map(Math.abs)), e = Sig.make(n, i => { let t = 0; for (let k = Math.floor(i * x.length / n); k < (i + 1) * x.length / n; k++) t = Math.max(t, Math.abs(x[k] || 0)); return t / m; }); return area(id, [...e.map((v, i) => inPane(P, i / (n - 1), v)), ...e.map((v, i) => inPane(P, i / (n - 1), -v)).reverse()], col, { alpha: 3, edge: false }); };
+// Numbers in decibels or logarithms as shades from 0 to 1. `depth` is how far below the loudest a place turns white.
+const shades = (rows, depth) => { const m = Math.max(...rows.map(r => Math.max(...r))); return rows.map(r => r.map(v => Math.max(0, 1 - (m - v) / depth))); };
+// The picture of a recording with `rows` bands, the highest first. ear: true spreads them over the ruler of the ear.
+Aud.look = (x, { rows = 48, top = 6000, ear = false, depth = 7, hop = 160 } = {}) => { const P = Aud.power(Aud.lift(x), 400, hop), B = ear ? Aud.bank(rows, 512, Aud.FS, 60, top) : Sig.make(rows, i => Sig.make(257, k => Aud.tent([(i - 0.5) * top / rows, (i + 0.5) * top / rows, (i + 1.5) * top / rows], k * Aud.FS / 512))), L = Aud.logmel(P, B); return shades(Sig.make(rows, i => L.map(v => v[rows - 1 - i])), depth); };
 if (typeof module !== 'undefined') module.exports = { Aud };
