@@ -7,6 +7,8 @@ const TEXT3 = 'NASAFBIIBMUSA', KNOWN3 = ['NASA', 'FBI', 'IBM', 'USA'], groups3 =
 const secs4 = s => (0.1 + 0.16 * within(s.syllables, 1, 5)) / within(s.speed, 0.7, 1.8), fits4 = s => Math.floor(2 / secs4(s) + 1e-9);
 // Step 5: five memories and the store they belong to (0 fact, 1 event, 2 skill).
 const STORE5 = [['Paris is the capital of France', 0], ['Your first day at school', 1], ['Riding a bicycle', 2], ['A triangle has three corners', 0], ['Typing without looking', 2]], good5 = s => STORE5.filter(([, k], i) => s.kinds[i] === String(k)).length;
+// Step 7: three reviews in thirty days.
+const plan7 = s => Mind.reviews([s.r1, s.r2, s.r3].map(d => within(d, 0.5, 29)));
 
 Kit.add({
   id: 'memory', tab: 'Memory', title: 'Why you forget, and why that is fine',
@@ -55,6 +57,13 @@ Kit.add({
       more: 'Hermann Ebbinghaus measured this on himself in 1885 with thousands of meaningless syllables. The formula R = e^(−t/S) is a simple version of his curve. Real curves have a longer tail, because some memories are firmer than others.',
       controls: [{ key: 'strength', label: 'How firm', min: 0.5, max: 30, step: 0.5, show: x => `${n2(x, 1)} days` }, { key: 'wait', label: 'Days later', min: 0, max: 30, step: 0.5, drag: p => (p[0] + 3.3) / 6.6 * 30 }], sweep: { key: 'wait', path: [0, 14], ms: 4500 },
       try: { say: 'still know 70% or more after a week.', show: { strength: 20, wait: 7 }, ok: s => s.wait >= 7 && Mind.fade(s.wait, s.strength) >= 0.7, won: 'It has to be more than six times as firm as at the start. The next step shows how to get there.' } },
+    { name: 'When to repeat', title: 'Same work, very different result', ...DESK, hint: 'Drag the three pink dots.',
+      text: 'You have time for <b>three</b> reviews before a test on day 30. Where do you put them? Each review brings the memory back to 100% and makes it firmer. It becomes <b>much</b> firmer if you had almost forgotten, and hardly at all if you just read it. Now all three are crammed into the first two days.',
+      draw: s => { const P = [-3.3, 3.3, 0.9, 3.3], R = plan7(s); return [zero('z', P), path('c', Sig.make(301, i => inPane(P, i / 300, R.at(i / 10))), 'k', { w: 3 }), dots('e', [inPane(P, 1, R.at(30))], 'k', { size: 7 }), ...[['r1', s.r1], ['r2', s.r2], ['r3', s.r3]].map(([k, v]) => dots(k, [inPane(P, within(v, 0.5, 29) / 30, 0)], 'v', { size: 8, grab: k })), ...marks('m', P, 0.45, 0, 30, [0, 10, 20, 30]), tag('x', 0, 0.02, 'days', { size: 13 }), tag('y', 3.4, 4.6, 'test on day 30', { size: 13, align: 'right' })]; },
+      rows: s => { const R = plan7(s); return [['You know at the test', R.at(30) * 100, { max: 100, col: 'k' }], ['Firmness at the end', `${n2(R.parts.at(-1).S, 1)} days`]]; },
+      more: 'Spreading out is the <b>spacing effect</b>. Its partner is the <b>testing effect</b>: close the book and try to say it, and you learn more than by reading it again. Rereading only <b>feels</b> good. The rule for the firmness here is S × (1 + 2.8 · (1 − R)), a simple model. Flashcard programs use finer ones.',
+      controls: [1, 2, 3].map(i => ({ key: 'r' + i, label: `Review ${i}`, min: 0.5, max: 29, step: 0.5, show: x => `day ${n2(x, 1)}`, drag: p => (p[0] + 3.3) / 6.6 * 30 })),
+      try: { say: 'know at least 60% on day 30, with the last review on day 20 or earlier.', show: { r1: 3, r2: 9, r3: 18 }, ok: s => Math.max(s.r1, s.r2, s.r3) <= 20 && plan7(s).at(30) >= 0.6, won: 'Growing gaps work well. Each one is as long as the memory can just take.' } },
   ],
   lab: { html: '<p>The experiment for this lesson comes next.</p>', mount() {} },
   builder: { inputs: {}, vary: [], blocks: [], tasks: [] },
