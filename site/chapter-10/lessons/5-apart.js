@@ -20,6 +20,8 @@ const FAR7 = [[8, 1, 9], [7, 9, 2], [1, 8, 6]], NAMES7 = ['Ann', 'Ben', 'Eve'], 
 const REAL8 = [2, 0.4], split8 = s => { const k = V.dot(s.guess, REAL8) / V.dot(REAL8, REAL8), hit = V.scale(k, REAL8); return { hit, miss: V.sub(s.guess, hit), db: Aud.sdr(s.guess, REAL8) }; };
 // Step 9: a hum and its opposite, which comes `late` millionths of a second too late.
 const left9 = s => 2 * Math.abs(Math.sin(Math.PI * s.freq * s.late * 1e-6));
+// Step 10: the echo of a loudspeaker in a room, learned sample by sample. In the middle someone in the room speaks as well.
+const ROOM10 = [0.6, 0, -0.35, 0.2, 0.1, -0.15, 0.08, 0.05], FAR10 = (r => Sig.make(1600, () => Stat.gauss(r)))(Stat.rng(6)), NEAR10 = (r => Sig.make(1600, i => (i >= 700 && i < 1000 ? 1.2 * Stat.gauss(r) : 0)))(Stat.rng(9)), learn10 = Stat.keep((rate, freeze) => { let w = Array(8).fill(0); const out = [], full = V.len(ROOM10); for (let n = 0; n < 1600; n++) { const u = Sig.make(8, k => FAR10[n - k] || 0), e = V.dot(ROOM10, u) + NEAR10[n] - V.dot(w, u); if (!(freeze === 'yes' && n >= 700 && n < 1000)) w = V.add(w, V.scale(rate * e / (V.dot(u, u) + 1e-6), u)); if (n % 10 === 9) out.push(V.len(V.sub(w, ROOM10)) / full); } return out; }), worst10 = s => Math.max(...learn10(+within(s.learn, 0.02, 1).toFixed(2), s.freeze).slice(70, 100));
 
 Kit.add({
   id: 'apart', tab: 'Pull sounds apart', title: 'Pull mixed sounds apart',
@@ -90,6 +92,13 @@ Kit.add({
       more: 'For a tone of f Hz and a delay of τ seconds, 2 · |sin(π · f · τ)| is left over. That is why headphones cancel an aeroplane engine well and voices badly. High tones are held back by the <b>padding</b> instead. Real headphones learn the way from their loudspeaker to your ear with a method called filtered-x LMS.',
       controls: [{ key: 'freq', label: 'Noise', min: 50, max: 4000, step: 50, show: x => `${many(x)} Hz` }, { key: 'late', label: 'Delay', min: 0, max: 200, step: 5, show: x => `${x} millionths of a second` }], sweep: { key: 'freq', path: [50, 1500], ms: 6000 },
       try: { say: 'keep the delay at 100 or more, and find a setting where the headphones make it louder.', show: { freq: 3000, late: 100 }, ok: s => s.late >= 100 && left9(s) > 1, won: 'So real headphones do not even try to cancel such tones.' } },
+    { name: 'No echo, please', title: 'Do not learn from the wrong voice', ...DESK,
+      text: 'On a speaker call, the microphone also hears the <b>loudspeaker</b>. Without help the others would hear themselves. So the phone learns how the room changes the sound and subtracts it. The curve shows how <b>wrong</b> its idea of the room is. In the shaded part someone in the room talks too, and that confuses it.',
+      draw: s => { const P = [-3.4, 3.4, 0.9, 3.4], L = learn10(+within(s.learn, 0.02, 1).toFixed(2), s.freeze); return [slab('d', [-3.4 + 6.8 * 0.4375, -3.4 + 6.8 * 0.625, 0.9, 4.4], 'k', { alpha: 0.7 }), zero('z', P), path('h', [inPane(P, 0, 1), inPane(P, 1, 1)], 'soft', { w: 1, dash: [5, 5] }), path('l', L.map((v, i) => inPane(P, (i + 0.5) / 160, Math.min(1.2, v))), 'q', { w: 3.2 }), tag('t', -3.4 + 6.8 * 0.53, 4.65, 'both talk', { col: 'k', size: 14 }), tag('a', -3.4, 4.65, 'knows nothing', { size: 13, align: 'left' }), tag('b', -3.4, 0.6, 'knows the room', { size: 13, align: 'left' })]; },
+      rows: s => [['Worst while both talk', worst10(s) * 100, { max: 150, col: 'k' }], ['At the end', learn10(+within(s.learn, 0.02, 1).toFixed(2), s.freeze).at(-1) * 100, { max: 150, col: 'q' }]], worked: 'In percent of the room’s echo.',
+      more: 'The learning rule is the <b>LMS</b> rule from <a href="../chapter-09/#filters">chapter 9</a>. When both sides talk, the mistake it sees is mostly the voice in the room, not a wrong filter. A <b>double-talk detector</b> notices this and pauses the learning. A small step helps as well, but then it also follows slowly when somebody moves the phone.',
+      controls: [{ key: 'learn', label: 'Step size', min: 0.02, max: 1, step: 0.02 }, { type: 'choice', key: 'freeze', label: 'Pause while both talk', options: [['no', 'No'], ['yes', 'Yes']] }], sweep: { key: 'learn', path: [0.04, 1], ms: 5000 },
+      try: { say: 'keep the mistake below 10% while both talk.', show: { learn: 0.3, freeze: 'yes' }, ok: s => worst10(s) < 0.1, won: 'It simply waits until it can trust what it hears.' } },
   ],
   lab: { html: '', mount() {} },
   builder: {
