@@ -8,6 +8,8 @@ const STRANGER = [0.2, 0.15], FRIEND = [0.65, 0.12], letIn = l => 1 - bell((l - 
 const TRUE3 = [1.5, 1.2], cloud3 = Stat.keep(seed => { const r = Stat.rng(seed * 13 + 1); return Sig.make(60, () => TRUE3.map(v => v + 0.75 * Stat.gauss(r))); }), mean3 = s => middle(cloud3(s.seed).slice(0, Math.round(within(s.moments, 1, 60)))), gap3 = s => V.len(V.sub(mean3(s), TRUE3));
 // Step 4: ten moments that each guess the pitch of the speaker. Three are disturbed by a car.
 const GUESS4 = [152, 148, 155, 236, 251, 243, 149, 151, 146, 153], CLEAR4 = [0.9, 1, 0.8, 0.15, 0.1, 0.2, 0.85, 0.95, 0.9, 0.8], pooled4 = s => { const w = Learn.softmax(CLEAR4.map(c => c * s.trust)); return { w, v: V.dot(w, GUESS4) }; };
+// Step 5: three people as directions on a circle, and one recording of the first.
+const HOME5 = [90, 210, 330], rad = d => d * Math.PI / 180, sure5 = (angle, margin) => Learn.softmax(HOME5.map((h, i) => { const d = Math.acos(within(Math.cos(rad(angle - h)), -1, 1)); return 3 * Math.cos(i ? d : Math.min(Math.PI, d + rad(margin))); }))[0];
 
 Kit.add({
   id: 'who', tab: 'Who and what', title: 'Who is speaking, and what is playing',
@@ -42,6 +44,14 @@ Kit.add({
       more: 'This is <b>attentive pooling</b>. In a network nobody writes down how clear a moment is. A small part of the network learns to give the scores, because better scores make fewer mistakes in training. The formula is the usual one: softmax of the scores, then a weighted average.',
       controls: [{ key: 'trust', label: 'How much clearness counts', min: 0, max: 10, step: 0.5 }], sweep: { key: 'trust', path: [0, 4], ms: 4000 },
       try: { say: 'bring the answer within 1 Hz of the truth.', show: { trust: 8 }, ok: s => Math.abs(pooled4(s).v - 150) < 1, won: 'The car is still there, but nobody listens to it.' } },
+    { name: 'Leave a gap', title: 'Make training harder than the test', ...DESK, c: [0, 0], r: 2.4, hint: 'Drag the pink dot around the circle.',
+      text: 'Three people, three directions. The pink dot is a recording of <b>Ann</b>. In training the network is already happy when it is a bit closer to her than to the others. We want more. So we <b>pretend</b> the angle to Ann is larger than it is. Now it is only happy when the recordings lie close to her.',
+      drag: (s, key, p) => (key === 'spot5' ? { angle: Math.round(within(90 + ((Math.atan2(p[1], p[0]) * 180 / Math.PI - 90 + 540) % 360 - 180), 0, 180)) } : null),
+      draw: s => { const at = d => [2 * Math.cos(rad(d)), 2 * Math.sin(rad(d))], a = within(s.angle, 0, 180), off = a < 90 ? a - s.margin : a + s.margin; return [path('c', span(0, 360, 72).map(at), 'soft', { w: 1.3 }), ...HOME5.map((h, i) => arrow('h' + i, [0, 0], at(h), i ? 'q' : 'k', '', { w: 4 })), tag('n0', 0, 2.3, 'Ann', { col: 'k', size: 17 }), tag('n1', -2.05, -1.25, 'Ben', { col: 'q', size: 17 }), tag('n2', 2.05, -1.25, 'Eve', { col: 'q', size: 17 }), path('m', span(a, off, 20).map(at), 'v', { w: 6, alpha: 0.4 }), dots('p', [at(a)], 'v', { size: 9, grab: 'spot5' }), dots('g', [at(off)], 'v', { size: 5, alpha: s.margin ? 0.5 : 0.011 })]; },
+      rows: s => [['Sure it is Ann', sure5(within(s.angle, 0, 180), 0) * 100, { max: 100, col: 'k' }], ['As training sees it', sure5(within(s.angle, 0, 180), s.margin) * 100, { max: 100, col: 'v' }]], worked: 'In percent.',
+      more: 'This is the <b>additive angular margin</b>: cos(θ + m) in place of cos(θ), only for the right person and only in training. The scores are also multiplied by a fixed number, here 3. Real networks use about 30. The result is tight groups with wide gaps, which is what the limit in step 2 needs.',
+      controls: [{ key: 'angle', label: 'Direction of the recording', min: 0, max: 180, step: 1, show: x => `${Math.round(Math.abs(x - 90))}° from Ann` }, { key: 'margin', label: 'Extra angle', min: 0, max: 40, step: 1, show: x => `${x}°` }], sweep: { key: 'margin', path: [0, 20], ms: 3500, whole: true },
+      try: { say: 'use an extra angle of 30° and move the dot until training is 95% sure as well.', show: { margin: 30, angle: 85 }, ok: s => s.margin >= 30 && sure5(s.angle, s.margin) >= 0.95, won: 'It has to come much closer to Ann than before.' } },
   ],
   lab: { html: '', mount() {} },
   builder: {
