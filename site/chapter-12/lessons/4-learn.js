@@ -111,6 +111,7 @@ Kit.add({
     vary: ['x2', 'w2', 'rate2', 'err', 'mix2', 'bend'], blocks: ['dot', 'scale', 'sub', 'times', 'matmul', 'entries'],
     tasks: [
       { name: 'Oja’s brake', say: 'Scale the weights with the answer of the cell and take them from the input.', goal: s => { const y = V.dot(s.w2, s.x2); return s.x2.map((v, i) => v - y * s.w2[i]); }, recipe: { a: ['scale', 'y', 'w'], d: ['sub', 'x', 'a'], o: ['out', 'd'] }, remove: ['a'], done: 'Multiply this by the answer once more, and you have the change of the weights. The part that you took away is the brake.' },
+      { name: 'The moving bar', say: 'Scale the input with the answer. Then scale that with how far the answer is above the bar.', goal: s => { const y = V.dot(s.w2, s.x2); return V.scale(y * (y - s.rate2 ** 2 - 0.2), s.x2); }, recipe: { z: ['scale', 'y', 'x'], d: ['sub', 'y', 'h'], p: ['scale', 'd', 'z'], o: ['out', 'p'] }, remove: ['d'], done: 'Above the bar the synapses grow, below it they shrink.' },
     ] },
   code: s => `import numpy as np
 
