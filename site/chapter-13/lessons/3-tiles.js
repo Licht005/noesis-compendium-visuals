@@ -126,6 +126,7 @@ Kit.add({
     vary: ['x3', 'b1', 'b2', 'ze', 'ek', 'bt', 'f3', 'half'], blocks: ['sub', 'add', 'dot', 'times', 'scale', 'round', 'over', 'length'],
     tasks: [
       { name: 'What is still missing?', say: 'Take the first tile from the patch, and then the second tile from what is left.', goal: s => V.sub(V.sub(s.x3, s.b1), s.b2), recipe: { r: ['sub', 'x', 'a'], q: ['sub', 'r', 'b'], o: ['out', 'q'] }, remove: ['q'], done: 'A third box would now look for this vector.' },
+      { name: 'Hold on to your tile', say: 'Find the way from the tile to the point, square its length, and weigh it with β.', goal: s => s.bt * V.len(V.sub(s.ze, s.ek)) ** 2, recipe: { d: ['sub', 'z', 'e'], q: ['dot', 'd', 'd'], l: ['times', 'w', 'q'], o: ['out', 'l'] }, remove: ['q'], done: 'The commitment loss. It only moves the point and never the tile.' },
     ] },
   code: s => `import numpy as np
 rng = np.random.default_rng(1)
