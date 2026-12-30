@@ -5,6 +5,8 @@ const AROUND1 = [[-2.3, 3.9], [2.3, 3.9], [2.3, 1], [-2.3, 1]], SAY1 = [8, 2, 6,
 const TOWN = Net.TOWN, news2 = s => { const a = Math.round(within(s.first2, 0, 21)), k = Math.round(within(s.rounds2, 0, 10)), D = Net.far(22, TOWN.E, a); return { a, k, D, got: D.filter(d => d <= k).length }; };
 // Step 3: a hub with six neighbours and a short tail. The same start, three ways to count what friends say.
 const P3 = [[-0.6, 2.6], [-2.4, 3.6], [-2.6, 2.3], [-1.9, 1.1], [-0.4, 0.8], [-0.7, 4.4], [1, 2.6], [2.2, 3.4], [3, 2.3]], E3 = [[0, 1], [0, 2], [0, 3], [0, 4], [0, 5], [0, 6], [6, 7], [7, 8]], loud3 = s => { const S = Net.mix(Net.table(9, E3), ['sum', 'mean', 'fair'].includes(s.how3) ? s.how3 : 'sum'), k = Math.round(within(s.rounds3, 0, 8)); let x = Array(9).fill(1); for (let i = 0; i < k; i++) x = M.mul(S, x); return { x, k, top: Math.max(...x) }; };
+// Step 4: one layer as a product of two tables, for a small net with five dots.
+const E4 = [[0, 1], [0, 2], [1, 2], [2, 3], [3, 4]], S4 = Net.mix(Net.table(5, E4)), t4 = s => { const H = [[within(s.first4, 0, 9), 1], [2, 0], [4, 3], [0, 6], [1, 8]], i = Math.round(within(s.row4, 0, 4)); return { H, i, Z: M.mul(S4, H) }; };
 
 Kit.add({
   id: 'pass', tab: 'Pass it on', title: 'Pass it on',
@@ -32,6 +34,14 @@ Kit.add({
       more: 'The fair rule gives a message from j to i the weight <i>1 ÷ √(dᵢ · dⱼ)</i>, where d counts the friends and oneself. It belongs to the <b>graph convolutional network</b>, GCN for short. It comes from the waves of the last lesson: it turns the high waves down and keeps the low ones.',
       controls: [{ key: 'rounds3', label: 'Rounds', min: 0, max: 8, step: 1 }, { type: 'choice', key: 'how3', label: 'What you hear is', options: [['sum', 'Added up'], ['mean', 'Averaged'], ['fair', 'Divided fairly']] }], sweep: { key: 'rounds3', path: [0, 8], ms: 4500, whole: true },
       try: { say: 'after 8 rounds, keep everybody below 3 without making all numbers the same.', show: { rounds3: 8, how3: 'fair' }, ok: s => { const q = loud3(s); return q.k === 8 && q.top < 3 && q.top - Math.min(...q.x) > 0.01; }, won: 'Calm numbers, and the hub still stands out a little.' } },
+    { name: 'All at once', title: 'A layer is one product', mode: 'grid', hint: 'Click a row on the right.',
+      text: 'Nobody writes a loop over all dots. The left table says <b>who hears whom</b>, and how much. The middle table holds two numbers for every dot. Their product is the whole round <b>for all dots at once</b>. Click a row of the result to see where it comes from.',
+      table: s => { const q = t4(s), on = i => i === q.i; return { w: 11, h: 6.1, items: [...sheet('s', S4, 0.2, 1, { name: 'who hears whom', look: (i, j, v) => ({ text: v ? n2(v) : '0', tone: on(i) && v ? 'k' : undefined, dim: !on(i) || !v }) }), ...sheet('h', q.H, 6, 1, { name: 'dots', look: i => ({ tone: S4[q.i][i] ? 'q' : undefined, dim: !S4[q.i][i] }) }), note('eq', 8.05, 3, '='), ...sheet('z', q.Z, 8.9, 1, { name: 'new', tap: true, say: 'new numbers', look: (i, j, v) => ({ text: n2(v, 1), tone: on(i) ? 'v' : undefined, ring: on(i) }) })] }; },
+      tap: (s, c) => ({ row4: c.i }),
+      rows: s => { const q = t4(s); return [['Dot', LETTERS[q.i]], ['First new number', `<b>${n2(q.Z[q.i][0])}</b>`]]; }, worked: s => { const q = t4(s); return S4[q.i].map((v, j) => [v, q.H[j][0]]).filter(e => e[0]).map(([v, h]) => `${n2(v)} · ${n2(h)}`).join(' + '); },
+      more: 'The full layer is <i>H′ = σ(Â · H · W)</i>. Â is the left table, H the numbers of the dots, W a table that is <b>learned</b> and the same for all dots, and σ bends the result, for example by setting negative numbers to zero. For the last two parts you can build a circuit below.',
+      controls: [{ key: 'first4', label: 'First number of dot A', min: 0, max: 9, step: 1 }],
+      try: { say: 'click the row of a dot that does not hear A at all.', show: { row4: 4 }, ok: s => S4[Math.round(within(s.row4, 0, 4))][0] === 0, won: 'Now change A with the slider. This row does not care.' } },
   ],
   about: '<p>The topics follow the original: message passing, graph convolution, asking a few friends, what sums and averages can tell apart, over-smoothing, shrinking a net, several kinds of lines and missing lines. The round you can stop, the hub that shouts, the training from two names, the bags, the pairs of nets, the map of capitals, the net you teach with taps and the block builder are additions.</p>',
 });
