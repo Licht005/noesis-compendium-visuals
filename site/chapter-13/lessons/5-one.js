@@ -1,0 +1,89 @@
+{
+// Step 1: kinds of things that a system can take in and give out.
+const KINDS1 = ['words', 'photos', 'speech', 'film', 'music', 'depth'], many1 = s => Math.round(within(s.kinds, 2, 6)), spot1 = (i, n) => { const a = Math.PI / 2 - TAU * i / n; return [2 * Math.cos(a), 2.4 + 1.75 * Math.sin(a)]; };
+Kit.add({
+  id: 'one', tab: 'One model', title: 'One model for everything',
+  intro: 'So far, one model matched, another looked and a third one painted. Now they become one: a model that can read, see, hear, draw and speak, and that may even act. This lesson shows how that fits into a single network, what can go wrong, and how you find out whether it really works.',
+  state: { kinds: 4, join: 'wires', tone: 'glad', chain: 'three', fine: '576', pics: 3, secs: 10, talk: 1, eyes4: 'causal', row4: 2, quiet: 0, p6: 0.7, n6: 0, sure7: 0.95, check7: 'no', long7: 5, ball8: 0.35, far9: 7, skill: 0.55, seen10: 0, la: 1, lw: 2.1, lb: 0.1, lp: 16, G: [[1, -0.5], [0.2, 1.2], [-1, 0.3]], gx: [1.4, 0.6], Az: [[0.9, 0.3], [-0.3, 0.9]], zz: [1, 0.5], Ba: [[0.5, 0], [0.2, 1]], aa: [0.4, -1] },
+  steps: [
+    { name: 'A common language', title: 'Many wires or one hub?', ...DESK,
+      text: 'You want to turn each kind of thing into every other: speech into words, words into photos, and so on. With a machine for <b>every pair</b>, their number explodes. Or everything passes through <b>one model in the middle</b>. Then each kind needs just one way in and one way out. Add more kinds.',
+      draw: s => { const n = many1(s), P = Sig.make(n, i => spot1(i, n)), hub = s.join === 'hub', W = []; if (hub) P.forEach(p => W.push([0, 2.4], p)); else P.forEach((p, i) => P.forEach((q, j) => { if (j > i) W.push(p, q); })); return [segs('w', W, hub ? 'k' : 'v', { w: 3, alpha: 0.8 }), dots('p', P, 'q', { size: 10 }), ...(hub ? [dots('h', [[0, 2.4]], 'k', { size: 22 })] : []), ...P.map((p, i) => tag('t' + i, p[0] * 1.42, 2.4 + (p[1] - 2.4) * 1.26, KINDS1[i], { size: 15, col: 'ink' }))]; },
+      rows: s => { const n = many1(s); return [['A machine for each pair', `${n} × ${n - 1} = <b>${n * (n - 1)}</b>`], ['With one in the middle', `${n} in + ${n} out = <b>${2 * n}</b>`]]; }, worked: 'Every line stands for both directions.',
+      more: 'There is a second gain. What the middle learns from photos can help it with film, and a pair that never appeared in training may work anyway, as the bark that found the word "dog" in the first lesson did. Models that take in many kinds and also give out many kinds are often called <b>any to any</b> or <b>omni</b> models.',
+      controls: [{ key: 'kinds', label: 'Kinds of things', min: 2, max: 6, step: 1 }, { type: 'choice', key: 'join', label: 'Join them with', options: [['wires', 'A machine per pair'], ['hub', 'One in the middle']] }], sweep: { key: 'kinds', path: [2, 6], ms: 4000 },
+      try: { say: 'connect all six kinds with 12 parts.', show: { kinds: 6, join: 'hub' }, ok: s => many1(s) === 6 && s.join === 'hub', won: '12 in place of 30. With twenty kinds it would be 40 in place of 380.' } },
+  ],
+  lab: {
+    html: `<div class="split"><div><h2>Click what I say</h2><p>Models that use a computer must find the thing a sentence talks about. <b>Read the sentence and tap the right picture.</b> The computer tries too, but its eyes are weak: it sees every shape as only a few blurred squares. Then give it better eyes.</p><p id="order13" style="font-size:21px;font-weight:600"></p><div class="pick"><span>Its eyes</span><div id="eyes13"><button data-k="3">3 × 3</button><button data-k="5">5 × 5</button><button data-k="8">8 × 8</button></div></div><p><button id="next13" class="quiet">Other pictures</button> <button id="fast13" class="quiet">Let it play 100 rounds</button></p><div class="row"><span>You</span><span></span><span id="you13"></span></div><div class="row"><span>Computer</span><span></span><span id="it13"></span></div><p id="talk13" aria-live="polite"></p></div>
+      <canvas id="screen13" style="aspect-ratio:1.25;cursor:pointer" role="img" aria-label="Twelve small pictures in three colours. Tap the one the sentence asks for"></canvas></div>`,
+    mount() {
+      const E = easel($('screen13')), T = Object.keys(Multi.THINGS), COL = [['blue', 'q'], ['orange', 'k'], ['pink', 'v']], R = Math.random, pickOne = a => a[Math.floor(R() * a.length)]; let eye = 5, set = [], goal = 0, picked = -1, its = -1, me = [0, 0], it = [0, 0], note = '';
+      const small = Stat.keep((k, n) => { const A = Multi.thing(k, 40); return Vision.make(n, (i, j) => { let t = 0, c = 0; for (let a = Math.floor(i * 40 / n); a < (i + 1) * 40 / n; a++) for (let b = Math.floor(j * 40 / n); b < (j + 1) * 40 / n; b++) { t += A[a]?.[b] || 0; c++; } return t / c; }).flat(); });
+      const deal = () => { const all = Stat.shuffle(T.flatMap(t => COL.map((c, i) => ({ t, c: i }))), R); set = all.slice(0, 12); goal = Math.floor(R() * 12); picked = its = -1; };
+      // The computer sees the colours well but the shapes only as a few squares with noise on them.
+      const guess = () => { const g = set[goal], want = small(g.t, eye); let best = -1, d = Infinity; set.forEach((q, i) => { const e = Math.sqrt(small(q.t, eye).reduce((s, v, k) => { const u = v + 0.42 * Math.sqrt(-2 * Math.log(1 - R())) * Math.cos(TAU * R()); return s + (u - want[k]) ** 2; }, 0)) + (q.c === g.c ? 0 : 9); if (e < d) { d = e; best = i; } }); return best; };
+      const cellAt = (i, w, h) => [(i % 4) * w / 4, Math.floor(i / 4) * h / 3, w / 4, h / 3];
+      const draw = () => { const [w, h] = E.begin(); if (!w) return; const inks = COL.map(c => E.hue(c[1])), line = E.hue('line'), ink = E.hue('ink'); set.forEach((q, i) => { const [x, y, a, b] = cellAt(i, w, h), s = Math.min(a, b) * 0.62, u = s / 20, A = Multi.thing(q.t, 20); E.c.fillStyle = inks[q.c]; A.forEach((r, k) => r.forEach((v, j) => { if (v > 0.4) E.c.fillRect(x + (a - s) / 2 + j * u, y + (b - s) / 2 + k * u, u + 0.5, u + 0.5); })); E.c.lineWidth = 1; E.c.strokeStyle = line; E.c.strokeRect(x + 3, y + 3, a - 6, b - 6); if (picked >= 0 && (i === goal || i === its)) { E.c.lineWidth = 4; if (i === goal) { E.c.strokeStyle = ink; E.c.strokeRect(x + 5, y + 5, a - 10, b - 10); } if (i === its) { E.c.setLineDash([7, 6]); E.c.strokeStyle = inks[2]; E.c.strokeRect(x + 11, y + 11, a - 22, b - 22); E.c.setLineDash([]); } } }); };
+      const tell = () => { const g = set[goal]; $('order13').textContent = `Click the ${COL[g.c][0]} ${g.t}.`; $('you13').textContent = me[1] ? `${me[0]} of ${me[1]}` : 'not yet'; $('it13').textContent = it[1] ? `${it[0]} of ${it[1]}` : 'not yet'; $('talk13').textContent = note; [...$('eyes13').children].forEach(b => b.setAttribute('aria-pressed', +b.dataset.k === eye)); draw(); };
+      $('screen13').onpointerdown = e => { if (picked >= 0) { deal(); note = 'Read the new sentence.'; return tell(); } const [x, y] = E.at(e); picked = within(Math.floor(y * 3), 0, 2) * 4 + within(Math.floor(x * 4), 0, 3); its = guess(); const a = picked === goal, b = its === goal; me[0] += +a; me[1]++; it[0] += +b; it[1]++; note = `${a ? 'Right' : 'Not quite'}. ${b ? 'The computer found it too.' : `The computer clicked the ${COL[set[its].c][0]} ${set[its].t} (dashed).`} Tap again for the next round.`; tell(); };
+      $('next13').onclick = () => { deal(); note = 'New pictures, new sentence.'; tell(); };
+      $('eyes13').onclick = e => { const b = e.target.closest('button'); if (b) { eye = +b.dataset.k; it = [0, 0]; note = `It now sees each picture as ${eye} × ${eye} squares. Its count starts again.`; tell(); } };
+      $('fast13').onclick = () => { const keep = [set, goal, picked, its]; let n = 0; for (let k = 0; k < 100; k++) { deal(); n += +(guess() === goal); } [set, goal, picked, its] = keep; it = [it[0] + n, it[1] + 100]; note = `With ${eye} × ${eye} squares it found ${n} of 100.`; tell(); };
+      deal(); note = 'Tap the picture the sentence asks for.'; tell(); return () => { if ($('screen13')) draw(); };
+    } },
+  builder: {
+    inputs: { a: { name: 'λ words', cls: 'q', about: 'The weight of the words, a number.', get: s => s.la }, L: { name: 'Loss words', cls: 'q', about: 'The mistake with words, a number.', get: s => s.lw }, b: { name: 'λ pictures', cls: 'k', about: 'The weight of the pictures, a number.', get: s => s.lb }, K: { name: 'Loss pictures', cls: 'k', about: 'The mistake with pictures, a number.', get: s => s.lp }, G: { name: 'Doorman', cls: 'k', about: 'A table with one row for each of three helpers.', get: s => s.G }, x: { name: 'Token', cls: 'q', about: 'One token, a word or a patch.', get: s => s.gx },
+      A: { name: 'World', cls: 'q', about: 'How the state changes on its own.', get: s => s.Az }, z: { name: 'State', cls: 'q', about: 'The present moment as a vector.', get: s => s.zz }, B: { name: 'Effect', cls: 'k', about: 'What an action does to the state.', get: s => s.Ba }, u: { name: 'Action', cls: 'k', about: 'What you do, as a vector.', get: s => s.aa } },
+    vary: ['la', 'lw', 'lb', 'lp', 'G', 'gx', 'Az', 'zz', 'Ba', 'aa'], blocks: ['times', 'add', 'sub', 'matmul', 'softmax', 'scale'],
+    tasks: [
+      { name: 'A fair total', say: 'Weigh each loss with its own λ, and add the two.', goal: s => s.la * s.lw + s.lb * s.lp, recipe: { p: ['times', 'a', 'L'], q: ['times', 'b', 'K'], y: ['add', 'p', 'q'], o: ['out', 'y'] }, remove: ['q'], done: 'One number for the whole training, and both tasks are heard.' },
+    ] },
+  code: s => `import numpy as np
+from math import comb
+
+# 1. who may look at whom? t = word, p = patch
+kinds = "ttpppptt"
+n = len(kinds)
+mask = np.tril(np.ones((n, n), int))
+block = np.cumsum([i == 0 or kinds[i] != "p" or kinds[i - 1] != "p" for i in range(n)])
+same = block[:, None] == block[None, :]
+mask[same] = 1                                                # patches of one photo see each other
+for k, row in zip(kinds, mask):
+    print(k, *("x" if v else "." for v in row))
+
+# 2. tokens in one long sentence
+per_picture, photos, film, speech = ${+s.fine || 256}, ${Math.round(within(s.pics, 0, 20))}, ${Math.round(within(s.secs, 0, 60))}, ${Math.round(within(s.talk, 0, 5))}
+total = 60 + (photos + film) * per_picture + speech * 60 * 25
+print("tokens:", total, "fits" if total <= 8192 else "too long")
+
+# 3. vote over several tries
+def vote(p, n):
+    return sum(comb(n, k) * p ** k * (1 - p) ** (n - k) for k in range(n // 2 + 1, n + 1))
+for p in sorted({0.4, 0.6, ${n2(within(s.p6, 0.3, 0.95))}}):
+    print("one try %.2f, vote of 5: %.2f, of 21: %.2f" % (p, vote(p, 5), vote(p, 21)))
+
+# 4. many clicks in a row, without and with a check
+p, caught = ${n2(within(s.sure7, 0.8, 1))}, 0.8
+checked = p / (1 - caught * (1 - p))
+for clicks in (5, 20, 40):
+    print("%2d clicks: %.0f%% without, %.0f%% with a check" % (clicks, 100 * p ** clicks, 100 * checked ** clicks))
+
+# 5. learn a small world model from what was seen, then plan in it
+rng = np.random.default_rng(0)
+A, B = np.array([[0.9, 0.3], [-0.3, 0.9]]), np.array([[0.5, 0.0], [0.2, 1.0]])
+Z, U = rng.normal(size=(200, 2)), rng.normal(size=(200, 2))
+Znext = Z @ A.T + U @ B.T + 0.02 * rng.normal(size=(200, 2))
+W = np.linalg.lstsq(np.hstack([Z, U]), Znext, rcond=None)[0].T
+goal, z = np.array([1.0, -1.0]), np.array([-2.0, 1.0])
+plans = rng.normal(size=(4000, 3, 2))                         # try 4000 plans of three actions in the dream
+dream = np.repeat(z[None], len(plans), 0)
+for t in range(3):
+    dream = np.hstack([dream, plans[:, t]]) @ W.T
+best = plans[np.linalg.norm(dream - goal, axis=1).argmin()]
+for u in best:
+    z = A @ z + B @ u
+print("goal", goal, " reached", z.round(2))`,
+  about: '<p>The topics follow the original: any to any models, one row of tokens for all kinds, mixing words with diffusion, balancing losses, experts, speech without a detour through text, reasoning with several tries, agents that use a screen, world models that guess pixels or ideas, planning, and exams for such models. The tug of war, the boat with its dream, the leaves, the game of clicking and the block builder are additions.</p>',
+});
+}
