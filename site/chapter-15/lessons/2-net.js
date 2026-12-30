@@ -5,6 +5,8 @@ const KNOT1 = [[0, 1], [0, 2], [1, 2], [2, 3], [3, 4], [3, 5], [4, 5], [5, 6], [
 const SEVEN = Net.SEVEN, A7 = Net.table(7, SEVEN.E), F7 = Net.friends(7, SEVEN.E), walks3 = s => { const k = Math.round(within(s.long3, 1, 5)), to = Math.max(0, LETTERS.indexOf(s.to3)) % 7; let W = [[0]]; for (let t = 0; t < k; t++) W = W.flatMap(w => F7[w.at(-1)].map(j => [...w, j])); W = W.filter(w => w.at(-1) === to); return { k, to, W, n: M.power(A7, k)[0][to] }; };
 // Step 4: six kinds of nets.
 const KIND4 = { both: ['Friends', 'both ways', 'friendships, bonds between atoms'], one: ['Following', 'one way only', 'links on the web, who quotes whom'], weight: ['Roads', 'with a length', 'roads in kilometres, how often two talk'], two: ['Two sides', 'only across', 'people and the films they like'], many: ['Facts', 'several kinds of lines', 'born in, lives in, works at'], group: ['Teams', 'one line joins many', 'papers written by five people'] }, P4 = [[-2, 3.9], [0, 4.2], [2, 3.7], [-2.1, 1.2], [0.1, 0.8], [2.1, 1.3]], E4 = [[0, 1], [1, 2], [0, 3], [1, 4], [3, 4], [4, 5], [2, 5]];
+// Step 5: how many steps from one dot of the town to all others.
+const TOWN = Net.TOWN, f5 = s => { const a = Math.round(within(s.from5, 0, 21)), D = Net.far(TOWN.n, TOWN.E, a), r = Math.round(within(s.reach5, 0, 9)); return { a, D, r, all: Math.max(...D), got: D.filter(d => d <= r).length }; }, SHADE5 = ['k', 'v', 'q'];
 
 Kit.add({
   id: 'net', tab: 'Dots and lines', title: 'A world of dots and lines',
@@ -40,6 +42,13 @@ Kit.add({
       more: 'In the table you see the kind at once. Both ways: it is the same on both sides of the diagonal. With lengths: other numbers in place of the 1. Two sides: two empty blocks. Several kinds of lines need several tables, one for each kind. A line that joins more than two dots is called a <b>hyperedge</b>.',
       controls: [{ type: 'choice', key: 'kind4', label: 'Kind', options: Object.entries(KIND4).map(([k, v]) => [k, v[0]]) }],
       try: { say: 'a shop wants to suggest films. Which kind of net does it keep?', show: { kind4: 'two' }, ok: s => s.kind4 === 'two', won: 'People on one side, films on the other. A suggestion is a line that is still missing.' } },
+    { name: 'The shortest way', title: 'Spread like water', ...DESK,
+      text: 'How far is it from the ringed dot to all others? Spread like water: first all neighbours, then <b>their</b> neighbours, and so on. The step in which the water reaches a dot is its <b>distance</b>. Some starting places are better than others. Move the start.',
+      draw: s => { const q = f5(s); return [...web('w', TOWN.P, TOWN.E, { size: 11, tone: i => (q.D[i] <= q.r ? SHADE5[q.D[i] % 3] : 'soft'), bold: [] }), ...TOWN.P.map((p, i) => tag('n' + i, p[0], p[1], q.D[i] <= q.r ? String(q.D[i]) : '', { col: 'card', size: 13 })), dots('s', [TOWN.P[q.a]], 'ink', { size: 17, hollow: true })]; },
+      rows: s => { const q = f5(s); return [['Reached', q.got, { max: 22, col: 'k' }], ['Furthest dot is', `${q.all} steps away`]]; },
+      more: 'If lines have lengths, the water runs at one speed and long lines take longer. That is <b>Dijkstra\'s</b> method, which plans the way in your phone. The largest distance in the whole net is its <b>diameter</b>. If some dots stay dry forever, the net has several <b>pieces</b>.',
+      controls: [{ key: 'reach5', label: 'Steps', min: 0, max: 9, step: 1 }, { key: 'from5', label: 'Start at dot', min: 0, max: 21, step: 1, show: x => String(Math.round(x) + 1) }], sweep: { key: 'reach5', path: [0, 9], ms: 5000, whole: true },
+      try: { say: 'find a start from which 5 steps reach everybody.', show: { from5: 10, reach5: 5 }, ok: s => { const q = f5(s); return q.r <= 5 && q.got === 22; }, won: 'In the middle everything is near.' } },
   ],
   about: '<p>The topics follow the original: nets and their tables, kinds of nets, degree, ways and importance, the Laplacian, waves of a net and groups. The knot, the table you can click, the walks, the ring with far friends, the heights you can pull, the cut you can move, your own net and the block builder are additions.</p>',
 });
