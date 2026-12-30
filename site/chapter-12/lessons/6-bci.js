@@ -1,0 +1,84 @@
+{
+// Step 1: two groups of cells, and what a sensor sees that sits h millimetres above them.
+const reach1 = s => 10 ** within(s.above, -1.3, 1.3), field1 = h => x => (h / Math.hypot(x + 2, h)) ** 3 + (h / Math.hypot(x - 2, h)) ** 3, dip1 = s => { const f = field1(reach1(s)); return 1 - f(0) / Math.max(f(-2), f(0)); }, PLACES1 = [[-1.3, 'needles in the brain'], [0, 'a sheet on the brain'], [1.1, 'on the scalp']];
+Kit.add({
+  id: 'bci', tab: 'Brain to computer', title: 'Thoughts that move a cursor',
+  intro: 'Some people cannot move or speak, although their brain still plans every movement. A brain-computer interface listens to these plans and turns them into a cursor, a robot arm or a voice. This lesson follows the signal all the way: from the needle to the word on the screen.',
+  state: { above: 1.1, band: 'raw', limit: 2, hiss: 0.15, groups: 1, noise: 0.5, jump: 1, trust: 0, drift: 40, undo: 0, touch: 'no', speed: 2.5, alarm: 0, send: 'raw', y3: [1, 2, -1.5], x2: [1, -0.5], C: [[1, 0], [0, 1], [1, 1]], g: [[0.4, 0, 0.2], [0, 0.3, 0.1]], z7: [1, 0.5], rot: 0.6, dec: [[1, 0.5], [-0.5, 1]] },
+  steps: [
+    { name: 'Through the wall', title: 'The closer, the clearer', ...DESK,
+      text: 'Two groups of cells are active (orange), 4 mm apart. A sensor measures along the blue line. From <b>outside the skull</b> both melt into one broad hill, like a concert heard through a wall. Go closer, down to a sheet on the brain or needles inside it, and two hills appear.',
+      draw: s => { const h = reach1(s), f = field1(h), P = [-3.2, 3.2, 1.9, 2.1], m = Math.max(f(-2), f(0)), y = 1.2 + 0.0 * h; return [slab('b', [-3.2, 3.2, 0.5, 1.15], 'v', { alpha: 0.9 }), tag('bt', -3.1, 0.3, 'brain', { size: 13, align: 'left' }), dots('c', [[-3.2 * 2 / 8, 0.85], [3.2 * 2 / 8, 0.85]], 'k', { size: 10 }), zero('z', P), graphOf('g', x => f(x) / m, -8, 8, P, 'q', { w: 4 }), path('l', [[-3.2, 1.22], [3.2, 1.22]], 'q', { w: 1.8, dash: [5, 5] }), tag('t', 0, 4.45, 'measured', { size: 13 })]; },
+      rows: s => [['Sensor sits', PLACES1.reduce((a, b) => (Math.abs(b[0] - s.above) < Math.abs(a[0] - s.above) ? b : a))[1]], ['Dip between the hills', within(dip1(s), 0, 1) * 100, { max: 100, col: 'q' }]],
+      more: '<b>EEG</b> needs no operation, but it hears only the sum of huge crowds. <b>ECoG</b> is a thin sheet on the surface of the brain. A <b>Stentrode</b> is pushed through a blood vessel, so nobody opens the skull. A <b>Utah array</b> has about a hundred needles that hear single cells. Over the months, scar tissue grows around needles, and the signal fades.',
+      controls: [{ key: 'above', label: 'Distance to the cells', min: -1.3, max: 1.3, step: 0.05, show: x => `${n2(10 ** x, x < 0 ? 2 : 0)} mm` }, { type: 'choice', label: 'Go to', options: PLACES1.map(([v, t]) => [String(v), t]), run: (s, v) => ({ above: +v }), now: s => String(s.above) }], sweep: { key: 'above', path: [1.3, 0.45], ms: 4000 },
+      try: { say: 'get a dip of 50% or more between the hills.', show: { above: 0 }, ok: s => dip1(s) >= 0.5, won: 'About one or two millimetres is enough here. The skull and skin alone are thicker than that.' } },
+  ],
+  lab: {
+    html: `<div class="split"><div><h2>Steer with a drifting brain</h2><p>Your pointer is the <b>wish</b>: the black cursor tries to fly towards it. But it is steered by 48 noisy cells, and their directions slowly <b>drift</b>. Catch as many dots as you can in <b>45 seconds</b>. When the cursor starts to fly in circles, press Recalibrate. That takes two seconds.</p>
+      <p><button id="fly12" class="solid">Start</button> <button id="cal12" class="quiet">Recalibrate</button></p><div class="pick"><span>Smoothing</span><div id="smooth12"><button data-k="0">None</button><button data-k="0.7">Some</button><button data-k="0.94">A lot</button></div></div><div id="state12" style="margin-top:14px"></div><p id="tell12" aria-live="polite"></p></div>
+      <div><canvas id="sky12" style="aspect-ratio:1.3;cursor:crosshair" role="img" aria-label="A field with a cursor that you steer and a dot to catch"></canvas></div></div>`,
+    mount() {
+      const E = easel($('sky12')); let on = false, t0 = 0, last = 0, aim = [0.5, 0.5], pos = [0.5, 0.5], v = [0, 0], goal = [0.8, 0.3], off = 0, side = 1, calm = 0, got = 0, smooth = 0.7, timer = 0, best = 0, cal = 0, note = 'Press start and lead the cursor to the pink dot.';
+      const place = () => { do goal = [0.1 + 0.8 * Math.random(), 0.1 + 0.8 * Math.random()]; while (V.len(V.sub(goal, pos)) < 0.3); };
+      function draw() { const [W, H] = E.begin(); if (!W) return; const P = p => [p[0] * W, p[1] * H]; E.c.globalAlpha = 0.08; E.c.fillStyle = E.hue('ink'); E.c.fillRect(0, 0, W, H); E.c.globalAlpha = 1; E.dot(P(goal), 15, E.hue('v')); if (on) E.line([P(pos), P(aim)], E.hue('soft'), 1, [4, 6]); E.dot(P(pos), 10, E.hue(cal > performance.now() ? 'soft' : 'ink')); if (cal > performance.now()) E.text('listening …', P(pos)[0] + 16, P(pos)[1], E.hue('soft')); E.text(on ? `${Math.max(0, Math.ceil(45 - (performance.now() - t0) / 1000))} s` : '', W - 14, 18, E.hue('ink'), 'right'); E.text(`${got} caught`, 14, 18, E.hue('ink')); }
+      const tell = () => { for (const b of $('smooth12').children) b.setAttribute('aria-pressed', +b.dataset.k === smooth); $('fly12').textContent = on ? 'Stop' : 'Start'; $('cal12').disabled = !on; $('state12').innerHTML = `<div class="row"><span>Cells turned away</span><span class="bar"><b style="left:0;width:${Math.min(100, Math.abs(off) / 1.8)}%;background:var(--k)"></b></span><span>${n2(Math.abs(off), 0)}°</span></div>`; $('tell12').textContent = note; };
+      function tick() {
+        if (!$('sky12')) return clearInterval(timer); if (!on) return; const now = performance.now(), dt = Math.min(0.08, (now - last) / 1000); last = now;
+        if (now - t0 > 45000) { on = false; clearInterval(timer); best = Math.max(best, got); note = `Time is up: ${got} caught. Your best so far: ${best}.`; tell(); return draw(); }
+        if (cal > now) { v = [0, 0]; } else { if (calm) { off = 0; calm = 0; side = Math.random() < 0.5 ? -1 : 1; note = 'Fresh again.'; } off = within(off + side * 9 * dt, -180, 180); const d = V.sub(aim, pos), l = V.len(d), sp = Math.min(0.55, l * 3), a = Math.atan2(d[1], d[0]) + off * Math.PI / 180, rates = Neuro.crowd(48, a, Math.random, 7, 20, 15 * (l > 0.01 ? 1 : 0)), q = V.scale(1 / 360, Neuro.vote(rates)); v = v.map((x, i) => smooth * x + (1 - smooth) * sp * q[i]); pos = pos.map((x, i) => within(x + v[i] * dt, 0.02, 0.98)); }
+        if (V.len(V.sub(pos, goal)) < 0.05) { got++; place(); } tell(); draw();
+      }
+      $('fly12').onclick = () => { on = !on; clearInterval(timer); if (on) { t0 = last = performance.now(); got = 0; off = 0; calm = 0; cal = 0; side = Math.random() < 0.5 ? -1 : 1; pos = [0.5, 0.5]; v = [0, 0]; place(); note = 'Go!'; clearInterval(window.sky12t); timer = window.sky12t = setInterval(tick, 33); } else note = 'Stopped.'; tell(); draw(); };
+      $('cal12').onclick = () => { if (!on || cal > performance.now()) return; cal = performance.now() + 2000; calm = 1; note = 'The decoder listens to a few known movements …'; tell(); };
+      $('smooth12').onclick = e => { const b = e.target.closest('button'); if (b) { smooth = +b.dataset.k; tell(); } }; const move = e => { aim = E.at(e); }; $('sky12').onpointermove = move; $('sky12').onpointerdown = move; tell(); draw(); return () => { if ($('sky12')) draw(); };
+    } },
+  builder: {
+    inputs: { y: { name: 'Three needles', cls: 'q', about: 'How much three needles hear right now.', get: s => s.y3 }, C: { name: 'Who likes what', cls: 'k', about: 'How each needle reacts to a movement in x and in y.', get: s => s.C }, x: { name: 'Prediction', cls: 'v', about: 'The movement that was expected.', get: s => s.x2 }, K: { name: 'Gain', about: 'How much each needle may correct the movement.', get: s => s.g },
+      z: { name: 'Today', cls: 'q', about: 'A point on the sheet, as it looks today.', get: s => s.z7 }, R: { name: 'Turn back', cls: 'v', about: 'The turn that lays today on the first day.', get: s => [[Math.cos(s.rot), -Math.sin(s.rot)], [Math.sin(s.rot), Math.cos(s.rot)]] }, D: { name: 'Old decoder', cls: 'k', about: 'Made on the first day: from the sheet to a movement.', get: s => s.dec } },
+    vary: ['y3', 'x2', 'C', 'g', 'z7', 'rot', 'dec'], blocks: ['centre', 'matmul', 'sub', 'add'],
+    tasks: [
+      { name: 'Hum in every wire', say: 'All three needles pick up the same hum. Take their average away, then weigh them with the gain.', goal: s => M.mul(s.g, Stat.centre(s.y3)), recipe: { c: ['centre', 'y'], v: ['matmul', 'K', 'c'], o: ['out', 'v'] }, remove: ['c'], done: 'This is called common average referencing. What all share is gone.' },
+    ] },
+  code: s => `import numpy as np
+
+rng = np.random.default_rng(21)
+
+# a wish, forty noisy cells, and two ways to read them
+steps, dt = 200, 0.05
+t = np.arange(steps) * dt
+wish = np.stack([2.6 * np.sin(0.9 * t), 1.35 * np.sin(1.8 * t + 0.6)], 1)      # a place in x and y
+fav = rng.uniform(0, 2 * np.pi, 40)
+C = np.stack([np.cos(fav), np.sin(fav)], 1)
+noise = ${n2(Math.max(0.1, 4.5 * within(s.noise, 0, 1.2)), 2)}                                                     # of a single cell
+Y = wish @ C.T + noise * rng.normal(size=(steps, 40))
+raw = Y @ np.linalg.pinv(C).T
+
+def kalman(Y, jump):
+    x, P, out = np.zeros(2), np.eye(2), []
+    R = noise ** 2 * np.eye(40)
+    for y in Y:
+        P = P + jump ** 2 * np.eye(2)                         # predict
+        K = P @ C.T @ np.linalg.inv(C @ P @ C.T + R)          # how much to trust the cells
+        x = x + K @ (y - C @ x)                               # correct
+        P = P - K @ C @ P
+        out.append(x)
+    return np.array(out)
+
+off = lambda A: np.sqrt(((A - wish) ** 2).sum(1).mean())
+print("raw: %.2f" % off(raw))
+for jump in sorted({0.01, ${n2(within(s.jump, 0.01, 1))}, 0.22, 1.0}):
+    print("filter, jump %.2f: %.2f" % (jump, off(kalman(Y, jump))))
+
+# the needles moved: turn the new sheet back onto the old one
+a = 2 * np.pi * np.arange(48) / 48
+day0 = np.stack([1.15 * np.cos(a), 0.75 * np.sin(a)], 1)
+d = np.radians(${n2(2.1 * within(s.drift, 0, 60), 0)})
+turn = np.array([[np.cos(d), np.sin(d)], [-np.sin(d), np.cos(d)]])
+later = day0 @ turn + 0.05 * rng.normal(size=(48, 2))
+U, _, Vt = np.linalg.svd(later.T @ day0)
+fit = lambda A: 1 - ((A - day0) ** 2).sum() / (day0 ** 2).sum()
+print("old decoder: %.2f before, %.2f after the turn" % (fit(later), fit(later @ U @ Vt)))`,
+  about: '<p>The topics follow the original: recording from outside, on and inside the brain, filtering and spike sorting, Wiener and Kalman decoders, language models as helpers, drift and Procrustes alignment, stimulation, and ethics. The paper cup, the pacemaker with a limit, the sentences to choose from, the privacy picture, the game with the drifting cursor and the block builder are additions. This page explains ideas. It is not medical advice.</p>',
+});
+}
