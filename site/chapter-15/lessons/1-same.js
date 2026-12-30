@@ -123,6 +123,39 @@ Kit.add({
       { name: 'Turn, then layer', say: 'Turn the arrow, then make it twice as long. Afterwards, try it the other way round: the result is the same.', goal: s => V.scale(s.two, M.mul(s.Q, s.ar)), recipe: { t: ['matmul', 'R', 'v'], l: ['scale', 'c', 't'], o: ['out', 'l'] }, remove: ['l'], done: 'Stretching moves along with turning. This layer is equivariant.' },
       { name: 'Is this a real turn?', say: 'A turn keeps the length. Take the length after the matrix, minus the length before.', goal: s => V.len(M.mul(s.Q, s.ar)) - V.len(s.ar), recipe: { t: ['matmul', 'R', 'v'], a: ['length', 't'], b: ['length', 'v'], d: ['sub', 'a', 'b'], o: ['out', 'd'] }, remove: ['b'], done: 'Zero means: the length stays. It is invariant.' },
     ] },
+  code: s => `import numpy as np
+
+# 1. two moves in a row, in both orders
+def turn(deg):
+    a = np.radians(deg)
+    return np.round([[np.cos(a), -np.sin(a)], [np.sin(a), np.cos(a)]], 9)
+mirror = np.array([[-1, 0], [0, 1]])
+T = turn(${pair2(s).a})
+print("same in both orders:", np.allclose(mirror @ T, T @ mirror))
+
+# 2. a small window moves along with the picture
+x = np.zeros(24); x[2:7] = [0.35, 0.8, 1, 0.55, 0.2]
+layer = lambda x: np.convolve(x, [0.8, 0, -0.8], mode="same")
+k = ${slide4(s).k}
+print("move then layer = layer then move:", np.allclose(layer(np.roll(x, k)), np.roll(layer(x), k)))
+
+# 3. a bag has no order
+bag = np.array(${py(BAG5)})
+shaken = bag[${py(bag5(s).o)}]
+def read(x):
+    h = 0
+    for v in x:
+        h = h / 2 + v
+    return h
+for name, f in [("add up", np.sum), ("largest", np.max), ("read one by one", read)]:
+    print("%-16s %6.3f %6.3f" % (name, f(bag), f(shaken)))
+
+# 4. ask from all sides
+mood = lambda a: 0.55 + 0.2*np.sin(a + 0.4) + 0.11*np.sin(2*a + 1.3) + 0.09*np.cos(3*a)
+angles = np.linspace(0, 2*np.pi, 121)
+k = ${m10(s).k}
+score = np.mean([mood(angles + 2*np.pi*i/k) for i in range(k)], axis=0)
+print("with %d questions the score swings by %.3f" % (k, np.ptp(score)))`,
   about: '<p>The order of ideas follows the original: symmetry and groups, staying the same and moving along, five kinds of data, one family of networks, and coarser views. The tile, the letter in both orders, the fish, the bag you can shake, the count of lines and weights, asking from all sides, the drawing with a group and the block builder are additions.</p>',
 });
 }
