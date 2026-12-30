@@ -82,4 +82,10 @@ const web = (id, P, E, { col = 'q', tone, size = 10, w = 2, line = 'soft', names
   ...P.map((p, i) => dots(id + 'd' + i, [p], tone?.(i) || col, { size: typeof size === 'function' ? size(i) : size, alpha, ...(grab ? { grab: grab(i) } : {}) })),
   ...(names || []).slice(0, P.length).map((t, i) => tag(id + 't' + i, P[i][0], P[i][1], t, { col: 'card', size: 14 })),
 ];
+const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+const round = (n, r = 1.8, [x, y] = [0, 2.4], from = Math.PI / 2) => Sig.make(n, i => [x + r * Math.cos(from - TAU * i / n), y + r * Math.sin(from - TAU * i / n)]);
+// Nets that several lessons share. A town of 22 dots in which near ones are joined, two circles of friends with some lines between them, and seven friends.
+Net.TOWN = (() => { const r = Stat.rng(21), P = []; for (let k = 0; k < 4000 && P.length < 22; k++) { const p = [-2.9 + 5.8 * r(), 0.6 + 3.8 * r()]; if (P.every(q => Net.gap(p, q) > 0.82)) P.push(p); } P.sort((a, b) => a[0] - b[0]); const E = Net.near(P, 1.22), G = Net.pieces(P.length, E); for (let k = 1; k <= Math.max(...G); k++) { let best = [0, 0], low = Infinity; P.forEach((p, i) => P.forEach((q, j) => { if (G[i] === k && G[j] < k && Net.gap(p, q) < low) { low = Net.gap(p, q); best = [Math.min(i, j), Math.max(i, j)]; } })); E.push(best); } return { n: P.length, P, E }; })();
+Net.CIRCLES = (() => { const r = Stat.rng(5), P = [...round(8, 1.12, [-1.75, 2.45]), ...round(8, 1.12, [1.75, 2.45])], E = [], cross = []; for (const o of [0, 8]) for (let i = 0; i < 8; i++) for (let j = i + 1; j < 8; j++) if (j - i === 1 || j - i === 7 || r() < 0.3) E.push([o + i, o + j]); while (cross.length < 24) { const e = [Math.floor(8 * r()), 8 + Math.floor(8 * r())]; if (!cross.some(c => c[0] === e[0] && c[1] === e[1])) cross.push(e); } return { n: 16, P, E, cross, side: P.map((_, i) => +(i > 7)) }; })();
+Net.SEVEN = { n: 7, P: [[-2.6, 3.8], [-2.7, 1.5], [-1.2, 2.6], [0.3, 2.6], [1.7, 3.8], [1.7, 1.4], [3, 1.4]], E: [[0, 1], [0, 2], [1, 2], [2, 3], [3, 4], [3, 5], [4, 5], [5, 6]] };
 if (typeof module !== 'undefined') module.exports = { Net };
