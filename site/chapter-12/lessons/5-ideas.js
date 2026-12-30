@@ -1,0 +1,81 @@
+{
+// Step 1: what you expect, what you feel, and a belief in between. Free energy is the squared pull of both.
+const pull1 = (b, s) => (b - 1) ** 2 / 2 + (b - within(s.felt, 0, 5)) ** 2 / (2 * 0.6 ** 2), F1 = s => pull1(within(s.belief, 0, 5), s);
+Kit.add({
+  id: 'ideas', tab: 'Ideas', title: 'What AI borrowed from the brain',
+  intro: 'Some of the best known ideas in AI have a cousin in the brain. The attention in a language model works like a memory. Forgetting can be stopped like in a synapse. And a robot learns best with a body. This lesson looks at eight of these pairs.',
+  state: { belief: 1, felt: 3.5, cue: 40, sharp: 2, stored: 4, volt: 0.4, soft: 4, days: 0, way: 'soft', hold: 0, sure: 0.6, curious: 0, gain: 40, lag: 200, keys: [[1, 0], [0, 1], [1, 1]], q: [1, 0.5], old: [0.5, 1], drip: [1, -0.5], shot: [1, 0], th: [1, 2], thA: [0.5, 1], imp: [1, 0.2] },
+  steps: [
+    { name: 'Avoid surprises', title: 'Change your mind, or change the world', ...DESK,
+      text: 'You expect a warm room (grey, 1), but you <b>feel</b> cold (blue). That is a surprise, and your brain wants it small. It has two ways out. It can move its <b>belief</b> (orange) to a point in between. Or it can <b>act</b>: switch on the heating, so that the feeling itself moves. Try both.',
+      draw: s => { const P = [-3.2, 3.2, 1, 0.42], X = v => v / 5, b = within(s.belief, 0, 5), f = within(s.felt, 0, 5); return [zero('z', P), graphOf('c', v => Math.min(9, pull1(v, s)), 0, 5, P, 'soft', { w: 2.6 }), dots('e', [inPane(P, X(1), 0)], 'soft', { size: 9 }), dots('f', [inPane(P, X(f), 0)], 'q', { size: 9, grab: 'felt' }), dots('b', [inPane(P, X(b), Math.min(9, F1(s)))], 'k', { size: 9, grab: 'belief' }), tag('t1', inPane(P, X(1), 0)[0], 0.6, 'expected', { size: 13 }), ...(Math.abs(f - 1) > 0.7 ? [tag('t2', inPane(P, X(f), 0)[0], 0.6, 'felt', { size: 13, col: 'q' })] : []), tag('t3', 0, 4.85, 'height: free energy', { size: 13 })]; },
+      rows: s => [['Free energy', F1(s), { max: 9, col: 'k' }]], worked: 'The curve shows the free energy for every belief you could hold.',
+      more: 'Karl Friston’s <b>free energy principle</b> says that brains keep this number small. It is F = how far the belief is from what you expected + how badly it explains what you feel. Turn the sign around, and you have the <b>ELBO</b> that trains a variational autoencoder. When actions are chosen in the same way, it is called active inference.',
+      controls: [{ key: 'belief', label: 'Your belief', min: 0, max: 5, step: 0.05, drag: p => (p[0] + 3.2) / 6.4 * 5 }, { key: 'felt', label: 'What you feel', min: 0, max: 5, step: 0.05, drag: p => (p[0] + 3.2) / 6.4 * 5 }], sweep: { key: 'belief', path: [1, 2.8], ms: 3500 },
+      try: { say: 'bring the free energy below 0.1.', show: { felt: 1.1, belief: 1.05 }, ok: s => F1(s) < 0.1, won: 'Thinking alone was not enough. You had to change the room.' } },
+  ],
+  lab: {
+    html: `<div class="split"><div><h2>A memory you can draw on</h2><p>This memory has stored six pictures. Draw a <b>part</b> of one on the left, or something close to it. On the right you see what the memory makes of it. The bars show how much each picture had to say.</p>
+      <div class="pick"><span>Start from</span><div id="part12"><button data-k="half">Half a picture</button><button data-k="noise">A noisy one</button><button data-k="clear">Empty</button></div></div>
+      <label>Sharpness <output id="keenout"></output><input id="keen12" type="range" min="0" max="16" step="0.5" value="8" style="width:100%"></label><div id="votes12" style="margin-top:14px"></div></div>
+      <div class="pixels two"><div>Your drawing<canvas id="cue12" style="cursor:crosshair" role="img" aria-label="Grid of 12 by 12 squares. Click or drag to draw"></canvas></div><div>What it remembers<canvas id="got12" role="img" aria-label="The picture that the memory gives back"></canvas></div></div></div>`,
+    mount() {
+      const N = 12, f = g => Sig.make(N * N, i => (g((i % N + 0.5) / N * 2 - 1, 1 - (Math.floor(i / N) + 0.5) / N * 2) ? 1 : 0));
+      const SET = [['House', f((x, y) => (Math.abs(x) < 0.6 && y < 0 && y > -0.85) || (y >= 0 && y < 0.8 && Math.abs(x) < 0.85 - y))], ['Heart', f((x, y) => (x * x + (y * 1.1 - 0.75 * Math.sqrt(Math.abs(x)) + 0.1) ** 2) < 0.62)], ['Arrow', f((x, y) => (Math.abs(y) < 0.2 && x < 0.3 && x > -0.9) || (x >= 0.1 && x < 0.95 && Math.abs(y) < 0.95 - x))], ['Ring', f((x, y) => Math.abs(Math.hypot(x, y) - 0.68) < 0.2)], ['Cross', f((x, y) => Math.abs(Math.abs(x) - Math.abs(y)) < 0.22 && Math.max(Math.abs(x), Math.abs(y)) < 0.9)], ['Stairs', f((x, y) => y < -0.85 + Math.ceil((x + 1) * 2) * 0.42 && y > -0.9)]];
+      const unit = SET.map(p => V.unit(Stat.centre(p[1]))), A = easel($('cue12')), B = easel($('got12')); let cue, last = 0, pen = 1, down = false;
+      const paint = (E, v) => { const [W] = E.begin(); if (!W) return; const u = W / N; E.c.fillStyle = E.hue('ink'); v.forEach((q, i) => { E.c.globalAlpha = within(q, 0, 1); E.c.fillRect((i % N) * u, Math.floor(i / N) * u, u + 0.5, u + 0.5); }); E.c.globalAlpha = 1; };
+      const ask = () => { const c = Stat.centre(cue), l = V.len(c), b = +$('keen12').value, p = Learn.softmax(unit.map(m => b * (l ? V.dot(m, c) / l : 0))); return { p, out: cue.map((_, i) => SET.reduce((s, q, k) => s + p[k] * q[1][i], 0)) }; };
+      const draw = () => { const { p, out } = ask(); paint(A, cue); paint(B, out); $('keenout').textContent = n2(+$('keen12').value, 1); $('votes12').innerHTML = SET.map(([n], i) => `<div class="row"><span>${n}</span><span class="bar"><b style="left:0;width:${p[i] * 100}%;background:var(--k)"></b></span><span>${pct(p[i], 0)}</span></div>`).join(''); };
+      const start = k => { last = (last + 1) % 6; const P = SET[last][1]; cue = k === 'half' ? P.map((v, i) => (i % N < N / 2 ? v : 0)) : k === 'noise' ? P.map(v => (Math.random() < 0.2 ? 1 - v : v)) : P.map(() => 0); draw(); };
+      const put = e => { const [x, y] = A.at(e), i = Math.min(N - 1, Math.floor(y * N)) * N + Math.min(N - 1, Math.floor(x * N)); if (e.type === 'pointerdown') pen = cue[i] > 0.5 ? 0 : 1; cue[i] = pen; draw(); };
+      $('cue12').onpointerdown = e => { down = true; $('cue12').setPointerCapture(e.pointerId); put(e); }; $('cue12').onpointermove = e => { if (down) put(e); }; $('cue12').onpointerup = $('cue12').onpointercancel = () => { down = false; };
+      $('part12').onclick = e => { const b = e.target.closest('button'); if (b) start(b.dataset.k); }; $('keen12').oninput = draw; start('half'); return draw;
+    } },
+  builder: {
+    inputs: { K: { name: 'Memories', cls: 'q', about: 'Three stored patterns, one in each row.', get: s => s.keys }, V: { name: 'As columns', cls: 'q', about: 'The same three patterns, one in each column.', get: s => M.T(s.keys) }, q: { name: 'Cue', cls: 'k', about: 'What you notice right now.', get: s => s.q }, u: { name: 'Voltage', cls: 'q', about: 'The voltage of two cells one tick ago.', get: s => s.old }, l: { name: 'Keep', about: 'How much stays from tick to tick.', get: () => 0.85 }, i: { name: 'Input', cls: 'k', about: 'What arrives now.', get: s => s.drip }, z: { name: 'Fired', cls: 'v', about: 'What is taken away after a spike.', get: s => s.shot },
+      w: { name: 'Weights now', cls: 'k', about: 'Two weights while learning Spanish.', get: s => s.th }, a: { name: 'Weights then', cls: 'q', about: 'The same weights when French was learned.', get: s => s.thA }, F: { name: 'How picky', cls: 'v', about: 'How much French depends on each weight.', get: s => s.imp } },
+    vary: ['keys', 'q', 'old', 'drip', 'shot', 'th', 'thA', 'imp'], blocks: ['matmul', 'softmax', 'scale', 'add', 'sub', 'square', 'dot'],
+    tasks: [
+      { name: 'Remember', say: 'Compare the cue with all memories, turn that into shares, and mix the memories with these shares.', goal: s => M.mul(M.T(s.keys), Learn.softmax(M.mul(s.keys, s.q))), recipe: { c: ['matmul', 'K', 'q'], p: ['softmax', 'c'], y: ['matmul', 'V', 'p'], o: ['out', 'y'] }, remove: ['p'], done: 'This circuit is a Hopfield memory and an attention head at the same time.' },
+    ] },
+  code: s => `import numpy as np
+
+rng = np.random.default_rng(1)
+
+# a modern Hopfield memory is an attention step
+X = rng.normal(size=(30, 16))
+X /= np.linalg.norm(X, axis=1, keepdims=True)        # 30 memories
+cue = X[0] + 0.15 * rng.normal(size=16)              # a damaged copy of the first
+def softmax(z):
+    e = np.exp(z - z.max())
+    return e / e.sum()
+for beta in sorted({1, ${n2(within(s.sharp, 0, 30), 1)}, 16}):
+    p = softmax(beta * X @ cue)
+    out = p @ X
+    print("sharpness %4.1f: share %.2f, match %.2f" % (beta, p[0], out @ X[0] / np.linalg.norm(out)))
+
+# springs that protect what the first task needs
+A, B = np.array([-1.0, 0.6]), np.array([1.4, -1.0])
+FA, FB = np.array([0.12, 2.0]), np.array([0.6, 0.3])
+for hold in sorted({0, ${n2(within(s.hold, 0, 20), 1)}, 3, 20}):
+    w = (FB * B + hold * FA * A) / (FB + hold * FA)
+    print("springs %4.1f: old task %.2f, new task %.2f" % (hold, (FA * (w - A) ** 2).sum(), (FB * (w - B) ** 2).sum()))
+
+# a stick on a hand that sees late
+def stick(gain, lag_ms, dt=0.01):
+    a, v, seen = 0.1, 0.0, []
+    d = lag_ms // 10
+    for i in range(500):
+        seen.append(a)
+        now, was = seen[max(0, i - d)], seen[max(0, i - d - 1)]
+        v += dt * (9.8 * np.sin(a) - gain * (now + 0.25 * (now - was) / dt))
+        a += dt * v
+        if abs(a) > 1.5:
+            return "falls after %.1f s" % (i * dt)
+    return "leans %.3f in the end" % abs(a)
+for lag in (0, 40, 200):
+    print("strong hand, %3d ms late: %s" % (lag, stick(40, lag)))
+print("gentle hand, 200 ms late:", stick(15, 200))`,
+  about: '<p>The topics follow the original: the free energy principle, classical and modern Hopfield networks and their link to attention, spiking networks with surrogate gradients, elastic weight consolidation, active inference, and embodiment. The heating, the two valleys, the note about the cheese, the stick on a hand, the memory you can draw on and the block builder are additions.</p>',
+});
+}
