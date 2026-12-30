@@ -122,6 +122,7 @@ Kit.add({
     tasks: [
       { name: 'Metres until it stands', say: 'Divide the square of the speed by twice the braking, and add what it rolls on before.', goal: s => s.vb * s.vb / s.bb + s.tb, recipe: { q: ['square', 'v'], d: ['divide', 'q', 'b'], y: ['add', 'd', 'r'], o: ['out', 'y'] }, remove: ['d'], done: 'At 72 km/h that is almost 60 metres, more than half a football pitch.' },
       { name: 'Where in two seconds?', say: 'Scale the velocity with the seconds, and add the place.', goal: s => V.add(V.scale(s.tt, s.vv), s.p0), recipe: { m: ['scale', 'h', 'w'], y: ['add', 'm', 'p'], o: ['out', 'y'] }, remove: ['m'], done: 'The oldest forecast of all. For a second or two it is hard to beat.' },
+      { name: 'How much does the way bend?', say: 'Take point 2 minus point 1, and point 3 minus point 2. Subtract one from the other and measure the length.', goal: s => V.len(V.sub(V.sub(s.x2, s.x1), V.sub(s.x1, s.x0))), recipe: { d: ['sub', 'm', 'a'], e: ['sub', 'c', 'm'], f: ['sub', 'e', 'd'], l: ['length', 'f'], o: ['out', 'l'] }, remove: ['f'], done: 'Zero for a straight and even way. This is what the rubber band makes small.' },
     ] },
   code: s => `import numpy as np
 rng = np.random.default_rng(0)
