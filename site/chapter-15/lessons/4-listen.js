@@ -5,6 +5,8 @@ const TEMP1 = [20, 21, 19, 20, 45], w1 = s => { const t = within(s.trust1, 0, 1)
 const LIKES2 = [[0.9, 0.7], [-0.8, 0.9], [1.1, -0.5], [-0.6, -0.9]], a2 = s => { const h = [within(s.ask2[0], -1.6, 1.6), within(s.ask2[1], -1.6, 1.6)], k = within(s.sharp2, 0, 6), z = LIKES2.map(n => V.dot(h, n)); return { h, z, p: Learn.softmax(z.map(v => k * v)) }; };
 // Step 3: six neighbours as points: topic from left to right, age from bottom to top. Each head has an arrow of its own.
 const PLACES3 = [[-2, 3.7], [0.3, 4], [2, 3.2], [1.7, 1.2], [-0.4, 0.9], [-2.2, 1.7]], MID3 = [0, 2.4], heads3 = s => { const one = h => Learn.softmax(PLACES3.map(p => 1.1 * V.dot(V.sub([within(h[0], -2.6, 2.6), within(h[1], 0.3, 4.5)], MID3), V.sub(p, MID3)))), a = one(s.head1), b = one(s.head2); return { a, b, both: a.map((v, i) => (v + b[i]) / 2) }; };
+// Step 4: four dots ask the same four neighbours. Every dot and every neighbour is described by one number, 1 to 4.
+const table4 = s => { const late = s.net4 !== 'v2', t = within(s.taste4, -1, 1), W = late ? [[0.5, t]] : [[1, -1], [-1, 1]], a = late ? [1] : [-2, -2]; return [1, 2, 3, 4].map(h => Learn.softmax(Net.score([h], [[1], [2], [3], [4]], W, a, late))); };
 
 Kit.add({
   id: 'listen', tab: 'Whom to hear', title: 'Whom should I listen to?',
@@ -33,6 +35,13 @@ Kit.add({
       rows: s => { const q = heads3(s), top = p => { const m = Math.max(...p); return `${LETTERS[p.indexOf(m)]}, ${pct(m, 0)}`; }; return [['Orange hears most', top(q.a)], ['Pink hears most', top(q.b)]]; },
       more: 'In the middle layers the results of the heads are written one after the other, in the last layer they are averaged. If two heads ask the same question, one of them is wasted. In training they start at random and usually find different things to look for.',
       try: { say: 'let orange hear mostly A and pink mostly D, each with 60% or more.', show: { head1: [-1.6, 3.4], head2: [1.4, 1.4] }, ok: s => { const q = heads3(s); return q.a[0] >= 0.6 && q.b[3] >= 0.6; }, won: 'Two opinions in one round.' } },
+    { name: 'Everybody\'s darling', title: 'A flaw in the first design', extra: true, ...DESK,
+      text: 'Four dots (rows) ask the same four neighbours (columns). Dot 1 would like to hear neighbour 1, dot 2 neighbour 2, and so on. In the <b>first</b> graph attention network all rows have the <b>same favourite</b>, whatever weights you choose. Try the slider. Then take the repaired version.',
+      draw: s => { const T = table4(s), B = [-1.75, 1.75, 0.75, 4.25], c = 0.875; return [heat('h', T, B, 'k'), rim('r', B), ...T.flatMap((r, i) => { const m = r.indexOf(Math.max(...r)); return [dots('m' + i, [[B[0] + (m + 0.5) * c, B[3] - (i + 0.5) * c]], 'ink', { size: 7 }), tag('l' + i, B[0] - 0.3, B[3] - (i + 0.5) * c, String(i + 1), { size: 16 }), tag('c' + i, B[0] + (i + 0.5) * c, B[3] + 0.25, String(i + 1), { size: 16 })]; }), tag('tl', -3, 2.5, 'who asks', { size: 14 })]; },
+      rows: s => { const T = table4(s); return [['Favourites of 1 to 4', T.map(r => r.indexOf(Math.max(...r)) + 1).join(', ')], ['Hear their own', `<b>${T.filter((r, i) => r.indexOf(Math.max(...r)) === i).length}</b> of 4`]]; }, worked: 'The dot marks the largest share in each row.',
+      more: 'In the first version the score is <i>bend(a₁ · me + a₂ · you)</i>. My own part is the same for all neighbours, so it cannot change their order. <b>GATv2</b> bends <b>before</b> it adds up, and then the order may depend on who asks. A small change of place, with a large effect.',
+      controls: [{ type: 'choice', key: 'net4', label: 'Attention', options: [['v1', 'First version'], ['v2', 'Repaired version']] }, { key: 'taste4', label: 'Taste of the first version', min: -1, max: 1, step: 0.1 }], sweep: { key: 'taste4', path: [-1, 1], ms: 4000 },
+      try: { say: 'let each of the four hear its own number best.', show: { net4: 'v2' }, ok: s => table4(s).every((r, i) => r.indexOf(Math.max(...r)) === i), won: 'Now it matters who is asking.' } },
   ],
   about: '<p>The topics follow the original: weights that depend on what is said, several heads, the repaired version, attention between all dots, distances and addresses, nets that are too big or change over time, and nets of facts. The thermometer, the two ears you can drag, the chain, the heap, the walk home, the thief, the question about the baker, the ring of thieves and the block builder are additions.</p>',
 });
