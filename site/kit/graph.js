@@ -75,4 +75,11 @@ const Net = {
   // Everybody moves along the lines to its neighbours, as much as the distance says (the place step of an EGNN).
   move: (P, E, f) => { const out = P.map(p => p.slice()); for (const [i, j] of E) { const d = V.sub(P[i], P[j]), w = f(V.dot(d, d)); out[i] = V.add(out[i], V.scale(w, d)); out[j] = V.sub(out[j], V.scale(w, d)); } return out; },
 };
+// A net as a picture. tone(i) or col gives the colour of a dot, names writes a letter on it, bold marks some lines.
+const web = (id, P, E, { col = 'q', tone, size = 10, w = 2, line = 'soft', names, alpha = 1, bold, grab } = {}) => [
+  segs(id + 'e', E.flatMap(([a, b]) => [P[a], P[b]]), line, { w, alpha: 0.75 * alpha }),
+  ...(bold?.length ? [segs(id + 'b', bold.flatMap(([a, b]) => [P[a], P[b]]), 'k', { w: w + 3 })] : []),
+  ...P.map((p, i) => dots(id + 'd' + i, [p], tone?.(i) || col, { size: typeof size === 'function' ? size(i) : size, alpha, ...(grab ? { grab: grab(i) } : {}) })),
+  ...(names || []).slice(0, P.length).map((t, i) => tag(id + 't' + i, P[i][0], P[i][1], t, { col: 'card', size: 14 })),
+];
 if (typeof module !== 'undefined') module.exports = { Net };
