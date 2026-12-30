@@ -132,6 +132,7 @@ Kit.add({
     vary: ['T', 'i2', 'cold', 'p2', 'n2', 'm', 'l1', 'l2'], blocks: ['matmul', 'scale', 'softmax', 'dot', 'sub', 'add', 'relu'],
     tasks: [
       { name: 'Which caption fits?', say: 'Compare the photo with all captions, sharpen the result, and turn it into shares.', goal: s => Learn.softmax(M.mul(s.T, s.i2).map(v => s.cold * v)), recipe: { d: ['matmul', 'T', 'i'], z: ['scale', 'c', 'd'], p: ['softmax', 'z'], o: ['out', 'p'] }, remove: ['z'], done: 'One row of the big table. CLIP does this for every photo and every caption of the pile.' },
+      { name: 'Push and pull', say: 'Square the length of both ways, take the wrong one from the right one, add the margin, and cut off everything below 0.', goal: s => Math.max(0, V.dot(s.p2, s.p2) - V.dot(s.n2, s.n2) + s.m), recipe: { P: ['dot', 'p', 'p'], N: ['dot', 'n', 'n'], d: ['sub', 'P', 'N'], e: ['add', 'd', 'm'], r: ['relu', 'e'], o: ['out', 'r'] }, remove: ['r'], done: 'The triplet loss. It sleeps as soon as the photo is near enough.' },
     ] },
   code: s => `import numpy as np
 rng = np.random.default_rng(3)
