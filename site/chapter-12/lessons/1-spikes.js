@@ -3,6 +3,8 @@ const COLD = -80, volt = v => 0.8 + 3.2 * (v - COLD) / 45; // height of a voltag
 const TIME = 200, X1 = (t, ms = TIME) => -3.3 + 6.6 * t / ms, clock = (id, ms, list, y = 0.45) => list.map((t, i) => tag(id + i, X1(t, ms), y, `${t} ms`, { size: 12 }));
 const trace = (id, V, ms, col = 'q') => path(id, V.map((v, i) => [X1(i * 0.5, ms), volt(v)]), col, { w: 3 }), sticks = (id, T, ms, y0, y1, col, more) => segs(id, T.flatMap(t => [[X1(t, ms), y0], [X1(t, ms), y1]]), col, { w: 3, ...more });
 const run1 = Stat.keep(I => Neuro.fire(() => I, TIME)), amp = s => within(s.cur, 0, 4);
+// Step 3: two clicks, each lifts the cell by 10 mV. 15 are needed.
+const peak3 = s => 10 * Math.exp(-within(s.gap, 0, 40) / within(s.leak, 5, 30)) + 10;
 Kit.add({
   id: 'spikes', tab: 'Neurons', title: 'How a neuron talks',
   intro: 'A cell in your brain has only one word: a short electric click, called a spike. No loud ones, no quiet ones. In this lesson you make a cell fire, find out how clicks can still say a lot, and see what happens when many cells speak at once.',
@@ -22,6 +24,13 @@ Kit.add({
       more: 'The rest is called the <b>refractory period</b>. In real cells it is about 1 or 2 ms. Seen from outside, an artificial neuron max(0, w · x + b) is a rough copy of this curve: it gives a firing rate and forgets the single spikes.',
       controls: [{ key: 'cur', label: 'Current', min: 0, max: 4, step: 0.1, show: x => `${n2(x, 1)} nA`, drag: p => (p[0] + 3.1) / 6.2 * 6 }, { key: 'wait', label: 'Rest after a spike', min: 0.5, max: 10, step: 0.5, show: x => `${n2(x)} ms` }], sweep: { key: 'cur', path: [0, 4], ms: 4000 },
       try: { say: 'use the full current of 4 nA, but keep the cell below 80 spikes per second.', show: { cur: 4, wait: 9 }, ok: s => amp(s) > 3.95 && Neuro.rate(4, { ...Neuro.CELL, pause: within(s.wait, 0.5, 10) }) < 80, won: 'The rest alone slows it down.' } },
+    { name: 'Two knocks', title: 'Together they are heard', ...DESK,
+      text: 'A cell gets clicks from thousands of others. One click lifts it by only 10 mV, and it needs <b>15</b>. Two clicks close <b>together</b> can do it. If the second one comes too late, the first has already leaked away. Move the second knock nearer.',
+      draw: s => { const g = within(s.gap, 0, 40), l = within(s.leak, 5, 30), v = t => (t < 10 ? 0 : 10 * Math.exp(-(t - 10) / l)) + (t < 10 + g ? 0 : 10 * Math.exp(-(t - 10 - g) / l)), P = [-3.3, 3.3, 1, 0.15], fires = peak3(s) >= 15 - 1e-9, X = t => -3.3 + 6.6 * t / 80; return [zero('z', P), path('top', [[-3.3, 3.25], [3.3, 3.25]], 'ink', { w: 1.8, dash: [6, 6] }), path('v', span(0, 80, 320).map(t => [X(t), 1 + 0.15 * v(t)]), 'q', { w: 3.4 }), ...(fires ? [segs('s', [[X(10 + g), 3.25], [X(10 + g), 4.5]], 'k', { w: 5 }), word('st', X(10 + g) + 0.15, 4.35, 'spike!', 'k', { align: 'left' })] : []), arrow('a', [X(10), 0.25], [X(10), 0.9], 'soft', '', { w: 3 }), arrow('b', [X(10 + g), 0.25], [X(10 + g), 0.9], 'v', '', { w: 3 }), dots('bd', [[X(10 + g), 0.25]], 'v', { size: 6, grab: 'gap' }), tag('n', 3.3, 3.47, 'limit', { size: 12, align: 'right' })]; },
+      rows: s => [['Highest point', peak3(s), { max: 20, col: 'q' }], ['Needed', 15, { max: 20, col: 'soft' }]],
+      more: 'A cell like this is a <b>coincidence detector</b>. Owls use one to find a mouse in the dark: their cells compare when a sound reaches the left and the right ear. Real branches of a cell can do even more on their own. In 2021 Beniaguev and colleagues needed a network of 5 to 8 layers to copy one single cortical cell well.',
+      controls: [{ key: 'gap', label: 'Time between knocks', min: 0, max: 40, step: 1, show: x => `${n2(x)} ms`, drag: p => (p[0] + 3.3) / 6.6 * 80 - 10 }, { key: 'leak', label: 'Leaks away within', min: 5, max: 30, step: 1, show: x => `${n2(x)} ms` }], sweep: { key: 'gap', path: [40, 14], ms: 4000 },
+      try: { say: 'let two knocks that are 15 ms or more apart still make a spike.', show: { gap: 15, leak: 26 }, ok: s => s.gap >= 15 && peak3(s) >= 15, won: 'A bucket with a smaller hole remembers longer.' } },
   ],
   lab: {
     html: `<div class="split"><div><h2>What does this cell like?</h2><p>You are listening to one cell in the visual cortex. Move the bar over the screen and turn it. The cell fires when the bar lies at the <b>right place</b> with the <b>right tilt</b>. When you think you have found its favourite, press the button.</p>
