@@ -155,6 +155,12 @@
       return { items: [{ id: 'ring', type: 'path', pts: Array.from({ length: 73 }, (_, k) => at(k * Math.PI / 36, 1.7)), col: 'soft', w: 1.4 }, ...words.flatMap(([name, d, col], k) => [{ id: 'l' + k, type: 'segs', pts: [at(a, 1.7), at(d, 1.7)], col, w: 1 + 5 * p[k], alpha: 0.12 + 0.7 * p[k] }, { id: 'd' + k, type: 'dots', pts: [at(d, 1.7)], col, size: 5 + 9 * p[k] }, { id: 't' + k, type: 'text', pts: [[2.35 * Math.cos(d), 2.1 * Math.sin(d)]], text: name, col, size: 16 }]), { id: 'arrow', type: 'arrow', pts: [[0, 0], at(a, 1.7)], col: 'ink', label: '', w: 4 }, { id: 'photo', type: 'dots', pts: [at(a, 1.7)], col: 'ink', size: 8, grab: 'photo' }],
         view: { mode: '2d', bare: true, r: 2.5, c: [0, 0] }, text: `Drag the photo's arrow. It fits the word "${words[i][0]}" with ${pct(p[i], 0)}.` };
     }),
+    'chapter-14/': box => scene(box, { hand: [1.3, 0.7] }, ({ hand }) => {
+      // An arm with two parts, 1.6 and 1.3 long. The law of cosines gives the elbow for every place of the hand.
+      const base = [-0.6, -1.2], d = V.sub(hand, base), far = V.len(d), k = Math.min(1, 2.88 / Math.max(far, 1e-6)), t = V.scale(Math.max(k, 0) * Math.max(1, 0.32 / Math.max(far, 1e-6)), d), n = Math.max(0.32, V.len(t)), a = Math.atan2(t[1], t[0]) + Math.acos(Math.max(-1, Math.min(1, (n * n + 1.6 ** 2 - 1.3 ** 2) / (2 * n * 1.6)))), elbow = V.add(base, [1.6 * Math.cos(a), 1.6 * Math.sin(a)]), tip = V.add(base, t), deg = v => Math.round(((v * 180 / Math.PI + 540) % 360) - 180), bend = deg(Math.atan2(tip[1] - elbow[1], tip[0] - elbow[0]) - a);
+      return { items: [{ id: 'reach', type: 'path', pts: Array.from({ length: 61 }, (_, i) => V.add(base, [2.9 * Math.cos(i * Math.PI / 60), 2.9 * Math.sin(i * Math.PI / 60)])), col: 'soft', w: 1.4, dash: [5, 6] }, { id: 'table', type: 'segs', pts: [[-3.2, -1.4], [3.2, -1.4]], col: 'soft', w: 6 }, { id: 'arm', type: 'segs', pts: [base, elbow, elbow, tip], col: 'q', w: 11 }, { id: 'joints', type: 'dots', pts: [base, elbow], col: 'ink', size: 9 }, { id: 'hand', type: 'dots', pts: [hand], col: 'k', size: 10, grab: 'hand' }],
+        view: { mode: '2d', bare: true, r: 2.5, c: [0, 0] }, text: far > 2.9 ? 'Too far! The arm is stretched as much as it can.' : `Drag the hand. Shoulder ${deg(a)}°, elbow ${bend}°.` };
+    }),
     'chapter-07/': box => {
       // King minus man plus woman: the same step, taken from another word.
       scene(box, { man: [-1.5, -1], king: [-1, 1], woman: [1, -1.5] }, ({ man, king, woman }) => {
