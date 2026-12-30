@@ -7,6 +7,8 @@ const LIKES2 = [[0.9, 0.7], [-0.8, 0.9], [1.1, -0.5], [-0.6, -0.9]], a2 = s => {
 const PLACES3 = [[-2, 3.7], [0.3, 4], [2, 3.2], [1.7, 1.2], [-0.4, 0.9], [-2.2, 1.7]], MID3 = [0, 2.4], heads3 = s => { const one = h => Learn.softmax(PLACES3.map(p => 1.1 * V.dot(V.sub([within(h[0], -2.6, 2.6), within(h[1], 0.3, 4.5)], MID3), V.sub(p, MID3)))), a = one(s.head1), b = one(s.head2); return { a, b, both: a.map((v, i) => (v + b[i]) / 2) }; };
 // Step 4: four dots ask the same four neighbours. Every dot and every neighbour is described by one number, 1 to 4.
 const table4 = s => { const late = s.net4 !== 'v2', t = within(s.taste4, -1, 1), W = late ? [[0.5, t]] : [[1, -1], [-1, 1]], a = late ? [1] : [-2, -2]; return [1, 2, 3, 4].map(h => Learn.softmax(Net.score([h], [[1], [2], [3], [4]], W, a, late))); };
+// Step 5: a chain of n dots. How much of the last dot's news arrives at the first one, if everybody averages?
+const chain5 = Stat.keep(n => { let x = Array(n).fill(0); x[n - 1] = 1; for (let t = 1; t < n; t++) x = x.map((v, i) => { const L = [v, x[i - 1], x[i + 1]].filter(u => u !== undefined); return Stat.mean(L); }); return x[0]; }), c5 = s => { const n = Math.round(within(s.long5, 3, 40)), all = s.how5 === 'all'; return { n, all, rounds: all ? 1 : n - 1, left: all ? 1 / n : chain5(n), lines: all ? n * (n - 1) / 2 : n - 1 }; };
 
 Kit.add({
   id: 'listen', tab: 'Whom to hear', title: 'Whom should I listen to?',
@@ -42,6 +44,13 @@ Kit.add({
       more: 'In the first version the score is <i>bend(a₁ · me + a₂ · you)</i>. My own part is the same for all neighbours, so it cannot change their order. <b>GATv2</b> bends <b>before</b> it adds up, and then the order may depend on who asks. A small change of place, with a large effect.',
       controls: [{ type: 'choice', key: 'net4', label: 'Attention', options: [['v1', 'First version'], ['v2', 'Repaired version']] }, { key: 'taste4', label: 'Taste of the first version', min: -1, max: 1, step: 0.1 }], sweep: { key: 'taste4', path: [-1, 1], ms: 4000 },
       try: { say: 'let each of the four hear its own number best.', show: { net4: 'v2' }, ok: s => table4(s).every((r, i) => r.indexOf(Math.max(...r)) === i), won: 'Now it matters who is asking.' } },
+    { name: 'A long chain', title: 'Whisper down the line', ...DESK,
+      text: 'The last dot of a chain knows something important. With messages it needs a round for <b>every line</b>, and each dot in between mixes in its own things. Hardly anything arrives. If <b>all listen to all</b>, one round is enough. But count the lines.',
+      draw: s => { const q = c5(s), P = round(q.n, 1.85, [0, 2.4], 0.4), arc = Sig.make(q.n, i => { const t = q.n > 1 ? i / (q.n - 1) : 0; return [-2.8 + 5.6 * t, 2.4 + 1.1 * Math.sin(t * TAU)]; }), E = q.all ? Sig.make(q.n, i => i).flatMap(i => Sig.make(q.n - i - 1, k => [i, i + 1 + k])) : Sig.make(q.n - 1, i => [i, i + 1]), A = q.all ? P : arc; return web('w', A, E, { size: i => (i === 0 || i === q.n - 1 ? 13 : within(90 / q.n, 5, 11)), w: q.all && q.n > 15 ? 0.7 : 2, tone: i => (i === 0 ? 'k' : i === q.n - 1 ? 'v' : 'q') }); },
+      rows: s => { const q = c5(s); return [['Rounds needed', q.rounds], ['Share that arrives', q.left > 0.0005 ? pct(q.left) : `${tiny(q.left * 100)}%`], ['Lines', q.lines]]; },
+      more: 'If all listen to all, we have a <b>graph transformer</b>. Many use both in every layer: messages along the lines for what is near, attention for what is far. For a molecule with 30 atoms that is no problem. For a net with a million people it is, since a million times a million pairs is too many.',
+      controls: [{ key: 'long5', label: 'Dots', min: 3, max: 40, step: 1 }, { type: 'choice', key: 'how5', label: 'Listen', options: [['lines', 'Along the lines'], ['all', 'All to all']] }], sweep: { key: 'long5', path: [3, 30], ms: 4500, whole: true },
+      try: { say: 'with 30 dots or more, let at least 1% of the news arrive.', show: { long5: 30, how5: 'all' }, ok: s => { const q = c5(s); return q.n >= 30 && q.left >= 0.01; }, won: 'One round and 435 lines, instead of 29 rounds and a whisper.' } },
   ],
   about: '<p>The topics follow the original: weights that depend on what is said, several heads, the repaired version, attention between all dots, distances and addresses, nets that are too big or change over time, and nets of facts. The thermometer, the two ears you can drag, the chain, the heap, the walk home, the thief, the question about the baker, the ring of thieves and the block builder are additions.</p>',
 });
