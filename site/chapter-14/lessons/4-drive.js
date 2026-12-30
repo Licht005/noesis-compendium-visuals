@@ -121,6 +121,7 @@ Kit.add({
     vary: ['vb', 'tb', 'bb', 'p0', 'vv', 'tt', 'x0', 'x1', 'x2'], blocks: ['times', 'divide', 'add', 'sub', 'square', 'scale', 'length'],
     tasks: [
       { name: 'Metres until it stands', say: 'Divide the square of the speed by twice the braking, and add what it rolls on before.', goal: s => s.vb * s.vb / s.bb + s.tb, recipe: { q: ['square', 'v'], d: ['divide', 'q', 'b'], y: ['add', 'd', 'r'], o: ['out', 'y'] }, remove: ['d'], done: 'At 72 km/h that is almost 60 metres, more than half a football pitch.' },
+      { name: 'Where in two seconds?', say: 'Scale the velocity with the seconds, and add the place.', goal: s => V.add(V.scale(s.tt, s.vv), s.p0), recipe: { m: ['scale', 'h', 'w'], y: ['add', 'm', 'p'], o: ['out', 'y'] }, remove: ['m'], done: 'The oldest forecast of all. For a second or two it is hard to beat.' },
     ] },
   code: s => `import numpy as np
 rng = np.random.default_rng(0)
