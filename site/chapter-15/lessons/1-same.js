@@ -21,6 +21,8 @@ const HOMES6 = {
 const RING7 = [5, 9, 3, 7, 11], wires7 = s => { const n = Math.round(within(s.many7, 4, 24)), E = s.who7 === 'all' ? Sig.make(n, i => i).flatMap(i => Sig.make(n - i - 1, k => [i, i + 1 + k])) : s.who7 === 'none' ? [] : Sig.make(n, i => [i, (i + 1) % n]).concat(s.who7 === 'net' ? Sig.make(Math.floor(n / 3), i => [3 * i, (3 * i + RING7[i % 5]) % n]).filter(([a, b]) => { const d = Math.abs(a - b); return d > 1 && d < n - 1; }) : []), seen = new Set(); return { n, E: E.filter(([a, b]) => { const k = Math.min(a, b) + '-' + Math.max(a, b); return !seen.has(k) && seen.add(k); }) }; };
 // Step 8: a layer from a picture of p × p dots to a map of the same size.
 const count8 = s => { const p = Math.round(within(s.wide8, 8, 224)); return { p, all: p ** 4, few: 9 }; };
+// Step 9: a house seen in blocks. How much does the coarse picture change if the house moves by one dot?
+const HOUSE9 = Multi.thing('house', 32), block9 = (A, w) => Vision.make(32 / w, (i, j) => { let t = 0; for (let a = 0; a < w; a++) for (let b = 0; b < w; b++) t += A[i * w + a][j * w + b]; return t / w / w; }), coarse9 = Stat.keep(l => { const w = 2 ** l, A = block9(HOUSE9, w), B = block9(HOUSE9.map(r => [0, ...r.slice(0, 31)]), w); return { A, n: (32 / w) ** 2, off: V.len(V.sub(A.flat(), B.flat())) / V.len(A.flat()) }; }), c9 = s => coarse9(Math.round(within(s.level9, 0, 5)));
 
 Kit.add({
   id: 'same', tab: 'Same thing', title: 'The same thing, turned around',
@@ -83,6 +85,13 @@ Kit.add({
       more: 'Fewer weights also means that fewer examples are enough. The same trick works for nets: one small rule for all dots, whether the net has ten dots or ten million.',
       controls: [{ key: 'wide8', label: 'Width of the picture', min: 8, max: 224, step: 8 }], sweep: { key: 'wide8', path: [8, 160], ms: 4000 },
       try: { say: 'find a picture for which "all to all" needs more than a billion weights.', show: { wide8: 200 }, ok: s => count8(s).all > 1e9, won: 'For one layer, and a small photo. The window still needs nine.' } },
+    { name: 'From near to far', title: 'Step back and squint', ...DESK,
+      text: 'Close up you see dots. Step back and you see a door. Step back further: a house. Networks do the same. They join small blocks into one value, <b>again and again</b>. Details disappear, but a small push of the house hardly matters any more.',
+      draw: s => { const q = c9(s); return [photo('p', 0, 2.45, 4.1, q.A.map(r => r.map(v => 1 - 0.85 * v)))]; },
+      rows: s => { const q = c9(s); return [['Values left', `<b>${q.n}</b>`], ['Pushed by one dot, it changes by', q.off * 100, { max: 40, col: 'v' }]]; }, worked: 'In percent.',
+      more: 'This is called <b>coarsening</b> or <b>pooling</b>. In a net you do it by joining a group of dots into one big dot. You will see that in lesson 3. If you go too far, a house and a tree look the same.',
+      controls: [{ key: 'level9', label: 'Steps back', min: 0, max: 5, step: 1 }], sweep: { key: 'level9', path: [0, 5], ms: 5000, whole: true },
+      try: { say: 'keep at least 60 values, but let a push change the picture by less than 20%.', show: { level9: 2 }, ok: s => c9(s).n >= 60 && c9(s).off < 0.2, won: 'Still a house, and calm.' } },
   ],
   about: '<p>The order of ideas follows the original: symmetry and groups, staying the same and moving along, five kinds of data, one family of networks, and coarser views. The tile, the letter in both orders, the fish, the bag you can shake, the count of lines and weights, asking from all sides, the drawing with a group and the block builder are additions.</p>',
 });
