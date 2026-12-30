@@ -17,6 +17,9 @@ const VERBS7 = ['push', 'lift', 'turn', 'wipe', 'open'], OBJ7 = ['cup', 'box', '
 const BODY8 = [['one arm', 7], ['robot dog', 12], ['two arms', 14], ['humanoid', 30]], room8 = s => Math.round(within(s.slots, 6, 40));
 // Step 9: two robots were tried n times each.
 const duel9 = s => { const n = Math.round(within(s.tries, 5, 400)), a = Math.round(0.8 * n), b = Math.round(0.65 * n); return { n, a, b, A: Motion.trust(a, n), B: Motion.trust(b, n) }; };
+// Step 10: the net needs 15 ms for one round. How many rounds until k movements of 7 numbers are ready?
+const speed10 = s => { const k = Math.round(within(s.ahead, 1, 50)), r = s.how10 === 'one' ? 7 * k : s.how10 === 'flow' ? 10 : 1; return { k, r, ms: 15 * r, per: k / (0.015 * r) }; };
+
 Kit.add({
   id: 'words', tab: 'Follow words', title: 'Do what I say',
   intro: 'In the last chapter one model learned to read and to see. Now it gets hands. You say "put the cup away", it looks at the table, and out comes movement. Such models are called vision-language-action models. The surprise: they are mostly the language models you know, with movements as one more kind of word.',
@@ -85,6 +88,13 @@ Kit.add({
       more: 'Many papers try each task 10 to 50 times, because a real robot is slow. So read such numbers with care, and give the bar along with the share. One more trap: a robot can look perfect with the same cup in the same place. Test it with other cups, in other light, in a room it has never seen.',
       controls: [{ key: 'tries', label: 'Tries per robot', min: 5, max: 400, step: 5 }], sweep: { key: 'tries', path: [5, 80], ms: 4000, whole: true },
       try: { say: 'try often enough that the bars no longer touch.', show: { tries: 200 }, ok: s => { const q = duel9(s); return q.A[0] > q.B[1]; }, won: 'Now you may say it. A small difference needs many tries.' } },
+    { name: 'All at once', title: 'One number after another is slow', ...DESK,
+      text: 'A language model says one word at a time. For 10 movements of 7 numbers it needs <b>70 rounds</b>, and the arm waits. A flow improves <b>all numbers together</b> in about ten rounds. Some models even give them all in <b>one</b> round. Watch what happens when you plan further ahead.',
+      draw: s => { const q = speed10(s), cols = 25, n = Math.min(350, q.r), out = Sig.make(n, i => [-3 + 0.25 * (i % cols), 4.4 - 0.22 * Math.floor(i / cols)]); return [dots('r', out, 'v', { size: 5 }), rim('b', [-3.1, 3.1, 0.75, 1.05]), slab('f', [-3.1, -3.1 + 6.2 * Math.min(1, q.per / 100), 0.75, 1.05], q.per >= 50 ? 'q' : 'k', { alpha: 3 }), segs('l', [[0, 0.65], [0, 1.15]], 'ink', { w: 2.5 }), tag('t', 0, 0.32, '50 per second', { size: 13 })]; },
+      rows: s => { const q = speed10(s); return [['Rounds', String(q.r)], ['Waiting time', `${(q.ms / 1000).toFixed(2)} s`], ['Movements per second', `<b>${n2(q.per, 0)}</b>`]]; }, worked: 'Each pink dot is one round of 15 ms. The time is only an example.',
+      more: 'One after another, the speed stays the same however far you plan, because every further movement costs seven more rounds. With the others the rounds are fixed, so a longer plan is almost free. The model π0 uses a flow and reaches about 50 movements per second. The price of the one-round way: it can fall back to the average of left and right.',
+      controls: [{ type: 'choice', key: 'how10', label: 'How it speaks', options: [['one', 'One by one'], ['flow', 'Flow, 10 rounds'], ['all', 'All in one']] }, { key: 'ahead', label: 'Movements planned', min: 1, max: 50, step: 1 }], sweep: { key: 'ahead', path: [1, 50], ms: 4500 },
+      try: { say: 'reach 50 movements per second with a flow.', show: { how10: 'flow', ahead: 20 }, ok: s => s.how10 === 'flow' && speed10(s).per >= 50, won: 'Eight movements ahead are enough for that.' } },
   ],
   lab: {
     html: `<div class="split"><div><h2>Be the teacher</h2><p>The robot sees the table through a bent lens, so it does not know where things really are. <b>Drag the grey gripper to the star</b> to show it. After each showing the star moves. Then test it with 40 new places. Where does it fail, and what would you show it next?</p><div class="pick"><span>For a new place it</span><div id="mind14"><button data-k="copy">copies the nearest</button><button data-k="blend">fills in between</button></div></div><p><button id="exam14" class="solid">Test 40 places</button> <button id="auto14" class="quiet">Show 5 for me</button> <button id="zero14" class="quiet">Forget all</button></p><div class="row"><span>Shown</span><span></span><span id="shown14"></span></div><div class="row"><span>Test passed</span><span class="bar"><b id="passbar14" style="left:0;width:0;background:var(--q)"></b></span><span id="pass14"></span></div><p id="note14" aria-live="polite"></p></div>
