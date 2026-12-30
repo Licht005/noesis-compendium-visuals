@@ -3,6 +3,8 @@
 const SEA = Vision.sea(48, { boats: [{ x: 0.36, y: 0.76, s: 0.62 }, { x: 0.82, y: 0.68, s: 0.2, col: [0.85, 0.2, 0.45] }], sun: [0.78, 0.2, 0.09] }).rgb;
 // Step 1: how many tokens a square photo gives.
 const PATCH1 = 14, side1 = s => Math.round(within(s.size, 8, 48)), lines1 = (put, n) => Sig.make(n + 1, i => [put([i / n, 0]), put([i / n, 1]), put([0, i / n]), put([1, i / n])]).flat();
+// Step 2: a hundred questions about fruit. Most bananas are yellow, so a lazy model answers without looking.
+const ask2 = s => { const y = s.test === 'web' ? 0.9 : 0.5; return s.eyes === 'shut' ? y : 0.94; };
 // Step 8: the big boat's box, written with a limited number of steps along each side.
 const BOX8 = Vision.hull({ x: 0.36, y: 0.76, s: 0.62 }).map(v => within(v, 0, 1)), snap8 = n => BOX8.map(v => Math.round(v * (n - 1)) / (n - 1));
 Kit.add({
@@ -17,6 +19,13 @@ Kit.add({
       more: 'You know patches from <a href="../chapter-08/">chapter 8</a>. A photo of 336 × 336 pixels gives 24 × 24 = 576 of them. They go through a network for pictures and then through a small <b>projection</b>, which gives them the same size as word vectors. In the text there is a placeholder, and the patches take its place.',
       controls: [{ key: 'size', label: 'Patches along one side', min: 8, max: 48, step: 1 }], sweep: { key: 'size', path: [8, 20], ms: 4000 },
       try: { say: 'choose the size with exactly 576 patches.', show: { size: 24 }, ok: s => side1(s) === 24, won: 'One photo now takes as much room as a page of text.' } },
+    { name: 'The lazy student', title: 'Yellow is always a good guess', ...DESK,
+      text: '"What colour is the banana?" On photos from the web, it is yellow <b>nine times out of ten</b>. A model that never looks still gets a fine grade. So the makers of a famous test paired every photo with a similar one that has <b>another answer</b>. Compare open and shut eyes on both tests.',
+      draw: s => { const y = s.test === 'web' ? 0.9 : 0.5, p = ask2(s), P = [0.6, 3.2, 0.8, 3.2]; return [...Sig.make(20, i => { const x = -3 + (i % 5) * 0.62, z = 3.9 - Math.floor(i / 5) * 0.85, yes = s.test === 'web' ? i % 10 !== 4 : i % 2 === 0; return path('b' + i, span(-1.1, 1.1, 10).map(t => [x + 0.27 * Math.sin(t), z + 0.3 - 0.27 * Math.cos(t) - 0.15]), yes ? 'k' : 'q', { w: 8 }); }), tag('t1', -1.75, 0.75, 'orange: yellow, blue: green', { size: 13 }), zero('z', P), ...bars('g', [p], P, 'v', { fill: 0.5 }), path('h', [inPane(P, 0, 0.5), inPane(P, 1, 0.5)], 'soft', { w: 1.6, dash: [5, 5] }), tag('v', 1.9, 0.8 + 3.2 * p + 0.25, pct(p, 0), { size: 15, col: 'v' }), tag('t2', 1.9, 0.4, 'right answers', { size: 13 })]; },
+      rows: s => [['Gain from looking', pct(ask2({ ...s, eyes: 'open' }) - ask2({ ...s, eyes: 'shut' }), 0)]], worked: 'A made-up example. The model with open eyes is right 94% of the time.',
+      more: 'The task is called <b>visual question answering</b>. The first big test had 614,000 questions. The second version, VQA v2, balanced the pairs in this way. The trap is an old one: a model learns whatever is enough for the grade. So always ask how well a model does that does not get to see the picture at all.',
+      controls: [{ type: 'choice', key: 'test', label: 'Test', options: [['web', 'From the web'], ['fair', 'Balanced pairs']] }, { type: 'choice', key: 'eyes', label: 'Eyes', options: [['shut', 'Shut'], ['open', 'Open']] }],
+      try: { say: 'choose the test on which guessing does not help, and pass it.', show: { test: 'fair', eyes: 'open' }, ok: s => s.test === 'fair' && s.eyes === 'open', won: 'Now a good grade really means that somebody looked.' } },
   ],
   lab: {
     html: `<div class="split"><div><h2>How few looks do you need?</h2><p>A picture hides behind 64 tiles. <b>Tap a tile</b> to pay one token and see it. When you think you know the picture, choose its name. How few tokens do you need, and which tiles tell you the most?</p><div class="pick"><span>It is a</span><div id="names13"></div></div><p><button id="new13" class="solid">New picture</button> <button id="hint13" class="quiet">Where would you look?</button></p><div id="state13" style="margin-top:14px"></div><p id="told13" aria-live="polite"></p></div>
