@@ -135,6 +135,14 @@ Kit.add({
       $('wipe15').onclick = () => { A = []; E = []; from = -1; note = 'An empty table. Can you build carbon dioxide?'; show(); };
       show(); return () => { if ($('table15')) draw(); };
     } },
+  builder: {
+    inputs: { x: { name: 'My place', cls: 'q', about: 'Where I am, three numbers.', get: s => s.xa }, y: { name: 'Your place', cls: 'v', about: 'Where my neighbour is.', get: s => s.xb }, w: { name: 'Weight', cls: 'k', about: 'What the network says about our distance.', get: s => s.we }, e: { name: 'From you to me', cls: 'v', about: 'My place minus the place of my neighbour.', get: s => V.sub(s.xa, s.xb) }, r: { name: 'Rest length', cls: 'k', about: 'How long the spring wants to be.', get: s => s.rr }, k: { name: 'Half stiffness', cls: 'k', about: 'Half of how stiff the spring is.', get: s => s.kk } },
+    vary: ['xa', 'xb', 'we', 'kk', 'rr'], blocks: ['sub', 'length', 'scale', 'add', 'square', 'dot', 'times', 'divide', 'cross'],
+    tasks: [
+      { name: 'Safe from turning', say: 'Take your place from mine, and measure how long the result is.', goal: s => V.len(V.sub(s.xa, s.xb)), recipe: { d: ['sub', 'x', 'y'], l: ['length', 'd'], o: ['out', 'l'] }, remove: ['l'], done: 'Turn or shift both atoms, and this number stays.' },
+      { name: 'One step in space', say: 'Scale the arrow from you to me by the weight, and add it to my place.', goal: s => V.add(s.xa, V.scale(s.we, V.sub(s.xa, s.xb))), recipe: { g: ['scale', 'w', 'e'], z: ['add', 'g', 'x'], o: ['out', 'z'] }, remove: ['g'], done: 'That is how EGNN moves an atom. A positive weight pushes away, a negative one pulls near.' },
+      { name: 'Energy of a spring', say: 'Measure the distance, take off the rest length, square it, and multiply by half the stiffness.', goal: s => s.kk * (V.len(V.sub(s.xa, s.xb)) - s.rr) ** 2, recipe: { d: ['sub', 'x', 'y'], l: ['length', 'd'], u: ['sub', 'l', 'r'], q: ['square', 'u'], z: ['times', 'k', 'q'], o: ['out', 'z'] }, remove: ['l', 'q'], done: 'Too long or too short, both cost energy.' },
+    ] },
   about: '<p>The topics follow the original: nets with places, turning, distances with soft rulers, bends and twists, networks that move atoms, higher types, learned energies and docking. The shapes of water and butane use usual textbook values, the energy curve is a simple made-up one of the right kind. The shapes you can bend, the crumpled ring, the key in the pocket, the molecule table and the block builder are additions.</p>',
 });
 }
