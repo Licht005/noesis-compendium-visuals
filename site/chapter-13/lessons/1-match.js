@@ -14,6 +14,8 @@ const pick5 = Stat.keep((lead, others) => Multi.pick(lead, others), 600);
 const PHOTO6 = Vision.sea(30, { boats: [{ x: 0.4, y: 0.76, s: 0.6 }] }).rgb, SAYS6 = [['a boat', 5], ['the sun', 4.7], ['a cat', -3.5], ['a house', -4]], says6 = s => (s.exam === 'one' ? Learn.softmax(SAYS6.map(q => q[1])) : SAYS6.map(q => Learn.sigmoid(q[1])));
 // Step 7: a photo, its caption and a wrong caption.
 const YES7 = [-1.6, 2.6], NO7 = [1.7, 1.7], sad7 = s => Math.max(0, V.len(V.sub(s.me, YES7)) ** 2 - V.len(V.sub(s.me, NO7)) ** 2 + within(s.gap, 0, 6));
+// Step 8: photos of building cranes and trucks as angles, and where different wordings of a label land.
+const SHOTS8 = (() => { const r = Stat.rng(12); return Sig.make(60, i => [i % 2 ? 62 + 9 * Stat.gauss(r) : 22 + 7 * Stat.gauss(r), i % 2]); })(), SAY8 = { bare: ['crane', 118], photo: ['a photo of a crane', 100], full: ['a photo of a crane, a machine', 66] }, ok8 = s => { const c = SAY8[s.label][1]; return Stat.mean(SHOTS8.map(([a, k]) => +((Math.abs(a - c) < Math.abs(a - 20)) === !!k))); };
 Kit.add({
   id: 'match', tab: 'One map', title: 'One map for words and pictures',
   intro: 'You see a cup, you hear the word "cup", and you think of the same thing. How can a computer do that? It draws one big map and puts pictures and words that belong together at the same place. Then a word can find a photo, even one that nobody has ever labelled.',
@@ -70,6 +72,13 @@ Kit.add({
       more: 'This is the <b>triplet loss</b>. It needs well chosen wrong examples: if they are too easy, the loss is zero and nothing is learned. The big pile of the last steps finds the hard ones by itself. Triplets are still used to compare faces.',
       controls: [{ key: 'gap', label: 'Margin', min: 0, max: 6, step: 0.5 }],
       try: { say: 'bring the mistake to 0 with a margin of 3 or more.', show: { gap: 3, me: [-1.5, 2.5] }, ok: s => s.gap >= 3 && sad7(s) === 0, won: 'Satisfied. From here the photo is left in peace.' } },
+    { name: 'Say it clearly', title: 'One word can mean two things', ...DESK,
+      text: 'Now sort photos of <b>building cranes</b> (orange) and <b>trucks</b> (blue) without any training. You just write two labels, and each photo takes the nearer one. But a "crane" is also a <b>bird</b>, so this label lands far off to the left. Describe it better and watch the border (dashed) move.',
+      draw: s => { const X = a => 3.2 - a / 140 * 6.4, c = SAY8[s.label][1], b = (c + 20) / 2; return [path('z', [[-3.2, 1.6], [3.2, 1.6]], 'soft', { w: 1.4 }), ...[0, 1].map(k => dots('d' + k, SHOTS8.filter(q => q[1] === k).map(([a], i) => [X(a), 1.85 + (i * 7 % 10) * 0.12]), k ? 'k' : 'q', { size: 5 })), path('b', [[X(b), 1.4], [X(b), 3.6]], 'ink', { w: 2, dash: [6, 5] }), arrow('l0', [X(20), 0.75], [X(20), 1.5], 'q', ''), arrow('l1', [X(c), 0.75], [X(c), 1.5], 'k', ''), tag('t0', X(20), 0.45, 'truck', { size: 15, col: 'q' }), tag('t1', within(X(c), -2.4, 0.3), 0.1, `"${SAY8[s.label][0]}"`, { size: 15, col: 'k' }), tag('bird', X(134), 2.2, 'birds', { size: 14 })]; },
+      rows: s => [['Sorted right', ok8(s) * 100, { max: 100, col: 'k' }]], worked: 'A made-up example with angles in place of 512 numbers.',
+      more: 'Sorting into classes that were never trained is called <b>zero-shot</b>. The wording really matters. For CLIP on the ImageNet test, "a photo of a …" gave more than one per cent over the bare word, and averaging 80 different sentences gave several per cent more. The labels are sentences, so everybody can build a new classifier in a minute.',
+      controls: [{ type: 'choice', key: 'label', label: 'Label', options: Object.entries(SAY8).map(([k, v]) => [k, v[0]]) }],
+      try: { say: 'sort more than 95% of the photos right.', show: { label: 'full' }, ok: s => ok8(s) > 0.95, won: 'Not one weight was changed. You only asked better.' } },
   ],
   lab: {
     html: `<div class="split"><div><h2>Be the training</h2><p>Five pictures and five words lie on a round map. <b>Drag</b> them so that each picture lies on its word, with the pairs as far from each other as possible. The mistake is the same one that CLIP uses. How low can you get?</p><p><button id="nudge13" class="solid">Let the computer go on</button> <button id="mix13" class="quiet">Shuffle</button></p><div id="score13" style="margin-top:14px"></div><p id="tell13" aria-live="polite"></p></div>
