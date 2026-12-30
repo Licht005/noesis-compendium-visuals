@@ -128,6 +128,51 @@ Kit.add({
       { name: 'Add up friends', say: 'Add the two messages, and then add yourself.', goal: s => V.add(V.add(s.nb, s.mb), s.hb), recipe: { p: ['add', 'a', 'b'], q: ['add', 'p', 'h'], o: ['out', 'q'] }, remove: ['p'], done: 'Swap the two friends. The result does not change.' },
       { name: 'Is it the capital?', say: 'Country plus arrow, minus town. How long is what is left?', goal: s => V.len(V.sub(V.add(s.hd, s.rl), s.tl)), recipe: { p: ['add', 'c', 'r'], d: ['sub', 'p', 't'], l: ['length', 'd'], o: ['out', 'l'] }, remove: ['d'], done: 'The shorter, the more likely the fact is true.' },
     ] },
+  code: s => `import numpy as np
+rng = np.random.default_rng(0)
+
+def fair(A):                       # the table of a GCN
+    B = A + np.eye(len(A))
+    d = B.sum(1)
+    return B / np.sqrt(np.outer(d, d))
+
+# 1. one round for all dots at once
+A = np.zeros((5, 5))
+for i, j in ${py(E4)}:
+    A[i, j] = A[j, i] = 1
+H = np.array(${py(t4(s).H)}, float)
+print((fair(A) @ H).round(2))
+
+# 2. learn two groups from two names
+E = ${py(E5)}
+A = np.zeros((16, 16))
+for i, j in E:
+    A[i, j] = A[j, i] = 1
+S, n = fair(A), 16
+W, v = rng.normal(0, 0.4, (n, 4)), rng.normal(0, 0.6, 4)
+known, truth = [6, 10], np.array([0.0, 1.0])
+for step in range(1500):
+    h = np.tanh(S @ W)
+    p = 1 / (1 + np.exp(-(S @ h @ v)))
+    e = np.zeros(n); e[known] = (p[known] - truth) / 2
+    b = S @ e
+    gv, gW = h.T @ b, S @ (np.outer(b, v) * (1 - h ** 2))
+    v -= 0.5 * gv; W -= 0.5 * gW
+print("right: %d of 16" % np.sum((p > 0.5) == (np.arange(16) > 7)))
+
+# 3. what a bag of messages keeps
+left, right = np.array(${py(bags7(s).A.length ? bags7(s).A : [0])}), np.array(${py(bags7(s).B.length ? bags7(s).B : [0])})
+for name, f in [("add", np.sum), ("average", np.mean), ("largest", np.max)]:
+    print("%-8s %.2f %.2f" % (name, f(left), f(right)))
+
+# 4. too much talking
+line = np.diag(np.ones(9), 1) + np.diag(np.ones(9), -1) + np.eye(10)
+mean, first = line / line.sum(1, keepdims=True), rng.random(10)
+keep = ${n2(within(s.keep9, 0, 0.5))}
+x = first
+for step in range(${Math.round(within(s.layers9, 0, 60))}):
+    x = (1 - keep) * mean @ x + keep * first
+print("spread: %.4f, at the start %.4f" % (x.std(), first.std()))`,
   about: '<p>The topics follow the original: message passing, graph convolution, asking a few friends, what sums and averages can tell apart, over-smoothing, shrinking a net, several kinds of lines and missing lines. The round you can stop, the hub that shouts, the training from two names, the bags, the pairs of nets, the map of capitals, the net you teach with taps and the block builder are additions.</p>',
 });
 }
