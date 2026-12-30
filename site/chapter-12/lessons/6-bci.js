@@ -1,6 +1,9 @@
 {
 // Step 1: two groups of cells, and what a sensor sees that sits h millimetres above them.
 const reach1 = s => 10 ** within(s.above, -1.3, 1.3), field1 = h => x => (h / Math.hypot(x + 2, h)) ** 3 + (h / Math.hypot(x - 2, h)) ** 3, dip1 = s => { const f = field1(reach1(s)); return 1 - f(0) / Math.max(f(-2), f(0)); }, PLACES1 = [[-1.3, 'needles in the brain'], [0, 'a sheet on the brain'], [1.1, 'on the scalp']];
+// Step 2: a quarter of a second from one electrode: slow waves, a few spikes, noise. Drawn with 1250 samples.
+const RAW2 = (() => { const r = Stat.rng(10), n = 1250, slow = Sig.make(n, i => 1.1 * Math.sin(TAU * 8 * i / 5000) + 0.5 * Math.sin(TAU * 21 * i / 5000 + 1)), at = [90, 250, 380, 470, 640, 780, 905, 1010, 1160], sp = Array(n).fill(0); at.forEach((c, k) => { const h = k % 3 === 1 ? 1.1 : 1.8; for (let j = -8; j < 14; j++) sp[c + j] += h * (-Math.exp(-((j / 2.2) ** 2)) + 0.4 * Math.exp(-(((j - 6) / 3) ** 2))); }); const hiss = Sig.make(n, () => 0.16 * Stat.gauss(r)); return { slow, sp, at, raw: Sig.make(n, i => slow[i] + sp[i] + hiss[i]) }; })();
+const low2 = Stat.keep(f => { const { b, a } = Sig.butter(f / 5000), once = x => Sig.run(b, a, x), back = x => once(once(x).reverse()).reverse(); return back(RAW2.raw); }), view2 = s => (s.band === 'raw' ? RAW2.raw : s.band === 'low' ? low2(200) : V.sub(RAW2.raw, low2(200)));
 Kit.add({
   id: 'bci', tab: 'Brain to computer', title: 'Thoughts that move a cursor',
   intro: 'Some people cannot move or speak, although their brain still plans every movement. A brain-computer interface listens to these plans and turns them into a cursor, a robot arm or a voice. This lesson follows the signal all the way: from the needle to the word on the screen.',
@@ -13,6 +16,13 @@ Kit.add({
       more: '<b>EEG</b> needs no operation, but it hears only the sum of huge crowds. <b>ECoG</b> is a thin sheet on the surface of the brain. A <b>Stentrode</b> is pushed through a blood vessel, so nobody opens the skull. A <b>Utah array</b> has about a hundred needles that hear single cells. Over the months, scar tissue grows around needles, and the signal fades.',
       controls: [{ key: 'above', label: 'Distance to the cells', min: -1.3, max: 1.3, step: 0.05, show: x => `${n2(10 ** x, x < 0 ? 2 : 0)} mm` }, { type: 'choice', label: 'Go to', options: PLACES1.map(([v, t]) => [String(v), t]), run: (s, v) => ({ above: +v }), now: s => String(s.above) }], sweep: { key: 'above', path: [1.3, 0.45], ms: 4000 },
       try: { say: 'get a dip of 50% or more between the hills.', show: { above: 0 }, ok: s => dip1(s) >= 0.5, won: 'About one or two millimetres is enough here. The skull and skin alone are thicker than that.' } },
+    { name: 'Slow and fast', title: 'Two messages in one wire', ...DESK,
+      text: 'This is a quarter of a second from one needle. It holds two things at once. The <b>slow waves</b> come from many cells together. The tiny <b>spikes</b> come from one cell nearby. Split them with a filter: below 300 changes per second and above it.',
+      draw: s => { const y = view2(s), P = [-3.3, 3.3, 2.6, s.band === 'high' ? 0.95 : 0.75]; return [zero('z', P), path('w', y.map((v, i) => inPane(P, i / 1249, v)), s.band === 'low' ? 'v' : s.band === 'high' ? 'k' : 'q', { w: 2 }), ...(s.band === 'high' ? [dots('d', RAW2.at.map(i => inPane(P, i / 1249, -2)), 'k', { size: 4 })] : []), ...marks('m', P, 0.45, 0, 250, [0, 50, 100, 150, 200, 250], x => `${x} ms`)]; },
+      rows: s => [['You see', { raw: 'everything mixed', low: '<b>waves of the crowd</b>', high: '<b>nine spikes</b>' }[s.band]]],
+      more: 'The slow part is the <b>local field potential</b>. Its waves have names: theta (4 to 8 per second) for memory, beta (13 to 30) when you hold still. Very quick ripples, called high gamma (70 to 200), follow how busy the nearby cells are, and speech decoders use them a lot. Mains hum at 50 or 60 per second has to be filtered out as well.',
+      controls: [{ type: 'choice', key: 'band', label: 'Show', options: [['raw', 'Everything'], ['low', 'Slow part'], ['high', 'Fast part']] }],
+      try: { say: 'make the spikes stand on a flat line.', show: { band: 'high' }, ok: s => s.band === 'high', won: 'Now a simple line is enough to count them. That is the next step.' } },
   ],
   lab: {
     html: `<div class="split"><div><h2>Steer with a drifting brain</h2><p>Your pointer is the <b>wish</b>: the black cursor tries to fly towards it. But it is steered by 48 noisy cells, and their directions slowly <b>drift</b>. Catch as many dots as you can in <b>45 seconds</b>. When the cursor starts to fly in circles, press Recalibrate. That takes two seconds.</p>
