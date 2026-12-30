@@ -1,6 +1,8 @@
 {
 // Step 1: what you expect, what you feel, and a belief in between. Free energy is the squared pull of both.
 const pull1 = (b, s) => (b - 1) ** 2 / 2 + (b - within(s.felt, 0, 5)) ** 2 / (2 * 0.6 ** 2), F1 = s => pull1(within(s.belief, 0, 5), s);
+// Step 2: six memories as arrows of length 1, and a cue.
+const MEM2 = [['cinnamon', 12, 'k'], ['old school', 62, 'q'], ['the sea', 118, 'v'], ['first car', 175, 'q'], ['a storm', 232, 'k'], ['pancakes', 305, 'v']], dir2 = d => [Math.cos(d * Math.PI / 180), Math.sin(d * Math.PI / 180)], ask2 = s => Neuro.ask(MEM2.map(m => dir2(m[1])), dir2(within(s.cue, 0, 360)), within(s.sharp, 0, 30));
 Kit.add({
   id: 'ideas', tab: 'Ideas', title: 'What AI borrowed from the brain',
   intro: 'Some of the best known ideas in AI have a cousin in the brain. The attention in a language model works like a memory. Forgetting can be stopped like in a synapse. And a robot learns best with a body. This lesson looks at eight of these pairs.',
@@ -13,6 +15,13 @@ Kit.add({
       more: 'Karl Friston’s <b>free energy principle</b> says that brains keep this number small. It is F = how far the belief is from what you expected + how badly it explains what you feel. Turn the sign around, and you have the <b>ELBO</b> that trains a variational autoencoder. When actions are chosen in the same way, it is called active inference.',
       controls: [{ key: 'belief', label: 'Your belief', min: 0, max: 5, step: 0.05, drag: p => (p[0] + 3.2) / 6.4 * 5 }, { key: 'felt', label: 'What you feel', min: 0, max: 5, step: 0.05, drag: p => (p[0] + 3.2) / 6.4 * 5 }], sweep: { key: 'belief', path: [1, 2.8], ms: 3500 },
       try: { say: 'bring the free energy below 0.1.', show: { felt: 1.1, belief: 1.05 }, ok: s => F1(s) < 0.1, won: 'Thinking alone was not enough. You had to change the room.' } },
+    { name: 'Memory is attention', title: 'A smell brings back a kitchen', mode: '2d', r: 1.75, bare: true,
+      text: 'Each arrow is a stored <b>memory</b>. The black cue is what you smell right now. It is compared with all memories, and the most similar ones answer. The pink point is the <b>mix</b> that comes out. With a low sharpness you get a blur of everything. Sharpen it and one memory wins.',
+      draw: s => { const { p, out } = ask2(s), c = dir2(within(s.cue, 0, 360)); return [circle('o', q => q, 'soft', { w: 1, alpha: 0.5 }), ...MEM2.flatMap(([n, d, col], i) => [path('m' + i, [[0, 0], dir2(d)], 'q', { w: 2 + 12 * p[i], alpha: 0.25 + 0.75 * p[i] }), word('n' + i, ...V.scale(1.22, dir2(d)), n, 'ink', { size: 14 })]), path('c', [[0, 0], c], 'ink', { w: 3, dash: [7, 6] }), dots('ch', [c], 'ink', { size: 7, grab: 'cue' }), dots('r', [out], 'v', { size: 10 })]; },
+      rows: s => { const { p } = ask2(s), i = p.indexOf(Math.max(...p)); return [['Strongest memory', `<b>${MEM2[i][0]}</b>`], ['Its share', p[i] * 100, { max: 100, col: 'v' }]]; },
+      more: 'This is a <b>modern Hopfield network</b> (Ramsauer and colleagues, 2020): new = X · softmax(β · Xᵀ · cue). Compare it with the attention of a transformer: V · softmax(Kᵀq ÷ √d). It is the <b>same formula</b>. The keys are the addresses of the memories, the query is the smell, and 1/√d plays the part of the sharpness β.',
+      controls: [{ key: 'cue', label: 'Cue', min: 0, max: 360, step: 1, show: x => `${n2(x, 0)}°`, drag: p => (Math.atan2(p[1], p[0]) * 180 / Math.PI + 360) % 360 }, { key: 'sharp', label: 'Sharpness β', min: 0, max: 30, step: 0.5 }], sweep: { key: 'sharp', path: [0, 8], ms: 4000 },
+      try: { say: 'bring back "pancakes" with a share above 95%.', show: { cue: 305, sharp: 20 }, ok: s => { const { p } = ask2(s); return p[5] > 0.95; }, won: 'A cue that is only roughly right would do as well. The sharpness does the rest.' } },
   ],
   lab: {
     html: `<div class="split"><div><h2>A memory you can draw on</h2><p>This memory has stored six pictures. Draw a <b>part</b> of one on the left, or something close to it. On the right you see what the memory makes of it. The bars show how much each picture had to say.</p>
