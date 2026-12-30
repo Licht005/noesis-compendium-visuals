@@ -5,6 +5,8 @@ const corners1 = s => { const n = Math.round(within(s.sides, 3, 8)), a = Math.ro
 const MIRROR = [[-1, 0], [0, 1]], pair2 = s => { const a = 90 * Math.round(within(s.turn2, 0, 270) / 90), T = M.turn(a); return { a, tm: M.mul(MIRROR, T), mt: M.mul(T, MIRROR), T, same: V.near(M.mul(MIRROR, T), M.mul(T, MIRROR)) }; };
 // Step 3: a fish in a picture. The edges are found by comparing each dot with the one to its left.
 const sea3 = Stat.keep((x, y) => { const F = Multi.thing('fish', 10), A = Vision.make(16, (i, j) => F[i - y]?.[j - x] || 0, 26), B = Vision.make(16, (i, j) => Math.abs(A[i][j] - (A[i][j - 1] || 0)), 26); let m = 0, c = 0; B.forEach(r => r.forEach((v, j) => { m += v; c += v * j; })); return { A, B, ink: A.flat().reduce((a, b) => a + b, 0), mid: c / m }; }), f3 = s => sea3(Math.round(within(s.x3, 0, 16)), Math.round(within(s.y3, 0, 6)));
+// Step 4: 24 numbers. One layer looks through the same small window everywhere, the other has its own weights at every place.
+const BUMP4 = Sig.make(24, i => [0, 0, 0.35, 0.8, 1, 0.55, 0.2][i] || 0), OWN4 = (() => { const r = Stat.rng(9); return Sig.make(24, () => Sig.make(3, () => 1.6 * r() - 0.8)); })(), slide4 = s => { const k = Math.round(within(s.move4, 0, 14)), f = x => x.map((_, i) => { const w = s.layer4 === 'same' ? [-0.8, 0, 0.8] : OWN4[i]; return w[0] * (x[i - 1] || 0) + w[1] * x[i] + w[2] * (x[i + 1] || 0); }), go = x => x.map((_, i) => x[i - k] || 0), a = f(go(BUMP4)), b = go(f(BUMP4)); return { k, x: go(BUMP4), a, b, off: V.len(V.sub(a, b)) }; };
 
 Kit.add({
   id: 'same', tab: 'Same thing', title: 'The same thing, turned around',
@@ -32,6 +34,13 @@ Kit.add({
       more: 'Staying the same is called <b>invariant</b>, moving along is called <b>equivariant</b>. Good networks move along in the middle and stay at the end. They keep track of where things are, layer by layer, and only at the very end they add everything up to say "fish".',
       controls: [{ key: 'x3', label: 'To the right', min: 0, max: 16, step: 1 }, { key: 'y3', label: 'Down', min: 0, max: 6, step: 1 }], sweep: { key: 'x3', path: [0, 13], ms: 4000, whole: true },
       try: { say: 'bring the fish into the lower right corner, and watch which number stays.', show: { x3: 16, y3: 6 }, ok: s => s.x3 >= 15.5 && s.y3 >= 5.5, won: 'Same amount of fish. The edges came along.' } },
+    { name: 'One window for all', title: 'Move first, or look first?', ...DESK,
+      text: 'Above: a bump that can move. Below: what a layer makes of it. We test two orders. <b>Bars</b>: first move the bump, then apply the layer. <b>Rings</b>: first the layer, then move the result. If the rings sit on the bars, the layer moves along. At first every place has its <b>own weights</b>.',
+      draw: s => { const q = slide4(s), A = [-3.1, 3.1, 3.4, 1.15], B = [-3.1, 3.1, 1.5, 0.95]; return [zero('za', A), ...pins('a', q.x, A, 'q', { size: 5.5, w: 4 }), zero('zb', B), ...pins('b', q.a, B, 'k', { size: 5.5, w: 4 }), dots('r', q.b.map((v, i) => slot(B, i, 24, v)), 'ink', { size: 7, hollow: true }), tag('t', -3.1, 2.7, 'after the layer', { align: 'left', size: 14 }), tag('u', -3.1, 4.85, 'the bump', { align: 'left', size: 14 })]; },
+      rows: s => { const q = slide4(s); return [['The two orders differ by', q.off, { max: 2.5, col: 'v' }], ['Weights to learn', s.layer4 === 'same' ? '<b>3</b>' : `${24 * 3}`]]; },
+      more: 'Using the same small window everywhere is a <b>convolution</b>. Turn it around and it gets interesting: if you demand that a simple layer moves along with every shift, then a convolution is the <b>only</b> thing it can be. Nobody had to guess the design. The symmetry gives it.',
+      controls: [{ key: 'move4', label: 'Move the bump', min: 0, max: 14, step: 1 }, { type: 'choice', key: 'layer4', label: 'Weights', options: [['own', 'Own ones at every place'], ['same', 'The same window everywhere']] }], sweep: { key: 'move4', path: [0, 14], ms: 4500, whole: true },
+      try: { say: 'move the bump by 5 or more, and make both orders agree.', show: { move4: 8, layer4: 'same' }, ok: s => slide4(s).k >= 5 && slide4(s).off < 1e-9, won: 'Fewer weights, and it works everywhere at once.' } },
   ],
   about: '<p>The order of ideas follows the original: symmetry and groups, staying the same and moving along, five kinds of data, one family of networks, and coarser views. The tile, the letter in both orders, the fish, the bag you can shake, the count of lines and weights, asking from all sides, the drawing with a group and the block builder are additions.</p>',
 });
