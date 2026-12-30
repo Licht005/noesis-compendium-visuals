@@ -15,6 +15,8 @@ const P7 = [[-1.9, 2.9], [-3.1, 2.9], [-2.8, 3.9], [-1.9, 4.3], [-2.8, 1.9], [-1
 const P8 = [[-2, -0.6], [-1.1, 1.1], [-0.4, -1.2], [0.5, 0.4], [1.3, -1.1], [2, 0.9]], E8 = [[0, 1], [0, 2], [1, 3], [2, 3], [2, 4], [3, 5], [4, 5]], h8 = s => [2.4, ...[0, 1, 2, 3].map(i => within(s.free8[i], 0, 2.4)), 0], calm8 = h => { const F = Net.friends(6, E8); return h.map((v, i) => (i % 5 ? Stat.mean(F[i].map(j => h[j])) : v)); }, BEST8 = (() => { let h = [2.4, 1, 1, 1, 1, 0]; for (let i = 0; i < 300; i++) h = calm8(h); return Net.rough(E8, h); })();
 // Step 9: the waves of the town.
 const WAVES9 = Net.eig(Net.laplace(Net.table(TOWN.n, TOWN.E))), w9 = s => { const k = Math.round(within(s.wave9, 0, 21)), w = WAVES9[k], top = Math.max(...w.vec.map(Math.abs)); return { k, ...w, u: w.vec.map(v => v / top), flips: TOWN.E.filter(([i, j]) => w.vec[i] * w.vec[j] < -1e-9).length }; };
+// Step 10: two circles of friends, and lines between them. The computer cuts by the sign of the second wave.
+const TWO = Net.CIRCLES, cut10 = Stat.keep(n => { const E = [...TWO.E, ...TWO.cross.slice(0, n)], w = Net.eig(Net.laplace(Net.table(16, E)))[1], G = n ? w.vec.map(v => +(v > 0)) : Net.pieces(16, E), miss = G.filter((g, i) => g !== TWO.side[i]).length, flip = miss > 8; return { E, hold: Math.max(0, w.value), G: flip ? G.map(g => 1 - g) : G, miss: Math.min(miss, 16 - miss) }; }), c10 = s => cut10(Math.round(within(s.cross10, 0, 24)));
 
 Kit.add({
   id: 'net', tab: 'Dots and lines', title: 'A world of dots and lines',
@@ -86,6 +88,13 @@ Kit.add({
       more: 'The waves are the <b>eigenvectors</b> of the Laplacian, from <a href="../chapter-02/#decompositions">chapter 2</a>, and the roughness of each is its eigenvalue. Any numbers on the net are a sum of such waves. This is the <b>Fourier transform</b> of <a href="../chapter-09/#fourier">chapter 9</a>, for nets. If you turn high waves down, you smooth the numbers. The first networks for graphs learned such filters.',
       controls: [{ key: 'wave9', label: 'Wave', min: 0, max: 21, step: 1, show: x => String(Math.round(x) + 1) }], sweep: { key: 'wave9', path: [0, 21], ms: 9000, whole: true },
       try: { say: 'find the lowest wave that is not simply flat.', show: { wave9: 1 }, ok: s => w9(s).k === 1, won: 'It splits the town into two halves. The next step uses exactly that.' } },
+    { name: 'Find the two groups', title: 'Cut where it is thin', ...DESK,
+      text: 'Two circles of friends, and a few people who know somebody on the other side. The computer does not know who belongs where. It takes the <b>second wave</b> and colours the dots by its sign. Add lines between the circles. When does it get <b>confused</b>?',
+      draw: s => { const q = c10(s); return [...web('w', TWO.P, q.E, { size: 12, w: 2, tone: i => (q.G[i] ? 'k' : 'q') }), dots('x', TWO.P.filter((_, i) => q.G[i] !== TWO.side[i]).concat([[9, 9]]), 'v', { size: 18, hollow: true })]; },
+      rows: s => { const q = c10(s); return [['Holds together', q.hold, { max: 4, col: 'k' }], ['In the wrong group', `<b>${q.miss}</b> of 16`]]; }, worked: 'The first number is the roughness of the second wave. Zero means: two separate pieces.',
+      more: 'This is <b>spectral clustering</b>. For more than two groups you take a few waves as coordinates and run k-means from <a href="../chapter-06/#classical">chapter 6</a>. The number in the first row is called the <b>Fiedler value</b>.',
+      controls: [{ key: 'cross10', label: 'Lines between the circles', min: 0, max: 24, step: 1 }], sweep: { key: 'cross10', path: [0, 12], ms: 5000, whole: true },
+      try: { say: 'add lines until at least four dots land in the wrong group.', show: { cross10: 24 }, ok: s => c10(s).miss >= 4, won: 'With so many lines there are hardly two circles left. The mistake is an honest one.' } },
   ],
   about: '<p>The topics follow the original: nets and their tables, kinds of nets, degree, ways and importance, the Laplacian, waves of a net and groups. The knot, the table you can click, the walks, the ring with far friends, the heights you can pull, the cut you can move, your own net and the block builder are additions.</p>',
 });
