@@ -10,6 +10,8 @@ const PAPER = [[-2.1, 0, 0], [-0.7, 0, 0], [0.7, 0, 0], [2.1, 0, 0], [-0.7, 0, 1
 const WATER = [[0, 0, 0], ...[-52.25, 52.25].map(a => [0.96 * Math.sin(a * RAD), 0, -0.96 * Math.cos(a * RAD)])], w2 = s => { const T = Net.turn3([0.25, 1, 0.3], within(s.spin2, 0, 360) * RAD); return WATER.map(p => V.add(M.mul(T, p), [0, 0, within(s.lift2, -1, 1)])); };
 // Step 3: a cloud of 24 atoms. Everybody talks to all others that are close enough.
 const CLOUD = (() => { const r = Stat.rng(8), P = []; for (let t = 0; P.length < 24 && t < 9000; t++) { const p = Sig.make(3, () => 4.6 * r() - 2.3); if (V.len(p) < 2.4 && P.every(q => Net.gap(p, q) > 1)) P.push(p); } return P; })(), c3 = Stat.keep(cut => { const E = Net.near(CLOUD, cut); return { E, parts: Math.max(...Net.pieces(24, E)) + 1 }; }), cut3 = s => c3(+within(s.cut3, 0.8, 4).toFixed(2));
+// Step 4: eight soft rulers, one for each whole number.
+const MARKS4 = [1, 2, 3, 4, 5, 6, 7, 8], awake4 = Stat.keep(w => { const N = span(1, 8, 280).map(d => Net.rulers(d, MARKS4, w).filter(v => v > 0.5).length); return [Math.min(...N), Math.max(...N)]; }), r4 = s => { const w = +within(s.wide4, 0.1, 2).toFixed(2), d = within(s.dist4, 1, 8); return { w, d, v: Net.rulers(d, MARKS4, w), range: awake4(w) }; };
 
 Kit.add({
   id: 'space', tab: 'In space', title: 'Nets with a place in space',
@@ -37,6 +39,13 @@ Kit.add({
       more: 'Typical cutoffs are 5 or 6 angstrom, about four bonds long. To stop an atom from appearing with a bang when it crosses the border, its message is faded out smoothly towards the cutoff. A sudden step in the energy would mean an endless force.',
       controls: [{ key: 'cut3', label: 'Cutoff', min: 0.8, max: 4, step: 0.05 }], sweep: { key: 'cut3', path: [0.8, 3.6], ms: 5000 },
       try: { say: 'join all into one piece with at most 60 lines.', show: { cut3: 1.6 }, ok: s => { const q = cut3(s); return q.parts === 1 && q.E.length <= 60; }, won: 'All are connected, and hardly any line is wasted.' } },
+    { name: 'Soft rulers', title: 'How a network reads a distance', ...DESK,
+      text: 'One number for a distance is hard to work with. So we ask eight <b>soft rulers</b>: each wakes up when the distance is close to <b>its own mark</b>. The pattern of bars tells the distance. Make them too narrow, and between two marks all of them sleep. Too wide, and all are always awake.',
+      draw: s => { const q = r4(s), P = [-3, 3, 1.2, 2.8]; return [zero('z', P), ...bars('b', q.v, P, 'q', { fill: 0.55 }), ...MARKS4.map((m, i) => tag('t' + i, slot(P, i, 8)[0], 0.85, String(m), { size: 14 })), segs('d', [[-3 + 0.75 * (q.d - 0.5), 1.2], [-3 + 0.75 * (q.d - 0.5), 4.2]], 'k', { w: 2.5 }), path('c', span(0.5, 8.5, 160).map(x => [-3 + 0.75 * (x - 0.5), 1.2 + 2.8 * Net.rulers(x, [Math.round(q.d)], q.w)[0]]), 'v', { w: 1.8, alpha: 0.7 })]; },
+      rows: s => { const q = r4(s); return [['Awake now', q.v.filter(v => v > 0.5).length], ['Awake at any distance', q.range[0] === q.range[1] ? `always ${q.range[0]}` : `${q.range[0]} to ${q.range[1]}`]]; }, worked: 'Awake means more than half of the full height. The pink curve is the nearest ruler.',
+      more: 'These are <b>radial basis functions</b>. The network multiplies the eight numbers by learned weights, and so it can shape any smooth curve over the distance: strong at one, weak at three, whatever helps. You see such a curve grow in step 10.',
+      controls: [{ key: 'dist4', label: 'Distance', min: 1, max: 8, step: 0.1 }, { key: 'wide4', label: 'Width of the rulers', min: 0.1, max: 2, step: 0.05 }], sweep: { key: 'dist4', path: [1, 8], ms: 5000 },
+      try: { say: 'let one or two rulers be awake at every distance, never none and never three.', show: { wide4: 0.5 }, ok: s => { const [a, b] = r4(s).range; return a >= 1 && b <= 2; }, won: 'Each one takes over just when its neighbour falls asleep.' } },
   ],
   about: '<p>The topics follow the original: nets with places, turning, distances with soft rulers, bends and twists, networks that move atoms, higher types, learned energies and docking. The shapes of water and butane use usual textbook values, the energy curve is a simple made-up one of the right kind. The shapes you can bend, the crumpled ring, the key in the pocket, the molecule table and the block builder are additions.</p>',
 });
