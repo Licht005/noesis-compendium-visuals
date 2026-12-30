@@ -9,6 +9,14 @@ const sea3 = Stat.keep((x, y) => { const F = Multi.thing('fish', 10), A = Vision
 const BUMP4 = Sig.make(24, i => [0, 0, 0.35, 0.8, 1, 0.55, 0.2][i] || 0), OWN4 = (() => { const r = Stat.rng(9); return Sig.make(24, () => Sig.make(3, () => 1.6 * r() - 0.8)); })(), slide4 = s => { const k = Math.round(within(s.move4, 0, 14)), f = x => x.map((_, i) => { const w = s.layer4 === 'same' ? [-0.8, 0, 0.8] : OWN4[i]; return w[0] * (x[i - 1] || 0) + w[1] * x[i] + w[2] * (x[i + 1] || 0); }), go = x => x.map((_, i) => x[i - k] || 0), a = f(go(BUMP4)), b = go(f(BUMP4)); return { k, x: go(BUMP4), a, b, off: V.len(V.sub(a, b)) }; };
 // Step 5: five numbers in a bag, in different orders. 'read' goes through them one by one and forgets half each time.
 const BAG5 = [3, 1, 4, 2, 5], ORDERS5 = [[0, 1, 2, 3, 4], [1, 0, 2, 3, 4], [1, 2, 0, 4, 3], [4, 2, 0, 3, 1], [3, 4, 1, 0, 2], [2, 4, 3, 1, 0], [4, 3, 0, 1, 2]], FOLD5 = { read: x => x.reduce((h, v) => h / 2 + v, 0), sum: x => x.reduce((a, b) => a + b, 0), mean: Stat.mean, max: x => Math.max(...x) }, bag5 = s => { const o = ORDERS5[Math.round(within(s.order5, 0, 6))], f = FOLD5[s.how5] || FOLD5.read; return { o, now: f(o.map(i => BAG5[i])), was: f(BAG5) }; };
+// Step 6: five kinds of data, drawn as dots and lines.
+const HOMES6 = {
+  picture: { P: Sig.make(20, i => [-2 + (i % 5), 0.9 + Math.floor(i / 5)]), E: Sig.make(20, i => i).flatMap(i => [...(i % 5 < 4 ? [[i, i + 1]] : []), ...(i < 15 ? [[i, i + 5]] : [])]), may: 'slide it to another place', net: 'network with small windows', eg: 'photos, sound pictures' },
+  bag: { P: [[-1.8, 3.6], [-0.4, 4], [1.5, 3.7], [-2.2, 2.2], [0.2, 2.6], [2, 2.2], [-1, 1.2], [1, 1.1]], E: [], may: 'mix up the order', net: 'one rule per thing, then a sum', eg: 'points of a laser scanner' },
+  sentence: { P: Sig.make(7, i => [-2.7 + 0.9 * i, 2.4 + 0.25 * Math.sin(i)]), E: Sig.make(6, i => [i, i + 1]), may: 'start at another moment', net: 'reads in order, or a transformer', eg: 'text, music, weather' },
+  net: { P: [[-2.4, 3.6], [-1.1, 4.1], [-1.3, 2.6], [0.4, 3], [1.9, 3.9], [2.4, 2.3], [0.9, 1.4], [-1.9, 1.1]], E: [[0, 1], [0, 2], [1, 2], [2, 3], [3, 4], [4, 5], [3, 5], [3, 6], [2, 7]], may: 'give the dots new names', net: 'graph neural network', eg: 'friends, roads, molecules' },
+  skin: (() => { const w = 6, h = 5, P = Sig.make(w * h, k => { const u = k % w / (w - 1) * 2 - 1, v = Math.floor(k / w) / (h - 1) * 2 - 1; return [2.6 * u * (1 - 0.18 * v * v), 2.3 + 1.35 * v + 0.55 * Math.cos(1.7 * u) - 0.3]; }); return { P, E: P.flatMap((_, k) => [...(k % w < w - 1 ? [[k, k + 1]] : []), ...(k + w < w * h ? [[k, k + w]] : []), ...(k % w < w - 1 && k + w < w * h ? [[k, k + w + 1]] : [])]), may: 'bend it without stretching', net: 'measures along the surface', eg: 'faces, the Earth, proteins' }; })(),
+}, home6 = s => HOMES6[s.home6] || HOMES6.picture;
 
 Kit.add({
   id: 'same', tab: 'Same thing', title: 'The same thing, turned around',
@@ -50,6 +58,13 @@ Kit.add({
       more: 'A network for bags does this: put every thing through the same small network, <b>add up</b>, and put the sum through a second network. It is called <b>DeepSets</b>. It can learn any reasonable question about a bag. Points from a laser scanner are such a bag.',
       controls: [{ key: 'order5', label: 'Shake', min: 0, max: 6, step: 1 }, { type: 'choice', key: 'how5', label: 'Rule', options: [['read', 'Read one by one'], ['sum', 'Add up'], ['mean', 'Average'], ['max', 'Largest']] }], sweep: { key: 'order5', path: [0, 6], ms: 5000, whole: true },
       try: { say: 'shake at least three times and still get the answer from before.', show: { order5: 4, how5: 'sum' }, ok: s => { const q = bag5(s); return s.order5 >= 3 && s.how5 !== 'read' && Math.abs(q.now - q.was) < 1e-9; }, won: 'Adding, averaging and taking the largest do not see the order. You will need them again when friends talk to each other.' } },
+    { name: 'Five homes for data', title: 'Where does your data live?', ...DESK,
+      text: 'Before you choose a model, ask: <b>what may I do to the data without changing its meaning?</b> You may slide a photo. You may mix up a bag. You may rename the dots of a net, but its lines must stay. Each answer leads to its own kind of network.',
+      draw: s => { const h = home6(s); return web('w', h.P, h.E, { size: 9, w: 2.4 }); },
+      rows: s => { const h = home6(s); return [['You may', `<b>${h.may}</b>`], ['The network', h.net], ['Examples', h.eg]]; },
+      more: 'The idea of sorting networks by symmetry is called <b>geometric deep learning</b>. A sentence is a special case. Its order matters, so a transformer would treat it like a bag, if we did not add the position of every word.',
+      controls: [{ type: 'choice', key: 'home6', label: 'Data', options: [['picture', 'Picture'], ['bag', 'Bag'], ['sentence', 'Sentence'], ['net', 'Net'], ['skin', 'Surface']] }],
+      try: { say: 'find the home where names do not matter, but who is joined to whom does.', show: { home6: 'net' }, ok: s => s.home6 === 'net', won: 'That is the home of this chapter.' } },
   ],
   about: '<p>The order of ideas follows the original: symmetry and groups, staying the same and moving along, five kinds of data, one family of networks, and coarser views. The tile, the letter in both orders, the fish, the bag you can shake, the count of lines and weights, asking from all sides, the drawing with a group and the block builder are additions.</p>',
 });
