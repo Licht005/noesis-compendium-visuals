@@ -7,6 +7,8 @@ const TOWN = Net.TOWN, news2 = s => { const a = Math.round(within(s.first2, 0, 2
 const P3 = [[-0.6, 2.6], [-2.4, 3.6], [-2.6, 2.3], [-1.9, 1.1], [-0.4, 0.8], [-0.7, 4.4], [1, 2.6], [2.2, 3.4], [3, 2.3]], E3 = [[0, 1], [0, 2], [0, 3], [0, 4], [0, 5], [0, 6], [6, 7], [7, 8]], loud3 = s => { const S = Net.mix(Net.table(9, E3), ['sum', 'mean', 'fair'].includes(s.how3) ? s.how3 : 'sum'), k = Math.round(within(s.rounds3, 0, 8)); let x = Array(9).fill(1); for (let i = 0; i < k; i++) x = M.mul(S, x); return { x, k, top: Math.max(...x) }; };
 // Step 4: one layer as a product of two tables, for a small net with five dots.
 const E4 = [[0, 1], [0, 2], [1, 2], [2, 3], [3, 4]], S4 = Net.mix(Net.table(5, E4)), t4 = s => { const H = [[within(s.first4, 0, 9), 1], [2, 0], [4, 3], [0, 6], [1, 8]], i = Math.round(within(s.row4, 0, 4)); return { H, i, Z: M.mul(S4, H) }; };
+// Step 5: two circles of friends, but only one name in each is known. A network with two layers learns from these two.
+const TWO = Net.CIRCLES, E5 = [...TWO.E, ...TWO.cross.slice(0, 5)], LOG5 = Net.learn(Net.table(16, E5), [[6, 0], [10, 1]], { steps: 60, rate: 0.12, seed: 6 }), l5 = s => { const t = Math.round(within(s.train5, 0, 60)), { p, loss } = LOG5[t]; return { t, p, loss, right: p.filter((v, i) => +(v > 0.5) === TWO.side[i]).length }; };
 
 Kit.add({
   id: 'pass', tab: 'Pass it on', title: 'Pass it on',
@@ -42,6 +44,13 @@ Kit.add({
       more: 'The full layer is <i>H′ = σ(Â · H · W)</i>. Â is the left table, H the numbers of the dots, W a table that is <b>learned</b> and the same for all dots, and σ bends the result, for example by setting negative numbers to zero. For the last two parts you can build a circuit below.',
       controls: [{ key: 'first4', label: 'First number of dot A', min: 0, max: 9, step: 1 }],
       try: { say: 'click the row of a dot that does not hear A at all.', show: { row4: 4 }, ok: s => S4[Math.round(within(s.row4, 0, 4))][0] === 0, won: 'Now change A with the slider. This row does not care.' } },
+    { name: 'Learn from two names', title: 'Two are known, fourteen are not', ...DESK,
+      text: 'A club has two circles. You asked only <b>two</b> people (ringed) which circle they belong to. A small network with two layers learns from these two and guesses the rest. It knows nothing about the others except <b>who their friends are</b>. Press Play. This is real training, in your browser.',
+      draw: s => { const q = l5(s); return [segs('l', E5.flatMap(([a, b]) => [TWO.P[a], TWO.P[b]]), 'soft', { w: 1.8, alpha: 0.7 }), { ...dots('d', TWO.P, 'q', { size: 12 }), to: 'k', mix: q.p }, dots('m', [TWO.P[6], TWO.P[10]], 'ink', { size: 18, hollow: true })]; },
+      rows: s => { const q = l5(s); return [['Right', q.right, { max: 16, col: 'k' }], ['Error on the two', q.loss, { max: 1, col: 'v' }]]; },
+      more: 'Learning from few names and many lines is called <b>semi-supervised</b>. It works because friends are often alike. If people in your net mostly know people who are <b>different</b> from them, averaging does harm, and you need other rules. The weights start at random. With an unlucky start, one or two dots near the middle stay wrong.',
+      controls: [{ key: 'train5', label: 'Training steps', min: 0, max: 60, step: 1 }], sweep: { key: 'train5', path: [0, 25], ms: 3500, whole: true },
+      try: { say: 'train until all 16 are right.', show: { train5: 60 }, ok: s => l5(s).right === 16, won: 'Two answers were enough, because the net did the rest.' } },
   ],
   about: '<p>The topics follow the original: message passing, graph convolution, asking a few friends, what sums and averages can tell apart, over-smoothing, shrinking a net, several kinds of lines and missing lines. The round you can stop, the hub that shouts, the training from two names, the bags, the pairs of nets, the map of capitals, the net you teach with taps and the block builder are additions.</p>',
 });
