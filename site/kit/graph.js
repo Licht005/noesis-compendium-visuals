@@ -56,5 +56,9 @@ const Net = {
     const b = M.mul(S, e), gv = v.map((_, j) => b.reduce((s, x, i) => s + x * H[i][j], 0)), gW = M.mul(S, H.map((h, i) => h.map((x, j) => b[i] * v[j] * (1 - x * x))));
     return { p, gW, gv, loss };
   },
+
+  // Scores of neighbours N for a dot h, before softmax. GAT bends the finished sum, GATv2 bends first and then adds up. W is a table for both arrows together.
+  leaky: x => (x < 0 ? 0.2 * x : x),
+  score: (h, N, W, a, late = true) => N.map(x => { const z = M.mul(W, [...h, ...x]); return late ? Net.leaky(V.dot(a, z)) : V.dot(a, z.map(Net.leaky)); }),
 };
 if (typeof module !== 'undefined') module.exports = { Net };
