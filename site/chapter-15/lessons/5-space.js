@@ -14,6 +14,8 @@ const CLOUD = (() => { const r = Stat.rng(8), P = []; for (let t = 0; P.length <
 const MARKS4 = [1, 2, 3, 4, 5, 6, 7, 8], awake4 = Stat.keep(w => { const N = span(1, 8, 280).map(d => Net.rulers(d, MARKS4, w).filter(v => v > 0.5).length); return [Math.min(...N), Math.max(...N)]; }), r4 = s => { const w = +within(s.wide4, 0.1, 2).toFixed(2), d = within(s.dist4, 1, 8); return { w, d, v: Net.rulers(d, MARKS4, w), range: awake4(w) }; };
 // Step 5: three atoms, two equal bonds and the bend between them.
 const b5 = s => { const g = within(s.bend5, 60, 180), C = [0, 3.1], one = f => [1.7 * f * Math.sin(g / 2 * RAD), -1.7 * Math.cos(g / 2 * RAD)], A = V.add(C, one(-1)), B = V.add(C, one(1)); return { g, C, A, B, ends: 2 * Math.sin(g / 2 * RAD), pull: 2 * Math.cos(g / 2 * RAD) }; };
+// Step 6: the twist in the middle of butane.
+const tw6 = s => { const g = within(s.twist6, 0, 360), P = BUTANE(g); return { g, P, ends: Net.gap(P[0], P[3]) }; };
 
 Kit.add({
   id: 'space', tab: 'In space', title: 'Nets with a place in space',
@@ -55,6 +57,13 @@ Kit.add({
       more: 'Water is bent by about 104.5 degrees. Carbon dioxide has the same pattern of three atoms, but is straight. <b>DimeNet</b> passes the angle between two lines along with the messages. The distance from end to end would give the angle away too, if the cutoff is long enough to see it.',
       controls: [{ key: 'bend5', label: 'Bend', min: 60, max: 180, step: 1, show: x => Math.round(x) + '°' }], sweep: { key: 'bend5', path: [60, 165], ms: 4500 },
       try: { say: 'make the two pulls cancel each other completely.', show: { bend5: 180 }, ok: s => b5(s).g >= 179.5, won: 'Straight, like carbon dioxide. No side is more negative.' } },
+    { name: 'The twist', title: 'Four atoms can turn like a screw', ...CAM, r: 2.7, c: [0, 0, 0.3],
+      text: 'Back to butane. Turn one half against the other around the <b>middle bond</b>. All bonds keep their length and all bends stay as they are. Still the shape changes from curled up to stretched out. This third number is the <b>twist</b>. Long proteins fold by such turns.',
+      draw: s => mol('m', tw6(s).P, BONDS, KIND, { hue: i => (i === 0 || i === 3 ? 'k' : HUE[KIND[i]]) }),
+      rows: s => { const q = tw6(s); return [['Bonds and bends', 'unchanged'], ['Orange ends', q.ends, { max: 4.5, col: 'k' }]]; }, worked: 'In angstrom.',
+      more: 'Length, bend and twist: with these three you can build any molecule, atom by atom. <b>SphereNet</b> uses the twist too. Without its sign, a molecule and its <b>mirror image</b> look the same. For the body they are not: often only one of the two hands fits.',
+      controls: [{ key: 'twist6', label: 'Twist', min: 0, max: 360, step: 5, show: x => Math.round(x) + '°' }], sweep: { key: 'twist6', path: [0, 150], ms: 5000 },
+      try: { say: 'bring the two orange atoms as far apart as they can get.', show: { twist6: 180 }, ok: s => Math.abs(tw6(s).g - 180) <= 2.5, won: 'Stretched out. That is the shape butane likes best.' } },
   ],
   about: '<p>The topics follow the original: nets with places, turning, distances with soft rulers, bends and twists, networks that move atoms, higher types, learned energies and docking. The shapes of water and butane use usual textbook values, the energy curve is a simple made-up one of the right kind. The shapes you can bend, the crumpled ring, the key in the pocket, the molecule table and the block builder are additions.</p>',
 });
