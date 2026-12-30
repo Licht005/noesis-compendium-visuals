@@ -115,6 +115,14 @@ Kit.add({
       $('spin15').onclick = () => { cancelAnimationFrame(raf); const t0 = performance.now(), end = TAU / n; const tick = t => { if (!$('star15')) return; const u = within((t - t0) / 1400, 0, 1); a = u < 1 ? end * u * u * (3 - 2 * u) : 0; draw(); if (u < 1) raf = requestAnimationFrame(tick); else $('tell15').textContent = n === 1 ? 'A full turn. That always fits.' : `Turned by ${n2(360 / n, 0)}°. Did anything change?`; }; raf = requestAnimationFrame(tick); };
       tell(); return () => { if ($('star15')) draw(); };
     } },
+  builder: {
+    inputs: { x: { name: 'Bag', cls: 'q', about: 'Three numbers in no special order.', get: s => s.ps }, w: { name: 'Weights', cls: 'k', about: 'One weight for each place.', get: s => s.um }, R: { name: 'Turn', cls: 'k', about: 'A matrix that turns an arrow.', get: s => s.Q }, v: { name: 'Arrow', cls: 'q', about: 'An arrow with two numbers.', get: s => s.ar }, c: { name: 'Twice', cls: 'v', about: 'A layer that makes every arrow twice as long.', get: s => s.two } },
+    vary: ['ps', 'um', 'Q', 'ar', 'two'], blocks: ['square', 'sum', 'dot', 'matmul', 'scale', 'length', 'sub', 'max'],
+    tasks: [
+      { name: 'Read a bag', say: 'Square every number of the bag, then add up. The order must not matter.', goal: s => s.ps.reduce((a, b) => a + b * b, 0), recipe: { q: ['square', 'x'], a: ['sum', 'q'], o: ['out', 'a'] }, remove: ['a'], done: 'The same rule for each, then a sum. That is DeepSets in two blocks.' },
+      { name: 'Turn, then layer', say: 'Turn the arrow, then make it twice as long. Afterwards, try it the other way round: the result is the same.', goal: s => V.scale(s.two, M.mul(s.Q, s.ar)), recipe: { t: ['matmul', 'R', 'v'], l: ['scale', 'c', 't'], o: ['out', 'l'] }, remove: ['l'], done: 'Stretching moves along with turning. This layer is equivariant.' },
+      { name: 'Is this a real turn?', say: 'A turn keeps the length. Take the length after the matrix, minus the length before.', goal: s => V.len(M.mul(s.Q, s.ar)) - V.len(s.ar), recipe: { t: ['matmul', 'R', 'v'], a: ['length', 't'], b: ['length', 'v'], d: ['sub', 'a', 'b'], o: ['out', 'd'] }, remove: ['b'], done: 'Zero means: the length stays. It is invariant.' },
+    ] },
   about: '<p>The order of ideas follows the original: symmetry and groups, staying the same and moving along, five kinds of data, one family of networks, and coarser views. The tile, the letter in both orders, the fish, the bag you can shake, the count of lines and weights, asking from all sides, the drawing with a group and the block builder are additions.</p>',
 });
 }
