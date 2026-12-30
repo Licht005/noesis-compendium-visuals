@@ -7,6 +7,9 @@ const run1 = Stat.keep(I => Neuro.fire(() => I, TIME)), amp = s => within(s.cur,
 const peak3 = s => 10 * Math.exp(-within(s.gap, 0, 40) / within(s.leak, 5, 30)) + 10;
 // Step 4: eighty cells that push and twenty that hold back.
 const HUM4 = Sig.noise(1000, 1, 8), run4 = Stat.keep(g => Neuro.fire(i => (0.45 * (80 - 20 * g) + 42 * HUM4[i]) / 10, 500));
+// Step 5: every strength that would give the same number of spikes in this window.
+const count5 = (I, ms) => { const f = Neuro.first(I); return ms < f ? 0 : 1 + Math.floor((ms - f) / (1000 / Neuro.rate(I)) + 1e-9); }, range5 = s => { const n = count5(s.push, s.view), L = span(1.5, 4, 250).filter(I => count5(I, s.view) === n); return [n, Math.min(...L, s.push), Math.max(...L, s.push)]; };
+const DIRS = [['right', 0, 'q'], ['up', 90, 'k'], ['left', 180, 'v'], ['down', 270, 'soft']], bell6 = (d, c) => 20 + 15 * Math.cos((d - c) * Math.PI / 180);
 Kit.add({
   id: 'spikes', tab: 'Neurons', title: 'How a neuron talks',
   intro: 'A cell in your brain has only one word: a short electric click, called a spike. No loud ones, no quiet ones. In this lesson you make a cell fire, find out how clicks can still say a lot, and see what happens when many cells speak at once.',
@@ -40,6 +43,13 @@ Kit.add({
       more: 'That a cell uses the same messenger at all its ends is called <b>Dale’s law</b>. Pushing cells use glutamate, braking cells mostly GABA. In a table of weights it means: all the outgoing weights of one cell have the <b>same sign</b>. Artificial networks ignore this. When the balance fails in a real brain, a seizure can follow.',
       controls: [{ key: 'hold', label: 'Strength of a brake', min: 0, max: 6, step: 0.1, show: x => `${n2(x, 1)} times` }], sweep: { key: 'hold', path: [0, 6], ms: 5000 },
       try: { say: 'find brakes that leave between 1 and 8 spikes.', show: { hold: 3.4 }, ok: s => { const n = run4(+within(s.hold, 0, 6).toFixed(1)).spikes.length; return n >= 1 && n <= 8; }, won: 'Push and brake nearly cancel, and small wobbles decide when it fires. That is how real cortex cells look.' } },
+    { name: 'Count or clock', title: 'The first click says a lot', ...DESK,
+      text: 'How strong is the light? You could <b>count</b> the clicks for a while. That takes time. But a strong light also makes the <b>first</b> click come sooner. So one click and a clock are enough. Shorten the time you look (pink) and compare the two ways.',
+      draw: s => { const I = within(s.push, 1.6, 4), ms = within(s.view, 5, 200), { spikes } = run1(+I.toFixed(1)), f = Neuro.first(I); return [slab('w', [X1(0), X1(ms), 1.4, 3.6], 'v', { alpha: 0.9 }), path('z', [[-3.3, 1.7], [3.3, 1.7]], 'soft', { w: 1.6 }), sticks('s', spikes, 200, 1.7, 3, 'q'), segs('f', [[X1(f), 1.7], [X1(f), 3.3]], 'k', { w: 5 }), word('ft', X1(f), 3.85, 'first click', 'k', { align: 'left', size: 14 }), dots('h', [[X1(ms), 2.5]], 'v', { size: 7, grab: 'view' }), tag('wt', -3.3, 1.1, 'what you have seen so far', { size: 13, align: 'left' }), ...clock('c', 200, [0, 50, 100, 150, 200], 0.6)]; },
+      rows: s => { const I = within(s.push, 1.6, 4), ms = within(s.view, 5, 200), [n, lo, hi] = range5({ push: I, view: ms }); return [['Counting says', n ? `${n2(lo, 1)} to ${n2(hi, 1)} nA` : 'nothing yet'], ['The first click says', Neuro.first(I) <= ms ? `<b>${n2(I, 1)} nA</b>` : 'nothing yet']]; }, worked: 'The cell here has no noise. In a real one, the first click is only a good hint.',
+      more: 'You recognise a face in about a tenth of a second. Many cells have sent only one or two spikes by then, so counting alone would be too slow. Codes that use <b>when</b> a spike comes are called temporal codes. In the hippocampus, cells even use <b>where in a slow wave</b> their spike falls to tell where the animal is.',
+      controls: [{ key: 'push', label: 'Strength of the light', min: 1.6, max: 4, step: 0.1, show: x => `${n2(x, 1)} nA` }, { key: 'view', label: 'Time you look', min: 5, max: 200, step: 1, show: x => `${n2(x)} ms`, drag: p => (p[0] + 3.3) / 6.6 * 200 }], sweep: { key: 'view', path: [5, 200], ms: 5000 },
+      try: { say: 'look for 25 ms or less, but still catch the first click.', show: { push: 2.5, view: 20 }, ok: s => s.view <= 25 && Neuro.first(within(s.push, 1.6, 4)) <= s.view, won: 'After this short time, counting leaves a wide range open. The clock does not.' } },
   ],
   lab: {
     html: `<div class="split"><div><h2>What does this cell like?</h2><p>You are listening to one cell in the visual cortex. Move the bar over the screen and turn it. The cell fires when the bar lies at the <b>right place</b> with the <b>right tilt</b>. When you think you have found its favourite, press the button.</p>
