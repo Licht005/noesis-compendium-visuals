@@ -9,6 +9,8 @@ const KIND4 = { both: ['Friends', 'both ways', 'friendships, bonds between atoms
 const TOWN = Net.TOWN, f5 = s => { const a = Math.round(within(s.from5, 0, 21)), D = Net.far(TOWN.n, TOWN.E, a), r = Math.round(within(s.reach5, 0, 9)); return { a, D, r, all: Math.max(...D), got: D.filter(d => d <= r).length }; }, SHADE5 = ['k', 'v', 'q'];
 // Step 6: 40 people in a ring know two neighbours on each side. Some lines are added across.
 const world6 = Stat.keep(n => { const r = Stat.rng(4), E = Sig.make(40, i => i).flatMap(i => [[i, (i + 1) % 40], [i, (i + 2) % 40]]), X = []; while (X.length < n) { const a = Math.floor(40 * r()), b = Math.floor(40 * r()); if (Math.min((a - b + 40) % 40, (b - a + 40) % 40) > 5) X.push([a, b]); } const D = Sig.make(40, i => Net.far(40, [...E, ...X], i)); return { E, X, mean: D.flat().reduce((a, b) => a + b, 0) / (40 * 39), far: Math.max(...D.flat()) }; }), w6 = s => world6(Math.round(within(s.short6, 0, 20)));
+// Step 7: a star on the left, a close group on the right, two more people below, and M in the middle.
+const P7 = [[-1.9, 2.9], [-3.1, 2.9], [-2.8, 3.9], [-1.9, 4.3], [-2.8, 1.9], [-1.9, 1.6], [1.4, 2.9], [2, 4], [3.1, 3.8], [3.1, 2.4], [2.1, 1.9], [-0.2, 2.6], [-0.1, 1.5], [0.6, 0.7]], E7 = [[0, 1], [0, 2], [0, 3], [0, 4], [0, 5], [0, 11], ...[6, 7, 8, 9, 10].flatMap((i, k, L) => L.slice(k + 1).map(j => [i, j])), [6, 11], [11, 12], [12, 13]], RANK7 = (() => { const A = Net.table(14, E7); return { count: Net.degrees(A), between: Net.between(14, E7), fame: Net.fame(A) }; })(), r7 = s => { const v = RANK7[s.by7] || RANK7.count, top = Math.max(...v); return { v: v.map(x => x / top), best: v.indexOf(top) }; };
 
 Kit.add({
   id: 'net', tab: 'Dots and lines', title: 'A world of dots and lines',
@@ -58,6 +60,13 @@ Kit.add({
       more: 'Real friendships look like this: many near ones and a few far ones. So any two people are often only a handful of steps apart, "six degrees of separation". In many nets there are also a few dots with a huge number of lines. They are called <b>hubs</b>, like large airports.',
       controls: [{ key: 'short6', label: 'Far friendships', min: 0, max: 20, step: 1 }], sweep: { key: 'short6', path: [0, 20], ms: 5000, whole: true },
       try: { say: 'bring the average down to 3.1, with at most 12 far friendships.', show: { short6: 11 }, ok: s => s.short6 <= 12.4 && w6(s).mean <= 3.1, won: 'A dozen lines on top of eighty, and two steps less for everybody.' } },
+    { name: 'Who is important?', title: 'It depends on what you ask', ...DESK,
+      text: 'Who matters most in this group? The one with the <b>most friends</b>? The one with <b>important friends</b>? Or somebody quiet in the middle, through whom <b>every message</b> has to pass? Three questions, three answers. The bigger the dot, the more important.',
+      draw: s => { const q = r7(s); return web('w', P7, E7, { size: i => 7 + 14 * q.v[i], w: 2.4, tone: i => (i === q.best ? 'k' : 'q') }); },
+      rows: s => { const q = r7(s); return [['Winner has', `${RANK7.count[q.best]} friends`], ['Messages through it', n2(RANK7.between[q.best], 1)]]; }, worked: 'The second row counts pairs of others whose shortest way leads through the winner.',
+      more: 'The three measures are called <b>degree</b>, <b>eigenvector</b> and <b>betweenness</b> centrality. The second one goes round in circles: my value is the sum of my friends\' values. Start with ones, add up again and again, and it settles. Google\'s <b>PageRank</b> works like this for web pages with links that point one way.',
+      controls: [{ type: 'choice', key: 'by7', label: 'Important means', options: [['count', 'Many friends'], ['fame', 'Important friends'], ['between', 'In between']] }],
+      try: { say: 'find the measure by which the quiet dot in the middle, with only three friends, wins.', show: { by7: 'between' }, ok: s => { return r7(s).best === 11; }, won: 'Take it away, and the groups never hear from each other again.' } },
   ],
   about: '<p>The topics follow the original: nets and their tables, kinds of nets, degree, ways and importance, the Laplacian, waves of a net and groups. The knot, the table you can click, the walks, the ring with far friends, the heights you can pull, the cut you can move, your own net and the block builder are additions.</p>',
 });
