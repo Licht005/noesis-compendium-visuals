@@ -125,6 +125,7 @@ Kit.add({
     vary: ['bin', 'wid', 'low', 'xf', 'vf', 'dt', 'noise', 'act', 'pred'], blocks: ['times', 'add', 'sub', 'scale', 'square', 'mean', 'dot'],
     tasks: [
       { name: 'From a word to a movement', say: 'Multiply the bin by the width and add the lowest value.', goal: s => s.bin * s.wid + s.low, recipe: { m: ['times', 'b', 'w'], y: ['add', 'm', 'l'], o: ['out', 'y'] }, remove: ['m'], done: 'Bin 200 means three centimetres forward. The model said a word, and the hand moves.' },
+      { name: 'One step of the flow', say: 'Scale the direction with the step and add it to the plan so far.', goal: s => V.add(V.scale(s.dt, s.vf), s.xf), recipe: { m: ['scale', 'h', 'v'], y: ['add', 'm', 'x'], o: ['out', 'y'] }, remove: ['y'], done: 'Ten such steps turn noise into a movement.' },
     ] },
   code: s => `import numpy as np
 rng = np.random.default_rng(0)
