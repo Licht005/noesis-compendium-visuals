@@ -1,6 +1,8 @@
 {
 // Step 1: light travels 0.3 metres in a billionth of a second. It has to go there and back.
 const NANO = 0.299792, wait1 = s => 2 * within(s.wall1, 5, 100) / NANO;
+// Step 2: two cameras. The picture is about 500 pixels "deep", and a match can be off by a quarter of a pixel.
+const blur2 = s => { const z = within(s.far2, 5, 100), b = within(s.base2, 0.1, 2); return { z, b, d: 500 * b / z, off: z * z / (500 * b) * 0.25 }; };
 Kit.add({
   id: 'sense', tab: 'Where am I?', title: 'Where am I, and what is around me?',
   intro: 'Close your eyes and walk across your room. After three steps you put your hands out. A machine that moves has the same problem: it must know where things are, how fast they come closer, and how sure it can be. This lesson gives it ears for light, two eyes and a memory of places.',
@@ -13,6 +15,13 @@ Kit.add({
       more: 'The rule is <i>distance = speed of light × time ÷ 2</i>. A laser that turns round and round collects several hundred thousand such points every second. The result is a <b>point cloud</b>: exact places in space, but without colours, and thinner the further away things are. A car that parks uses the same trick with sound, which is almost a million times slower and therefore easier to time.',
       controls: [{ key: 'wall1', label: 'Distance to the wall, m', min: 5, max: 100, step: 1 }], sweep: { key: 'wall1', path: [5, 100], ms: 4000 },
       try: { say: 'let the echo come back after 200 billionths of a second.', show: { wall1: 30 }, ok: s => Math.abs(wait1(s) - 200) < 4, won: '30 metres there and 30 back.' } },
+    { name: 'Two eyes, far away', title: 'Good up close, poor in the distance', ...DESK,
+      text: 'Two cameras see a thing at slightly different places. The nearer it is, the larger the <b>difference</b>. But far away the difference shrinks to a few pixels, and a tiny slip becomes many metres. The pink bar shows where the thing <b>may be</b>. Move it away. Then put the cameras further apart.',
+      draw: s => { const q = blur2(s), X = z => -2.9 + 6 * Math.min(1.02, z / 100), y = 2.6, h = 0.25 + q.b * 0.45; return [segs('r', [[-2.9, y + h], [X(q.z), y], [-2.9, y - h], [X(q.z), y]], 'q', { w: 2, alpha: 0.6 }), dots('c', [[-2.9, y + h], [-2.9, y - h]], 'q', { size: 9 }), slab('e', [X(Math.max(0, q.z - q.off)), X(q.z + q.off) + 0.03, y - 0.32, y + 0.32], 'v', { alpha: 2 }), dots('p', [[X(q.z), y]], 'k', { size: 8 }), path('a', [[-2.9, 0.9], [3.1, 0.9]], 'soft', { w: 1.3 }), ...[0, 25, 50, 75, 100].map(v => tag('m' + v, X(v), 0.6, v + ' m', { size: 12 }))]; },
+      rows: s => { const q = blur2(s); return [['Difference between the eyes', `${n2(q.d, 1)} pixels`], ['May be off by', `<b>${n2(q.off, 1)} m</b>`]]; }, worked: 'If the match is wrong by a quarter of a pixel.',
+      more: 'You met the rule in <a href="../chapter-08/">chapter 8</a>: <i>depth = focal length × distance of the eyes ÷ difference</i>. The mistake grows with the <b>square</b> of the depth: twice as far, four times as wrong. White walls and repeating patterns are hard as well, because there is nothing to match. One eye alone can also guess depth from experience, but only roughly, and it cannot tell a toy car nearby from a real one far away by geometry.',
+      controls: [{ key: 'far2', label: 'Distance, m', min: 5, max: 100, step: 1 }, { key: 'base2', label: 'Between the eyes, m', min: 0.1, max: 2, step: 0.02 }], sweep: { key: 'far2', path: [5, 100], ms: 4500 },
+      try: { say: 'know a thing 50 m away to within 1 m.', show: { far2: 50, base2: 1.6 }, ok: s => { const q = blur2(s); return q.z >= 50 && q.off < 1; }, won: 'Eyes as wide as a car. That is why cars carry them behind the windscreen, far apart, or use a laser as well.' } },
   ],
   lab: {
     html: `<div class="split"><div><h2>Find the door in the dark</h2><p>You are a robot in a dark room. <b>Tap</b> anywhere to send three beams that way. Every echo leaves a dot. Somewhere in the wall is a door. A beam that goes through it does not come back. Can you find it with few beams?</p><p><button id="room14" class="solid">New room</button> <button id="spin14" class="quiet">Let the computer sweep</button> <button id="lamp14" class="quiet">Light on</button></p><div class="row"><span>Beams used</span><span></span><span id="used14"></span></div><p id="say14" aria-live="polite"></p></div>
