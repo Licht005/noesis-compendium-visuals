@@ -12,6 +12,8 @@ const ALIKE4 = [0.31, 0.27, 0.23, 0.12, 0.06, 0.02], share4 = s => Learn.softmax
 const pick5 = Stat.keep((lead, others) => Multi.pick(lead, others), 600);
 // Step 6: a photo that shows two things, and four captions.
 const PHOTO6 = Vision.sea(30, { boats: [{ x: 0.4, y: 0.76, s: 0.6 }] }).rgb, SAYS6 = [['a boat', 5], ['the sun', 4.7], ['a cat', -3.5], ['a house', -4]], says6 = s => (s.exam === 'one' ? Learn.softmax(SAYS6.map(q => q[1])) : SAYS6.map(q => Learn.sigmoid(q[1])));
+// Step 7: a photo, its caption and a wrong caption.
+const YES7 = [-1.6, 2.6], NO7 = [1.7, 1.7], sad7 = s => Math.max(0, V.len(V.sub(s.me, YES7)) ** 2 - V.len(V.sub(s.me, NO7)) ** 2 + within(s.gap, 0, 6));
 Kit.add({
   id: 'match', tab: 'One map', title: 'One map for words and pictures',
   intro: 'You see a cup, you hear the word "cup", and you think of the same thing. How can a computer do that? It draws one big map and puts pictures and words that belong together at the same place. Then a word can find a photo, even one that nobody has ever labelled.',
@@ -61,6 +63,13 @@ Kit.add({
       more: 'The first exam is the softmax of CLIP, the second a sigmoid, used by <b>SigLIP</b>. There is also a practical gain. A softmax needs the whole pile at once. With yes or no, every pair can be worked out alone, so the computers have to talk less, and smaller piles work well too.',
       controls: [{ type: 'choice', key: 'exam', label: 'Exam', options: [['one', 'Pick one'], ['each', 'Yes or no for each']] }],
       try: { say: 'give both right captions more than 90%.', show: { exam: 'each' }, ok: s => { const p = says6(s); return p[0] > 0.9 && p[1] > 0.9; }, won: 'On the web, captions are messy, and several often fit.' } },
+    { name: 'Push and pull', title: 'Nearer to this one than to that one', ...DESK, hint: 'Drag the black point.',
+      text: 'An older game uses only <b>three</b> things: a photo (black), its caption (blue) and a wrong one (orange). The photo should be nearer to the right caption, and not just a little: by a <b>margin</b>. The dashed line shows where that is reached. There the pull stops. Drag the photo across it.',
+      draw: s => { const l = sad7(s), m = within(s.gap, 0, 6), d = V.sub(NO7, YES7), L = V.len(d), u = V.scale(1 / L, d), t = (V.dot(NO7, NO7) - V.dot(YES7, YES7) - m) / (2 * L), p = V.scale(t, u), w = [-u[1], u[0]], a = V.dot([0, 2.2], w), me = [within(s.me[0], -3.2, 3.2), within(s.me[1], 0.2, 4.4)], g = V.sub(V.scale(2, V.sub(me, YES7)), V.scale(2, V.sub(me, NO7))), stop = V.sub(me, V.scale(0.9 / Math.max(1e-9, V.len(g)), g)); return [path('e', [V.add(p, V.scale(a - 2.1, w)), V.add(p, V.scale(a + 2.1, w))], 'soft', { w: 2, dash: [6, 6] }), segs('y', [me, YES7], 'q', { w: 2 }), segs('n', [me, NO7], 'k', { w: 2 }), dots('dy', [YES7], 'q', { size: 11 }), dots('dn', [NO7], 'k', { size: 11 }), ...(l > 0 ? [arrow('g', me, stop, 'v', '', { w: 5 })] : []), dots('me', [me], 'ink', { size: 10, grab: 'me' }), tag('ty', YES7[0], YES7[1] + 0.4, '"a fish"', { size: 14, col: 'q' }), tag('tn', NO7[0], NO7[1] - 0.4, '"a cup"', { size: 14, col: 'k' })]; },
+      rows: s => [['Mistake (loss)', sad7(s), { max: 14, col: 'v' }]], worked: 'loss = distance² to the right one − distance² to the wrong one + margin, but never below 0',
+      more: 'This is the <b>triplet loss</b>. It needs well chosen wrong examples: if they are too easy, the loss is zero and nothing is learned. The big pile of the last steps finds the hard ones by itself. Triplets are still used to compare faces.',
+      controls: [{ key: 'gap', label: 'Margin', min: 0, max: 6, step: 0.5 }],
+      try: { say: 'bring the mistake to 0 with a margin of 3 or more.', show: { gap: 3, me: [-1.5, 2.5] }, ok: s => s.gap >= 3 && sad7(s) === 0, won: 'Satisfied. From here the photo is left in peace.' } },
   ],
   lab: {
     html: `<div class="split"><div><h2>Be the training</h2><p>Five pictures and five words lie on a round map. <b>Drag</b> them so that each picture lies on its word, with the pairs as far from each other as possible. The mistake is the same one that CLIP uses. How low can you get?</p><p><button id="nudge13" class="solid">Let the computer go on</button> <button id="mix13" class="quiet">Shuffle</button></p><div id="score13" style="margin-top:14px"></div><p id="tell13" aria-live="polite"></p></div>
