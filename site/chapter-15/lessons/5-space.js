@@ -12,6 +12,8 @@ const WATER = [[0, 0, 0], ...[-52.25, 52.25].map(a => [0.96 * Math.sin(a * RAD),
 const CLOUD = (() => { const r = Stat.rng(8), P = []; for (let t = 0; P.length < 24 && t < 9000; t++) { const p = Sig.make(3, () => 4.6 * r() - 2.3); if (V.len(p) < 2.4 && P.every(q => Net.gap(p, q) > 1)) P.push(p); } return P; })(), c3 = Stat.keep(cut => { const E = Net.near(CLOUD, cut); return { E, parts: Math.max(...Net.pieces(24, E)) + 1 }; }), cut3 = s => c3(+within(s.cut3, 0.8, 4).toFixed(2));
 // Step 4: eight soft rulers, one for each whole number.
 const MARKS4 = [1, 2, 3, 4, 5, 6, 7, 8], awake4 = Stat.keep(w => { const N = span(1, 8, 280).map(d => Net.rulers(d, MARKS4, w).filter(v => v > 0.5).length); return [Math.min(...N), Math.max(...N)]; }), r4 = s => { const w = +within(s.wide4, 0.1, 2).toFixed(2), d = within(s.dist4, 1, 8); return { w, d, v: Net.rulers(d, MARKS4, w), range: awake4(w) }; };
+// Step 5: three atoms, two equal bonds and the bend between them.
+const b5 = s => { const g = within(s.bend5, 60, 180), C = [0, 3.1], one = f => [1.7 * f * Math.sin(g / 2 * RAD), -1.7 * Math.cos(g / 2 * RAD)], A = V.add(C, one(-1)), B = V.add(C, one(1)); return { g, C, A, B, ends: 2 * Math.sin(g / 2 * RAD), pull: 2 * Math.cos(g / 2 * RAD) }; };
 
 Kit.add({
   id: 'space', tab: 'In space', title: 'Nets with a place in space',
@@ -46,6 +48,13 @@ Kit.add({
       more: 'These are <b>radial basis functions</b>. The network multiplies the eight numbers by learned weights, and so it can shape any smooth curve over the distance: strong at one, weak at three, whatever helps. You see such a curve grow in step 10.',
       controls: [{ key: 'dist4', label: 'Distance', min: 1, max: 8, step: 0.1 }, { key: 'wide4', label: 'Width of the rulers', min: 0.1, max: 2, step: 0.05 }], sweep: { key: 'dist4', path: [1, 8], ms: 5000 },
       try: { say: 'let one or two rulers be awake at every distance, never none and never three.', show: { wide4: 0.5 }, ok: s => { const [a, b] = r4(s).range; return a >= 1 && b <= 2; }, won: 'Each one takes over just when its neighbour falls asleep.' } },
+    { name: 'The bend', title: 'Same bonds, another molecule', ...DESK,
+      text: 'Both bonds keep their length. If the network sees only the <b>bonds</b>, it notices nothing while you bend. But a lot changes! In each bond the middle atom pulls electrons to itself. When bent, the two pulls <b>add up</b> (pink), and one side of the molecule is a little negative. That makes water drops stick together.',
+      draw: s => { const q = b5(s), O = [0, 1.05]; return [segs('e', [q.C, q.A, q.C, q.B], 'soft', { w: 6, alpha: 0.6 }), dots('c', [q.C], 'v', { size: 20 }), dots('a', [q.A], 'q', { size: 14 }), dots('b', [q.B], 'q', { size: 14 }), path('g', span(-q.g / 2, q.g / 2, 30).map(a => V.add(q.C, [0.55 * Math.sin(a * RAD), -0.55 * Math.cos(a * RAD)])), 'k', { w: 3 }), tag('gt', 0, q.C[1] - 1, `${Math.round(q.g)}°`, { size: 17, col: 'k' }), ...(q.pull > 0.03 ? [arrow('p', [0, 3.5], [0, 3.5 + 0.65 * q.pull], 'v', '', { w: 5 })] : [])]; },
+      rows: s => { const q = b5(s); return [['Bond, bond', '1 and 1'], ['End to end', q.ends, { max: 2, col: 'q' }], ['Pulls together', q.pull, { max: 2, col: 'v' }]]; },
+      more: 'Water is bent by about 104.5 degrees. Carbon dioxide has the same pattern of three atoms, but is straight. <b>DimeNet</b> passes the angle between two lines along with the messages. The distance from end to end would give the angle away too, if the cutoff is long enough to see it.',
+      controls: [{ key: 'bend5', label: 'Bend', min: 60, max: 180, step: 1, show: x => Math.round(x) + '°' }], sweep: { key: 'bend5', path: [60, 165], ms: 4500 },
+      try: { say: 'make the two pulls cancel each other completely.', show: { bend5: 180 }, ok: s => b5(s).g >= 179.5, won: 'Straight, like carbon dioxide. No side is more negative.' } },
   ],
   about: '<p>The topics follow the original: nets with places, turning, distances with soft rulers, bends and twists, networks that move atoms, higher types, learned energies and docking. The shapes of water and butane use usual textbook values, the energy curve is a simple made-up one of the right kind. The shapes you can bend, the crumpled ring, the key in the pocket, the molecule table and the block builder are additions.</p>',
 });
