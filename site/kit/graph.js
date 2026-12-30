@@ -33,5 +33,28 @@ const Net = {
   fame(A, rounds = 400) { let x = A.map(() => 1); for (let k = 0; k < rounds; k++) { const y = V.add(M.mul(A, x), x), l = V.len(y) || 1; x = V.scale(1 / l, y); } return x; },
   // How much better than chance the groups c fit the lines (modularity).
   groups(n, E, c) { const d = Net.degrees(Net.table(n, E)), m = E.length || 1; let q = 0; for (const [i, j] of E) if (c[i] === c[j]) q += 1 / m; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (c[i] === c[j]) q -= d[i] * d[j] / (4 * m * m); return q; },
+
+  // Who counts how much when a dot mixes itself with its friends. 'fair' divides by both degrees (GCN), 'mean' by its own, 'sum' by nothing.
+  mix(A, how = 'fair') { const B = M.add(A, M.id(A.length)), d = Net.degrees(B); return B.map((r, i) => r.map((v, j) => (how === 'fair' ? v / Math.sqrt(d[i] * d[j]) : how === 'mean' ? v / d[i] : v))); },
+  // Colours after k rounds of: my colour together with the colours around me (Weisfeiler and Lehman). Put two nets into one list to compare them.
+  colours(n, E, k) { const F = Net.friends(n, E); let c = Array(n).fill(0); for (let t = 0; t < k; t++) { const key = c.map((v, i) => v + ':' + F[i].map(j => c[j]).sort((a, b) => a - b).join()), all = [...new Set(key)].sort(); c = key.map(q => all.indexOf(q)); } return c; },
+  // Chance that somebody who walks at random is back home after 1, 2, ... k steps.
+  home(A, k) { const d = Net.degrees(A), W = A.map((r, i) => r.map(v => (d[i] ? v / d[i] : 0))), out = A.map(() => []); let P = M.id(A.length); for (let t = 0; t < k; t++) { P = M.mul(P, W); P.forEach((r, i) => out[i].push(r[i])); } return out; },
+  // A GCN with two layers learns yes or no from a few marked dots: marks is a list of [dot, 0 or 1]. Every dot starts with nothing but its own number. Gives the chances after every step.
+  learn(A, marks, { hidden = 4, steps = 100, rate = 0.3, seed = 2, calm = 0.0005 } = {}) {
+    const n = A.length, S = Net.mix(A), r = Stat.rng(seed), W = Vision.make(n, () => 0.4 * Stat.gauss(r), hidden), v = Sig.make(hidden, () => 0.6 * Stat.gauss(r)), log = [];
+    const flat = [...W, v], m = flat.map(q => q.map(() => 0)), u = flat.map(q => q.map(() => 0));
+    for (let t = 0; t <= steps; t++) {
+      const { p, gW, gv, loss } = Net.slopes(S, W, v, marks); log.push({ p, loss });
+      [...gW, gv].forEach((g, i) => g.forEach((x, j) => { const y = x + calm * flat[i][j]; m[i][j] = 0.9 * m[i][j] + 0.1 * y; u[i][j] = 0.999 * u[i][j] + 0.001 * y * y; flat[i][j] -= rate * 0.1 * (m[i][j] / (1 - 0.9 ** (t + 1))) / (Math.sqrt(u[i][j] / (1 - 0.999 ** (t + 1))) + 1e-8); }));
+    }
+    return log;
+  },
+  slopes(S, W, v, marks) {
+    const H = M.map(M.mul(S, W), Math.tanh), p = M.mul(S, M.mul(H, v)).map(Learn.sigmoid), e = p.map(() => 0), k = marks.length || 1; let loss = 0;
+    for (const [i, y] of marks) { e[i] = (p[i] - y) / k; loss -= Math.log(Math.max(1e-12, y ? p[i] : 1 - p[i])) / k; }
+    const b = M.mul(S, e), gv = v.map((_, j) => b.reduce((s, x, i) => s + x * H[i][j], 0)), gW = M.mul(S, H.map((h, i) => h.map((x, j) => b[i] * v[j] * (1 - x * x))));
+    return { p, gW, gv, loss };
+  },
 };
 if (typeof module !== 'undefined') module.exports = { Net };
