@@ -10,6 +10,8 @@ const LOG3 = (() => { let c = null; return () => (c ||= Multi.train(6)); })(), r
 const ALIKE4 = [0.31, 0.27, 0.23, 0.12, 0.06, 0.02], share4 = s => Learn.softmax(ALIKE4.map(v => v / 10 ** within(s.heat, -2, 0)));
 // Step 5: one right caption against more and more wrong ones.
 const pick5 = Stat.keep((lead, others) => Multi.pick(lead, others), 600);
+// Step 6: a photo that shows two things, and four captions.
+const PHOTO6 = Vision.sea(30, { boats: [{ x: 0.4, y: 0.76, s: 0.6 }] }).rgb, SAYS6 = [['a boat', 5], ['the sun', 4.7], ['a cat', -3.5], ['a house', -4]], says6 = s => (s.exam === 'one' ? Learn.softmax(SAYS6.map(q => q[1])) : SAYS6.map(q => Learn.sigmoid(q[1])));
 Kit.add({
   id: 'match', tab: 'One map', title: 'One map for words and pictures',
   intro: 'You see a cup, you hear the word "cup", and you think of the same thing. How can a computer do that? It draws one big map and puts pictures and words that belong together at the same place. Then a word can find a photo, even one that nobody has ever labelled.',
@@ -52,6 +54,13 @@ Kit.add({
       more: 'CLIP used piles of 32,768 pairs. There is also a reason in terms of information: with N pairs, this kind of loss can prove at most log N of shared information between picture and text (<a href="../chapter-05/">chapter 5</a>). But a large pile needs many graphics cards that constantly exchange their arrows.',
       controls: [{ key: 'crowd', label: 'Wrong captions', min: 0, max: 4, step: 0.1, show: x => String(Math.round(10 ** x)) }, { key: 'lead', label: 'How good the model is', min: 0, max: 6, step: 0.1 }], sweep: { key: 'crowd', path: [0, 4], ms: 4500 },
       try: { say: 'win more than 90% against at least 1000 wrong captions.', show: { crowd: 3, lead: 5.2 }, ok: s => s.crowd >= 3 && pick5(+within(s.lead, 0, 6).toFixed(1), Math.round(10 ** within(s.crowd, 0, 4))) > 0.9, won: 'Such a model has to know much finer differences.' } },
+    { name: 'Two right answers', title: 'Choose one, or say yes twice', ...DESK,
+      text: 'This photo shows a <b>boat</b> and the <b>sun</b>. If the captions must <b>share</b> 100%, two right ones get about half each, as if both were doubtful. Another exam asks <b>yes or no</b> for every caption alone. Then both can be right.',
+      draw: s => { const p = says6(s); return [photo('p', -1.9, 2.4, 2.6, PHOTO6), ...SAYS6.flatMap(([t], i) => { const y = 3.9 - i * 0.95; return [tag('t' + i, -0.2, y + 0.3, t, { align: 'left', size: 15, col: 'ink' }), slab('b' + i, [-0.2, -0.2 + 2.6 * p[i], y - 0.2, y + 0.08], i < 2 ? 'k' : 'q', { alpha: 3 }), tag('v' + i, 3.3, y - 0.05, pct(p[i], 0), { size: 13, align: 'right' })]; })]; },
+      rows: s => [['Shares add up to', pct(says6(s).reduce((a, b) => a + b, 0), 0)]],
+      more: 'The first exam is the softmax of CLIP, the second a sigmoid, used by <b>SigLIP</b>. There is also a practical gain. A softmax needs the whole pile at once. With yes or no, every pair can be worked out alone, so the computers have to talk less, and smaller piles work well too.',
+      controls: [{ type: 'choice', key: 'exam', label: 'Exam', options: [['one', 'Pick one'], ['each', 'Yes or no for each']] }],
+      try: { say: 'give both right captions more than 90%.', show: { exam: 'each' }, ok: s => { const p = says6(s); return p[0] > 0.9 && p[1] > 0.9; }, won: 'On the web, captions are messy, and several often fit.' } },
   ],
   lab: {
     html: `<div class="split"><div><h2>Be the training</h2><p>Five pictures and five words lie on a round map. <b>Drag</b> them so that each picture lies on its word, with the pairs as far from each other as possible. The mistake is the same one that CLIP uses. How low can you get?</p><p><button id="nudge13" class="solid">Let the computer go on</button> <button id="mix13" class="quiet">Shuffle</button></p><div id="score13" style="margin-top:14px"></div><p id="tell13" aria-live="polite"></p></div>
