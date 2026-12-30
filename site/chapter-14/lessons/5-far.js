@@ -135,6 +135,7 @@ Kit.add({
     tasks: [
       { name: 'Steer together', say: 'Scale the person with your share, the computer with the rest, and add them.', goal: s => V.add(V.scale(s.al, s.hu), V.scale(s.re, s.ro)), recipe: { p: ['scale', 'a', 'h'], q: ['scale', 'b', 'r'], y: ['add', 'p', 'q'], o: ['out', 'y'] }, remove: ['q'], done: 'Two wishes, one movement.' },
       { name: 'Meet in the middle', say: 'Add the places of all three robots, and take a third.', goal: s => V.scale(s.third, V.add(V.add(s.n1, s.n2), s.n3)), recipe: { p: ['add', 'x', 'y'], q: ['add', 'p', 'z'], s: ['scale', 't', 'q'], o: ['out', 's'] }, remove: ['q'], done: 'If all do this again and again, they meet, without a boss.' },
+      { name: 'Which cup does it want?', say: 'Multiply the detours by minus 2, and turn them into chances.', goal: s => Learn.softmax(V.scale(s.minus, s.costs)), recipe: { n: ['scale', 'm', 'c'], p: ['softmax', 'n'], o: ['out', 'p'] }, remove: ['p'], done: 'The goal with the smallest detour is the most likely one. That is how you read a movement.' },
     ] },
   code: s => `import heapq
 import numpy as np
