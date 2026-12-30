@@ -13,6 +13,8 @@ const chain5 = Stat.keep(n => { let x = Array(n).fill(0); x[n - 1] = 1; for (let
 const TOWN = Net.TOWN, WISH6 = (() => { const r = Stat.rng(12); return Sig.make(22, () => 0.9 * Stat.gauss(r)); })(), D6 = Net.far(22, TOWN.E, 10), m6 = s => { const b = within(s.cost6, 0, 3), p = Learn.softmax(WISH6.map((w, i) => w - b * D6[i])), sum = f => p.reduce((q, v, i) => q + (f(D6[i]) ? v : 0), 0); return { p, near: sum(d => d <= 1), far: sum(d => d >= 4) }; };
 // Step 7: the town thrown on a heap. The second and third wave tell every dot where it belongs.
 const HEAP7 = (() => { const r = Stat.rng(17); return TOWN.P.map(() => [-2.7 + 5.4 * r(), 0.7 + 3.7 * r()]); })(), GOAL7 = (() => { const W = Net.eig(Net.laplace(Net.table(22, TOWN.E))), a = W[1].vec, b = W[2].vec, m = Math.max(...a.map(Math.abs)), n = Math.max(...b.map(Math.abs)); return a.map((v, i) => [2.8 * v / m, 1.9 * b[i] / n]); })(), addr7 = s => { const t = within(s.sort7, 0, 1), f = s.flip7 === 'yes' ? -1 : 1, P = HEAP7.map((p, i) => V.mix(p, [f * GOAL7[i][0], 2.5 + GOAL7[i][1]], t)); return { P, t, long: Stat.mean(TOWN.E.map(([a, b]) => Net.gap(P[a], P[b]))) }; };
+// Step 8: a triangle, a ring of six and a tail. Somebody walks about at random.
+const P8 = [[-2.8, 4.3], [-2.8, 2.9], [-1.7, 3.6], [-0.6, 3.6], ...Sig.make(6, i => [1.35 + 0.85 * Math.cos(Math.PI - TAU * i / 6), 3.6 + 0.85 * Math.sin(Math.PI - TAU * i / 6)]), [3, 3.6]], E8 = [[0, 1], [0, 2], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 7], [7, 8], [8, 9], [9, 4], [7, 10]], HOME8 = Net.home(Net.table(11, E8), 8), at8 = s => Math.round(within(s.live8, 0, 10));
 
 Kit.add({
   id: 'listen', tab: 'Whom to hear', title: 'Whom should I listen to?',
@@ -69,6 +71,13 @@ Kit.add({
       more: 'The numbers of the lowest waves are given to every dot as an address. There is a catch: a wave turned <b>upside down</b> is just as good (try the mirror). The address must not depend on that. <b>SignNet</b> puts both versions through the same network and adds the results.',
       controls: [{ key: 'sort7', label: 'Pull to their places', min: 0, max: 1, step: 0.05, show: x => pct(x, 0) }, { type: 'choice', key: 'flip7', label: 'First wave upside down', options: [['no', 'No'], ['yes', 'Yes']] }], sweep: { key: 'sort7', path: [0, 0.9], ms: 4500 },
       try: { say: 'bring everybody to its place, with the first wave upside down.', show: { sort7: 1, flip7: 'yes' }, ok: s => s.sort7 >= 0.999 && s.flip7 === 'yes', won: 'A mirror image. Every line is as long as before.' } },
+    { name: 'Lost and home again', title: 'A walk tells where you live', ...DESK,
+      text: 'Another address, without any waves. Start at a dot and walk along lines <b>by chance</b>. How likely are you <b>back home</b> after 2, 3, 4 steps? In a triangle you may be home after three. At a dead end only after an even number of steps. The bars are the fingerprint of the place.',
+      draw: s => { const i = at8(s), P = [-2.6, 2.8, 0.75, 1.5]; return [...web('w', P8, E8, { size: 9, w: 2.4, tone: k => (k === i ? 'k' : 'q') }), dots('h', [P8[i]], 'ink', { size: 15, hollow: true }), zero('z', P), ...bars('b', HOME8[i], P, 'k', { fill: 0.6 }), ...HOME8[i].map((_, k) => tag('n' + k, slot(P, k, 8)[0], 0.5, String(k + 1), { size: 13 }))]; },
+      rows: s => { const h = HOME8[at8(s)]; return [['Home after 2 steps', h[1] * 100, { max: 100, col: 'k' }], ['After 3', h[2] * 100, { max: 100, col: 'k' }]]; }, worked: 'In percent.',
+      more: 'This is called a <b>random walk encoding</b>. You find the numbers on the diagonal of the walking table, multiplied by itself again and again. It solves the riddle of the last lesson: in a ring of six nobody is home after three steps, in a triangle a quarter of the walkers is.',
+      controls: [{ key: 'live8', label: 'Home is dot', min: 0, max: 10, step: 1, show: x => String(Math.round(x) + 1) }],
+      try: { say: 'find a dot from which you are home after exactly 3 steps in more than 15 of 100 walks.', show: { live8: 0 }, ok: s => HOME8[at8(s)][2] > 0.15, won: 'A corner of the triangle. The number three gives it away.' } },
   ],
   about: '<p>The topics follow the original: weights that depend on what is said, several heads, the repaired version, attention between all dots, distances and addresses, nets that are too big or change over time, and nets of facts. The thermometer, the two ears you can drag, the chain, the heap, the walk home, the thief, the question about the baker, the ring of thieves and the block builder are additions.</p>',
 });
