@@ -25,4 +25,18 @@ for (let t = 0; t < 20; t++) {
 { const n = 6, S = Net.mix(Net.table(n, dice(n, 0.5))), W = make(n, () => spot(3)), v = spot(3), marks = [[0, 1], [4, 0], [5, 1]], g = Net.slopes(S, W, v, marks), h = 1e-6, L = () => Net.slopes(S, W, v, marks).loss; for (const [row, slope] of [...W.map((q, i) => [q, g.gW[i]]), [v, g.gv]]) row.forEach((x, j) => { row[j] = x + h; const a = L(); row[j] = x - h; const b = L(); row[j] = x; near((a - b) / (2 * h), slope[j], 1e-6); }); }
 { const { n, E } = Net.CIRCLES, a = Net.learn(Net.table(n, E), [[0, 1], [15, 0]], { steps: 5 }); A(a.length === 6 && a.every(q => q.p.length === n && q.loss > 0)); }
 
+// Attention: in the first version everybody has the same favourite, whatever the weights are. The repaired version can choose.
+for (let t = 0; t < 200; t++) { const N = make(5, () => spot(2)), W = make(3, () => spot(4)), a = spot(3), top = h => { const s = Net.score(h, N, W, a, true); return s.indexOf(Math.max(...s)); }, first = top([0, 0]); for (let k = 0; k < 5; k++) A.strictEqual(top(spot(2)), first); }
+for (const h of [1, 2, 3, 4]) { const s = Net.score([h], [[1], [2], [3], [4]], [[1, -1], [-1, 1]], [-1, -1], false); s.forEach((v, i) => near(v, -0.8 * Math.abs(h - i - 1))); }
+
+// Space: turns keep lengths, atoms land where they should, and moving and turning may change places.
+for (let t = 0; t < 60; t++) {
+  const T = Net.turn3(spot(3), 6 * r()), I = M.mul(T, M.T(T)); I.forEach((q, i) => q.forEach((v, j) => near(v, +(i === j)))); near(M.det(T), 1);
+  const [a, b, c] = make(3, () => spot(3)), l = 0.5 + r(), g = 20 + 140 * r(), w = 359 * r() - 179, d = Net.grow(a, b, c, l, g, w), deg = 180 / PI; near(Net.gap(c, d), l); near(Math.acos(V.dot(V.unit(V.sub(b, c)), V.unit(V.sub(d, c)))) * deg, g, 1e-6); near(Math.cos(Net.twist(a, b, c, d) - w / deg), 1, 1e-9);
+  const by = P => P.map(p => V.add(M.mul(T, p), [1, -2, 3])), [e, f, u, v] = by([a, b, c, d]), mirror = p => [-p[0], p[1], p[2]]; near(Math.cos(Net.twist(e, f, u, v) - w / deg), 1, 1e-9); near(Math.cos(Net.twist(...[a, b, c, d].map(mirror)) + w / deg), 1, 1e-9);
+  const P = make(6, () => spot(3)), E = dice(6, 0.5), F = q => 0.2 / (1 + q), one = Net.move(by(P), E, F), two = by(Net.move(P, E, F)); one.forEach((p, i) => near(Net.gap(p, two[i]), 0, 1e-9));
+  const s = Net.springs(P, E, 1.2, 0.7), z = Net.springs(by(P), E, 1.2, 0.7), h = 1e-6; near(s.energy, z.energy, 1e-9); s.F.forEach((q, i) => near(Net.gap(M.mul(T, q), z.F[i]), 0, 1e-9)); const i = t % 6, k = t % 3, Q = o => P.map((p, m) => p.map((x, n) => (m === i && n === k ? x + o : x))); near((Net.springs(Q(-h), E, 1.2, 0.7).energy - Net.springs(Q(h), E, 1.2, 0.7).energy) / (2 * h), s.F[i][k], 1e-5);
+  const cut = 1 + 2 * r(); A.strictEqual(Net.near(P, cut).length, make(36, m => m).filter(m => m % 6 > Math.floor(m / 6) && Net.gap(P[m % 6], P[Math.floor(m / 6)]) <= cut).length);
+}
+Net.rulers(3, [3, 4], 1).forEach((v, i) => near(v, [1, Math.exp(-0.5)][i]));
 console.log('ok, tools for nets');
