@@ -124,6 +124,7 @@ Kit.add({
     vary: ['e0', 'e1', 'gs', 'sk', 'nz', 'ka', 'kb', 'im', 'tx'], blocks: ['sub', 'add', 'scale', 'dot', 'relu', 'times'],
     tasks: [
       { name: 'Turn up the words', say: 'Find the way from the guess without words to the guess with words. Go along it with the strength.', goal: s => V.add(s.e0, V.scale(s.gs, V.sub(s.e1, s.e0))), recipe: { d: ['sub', 'c', 'u'], m: ['scale', 's', 'd'], y: ['add', 'm', 'u'], o: ['out', 'y'] }, remove: ['m'], done: 'Classifier-free guidance. With strength 1 you get exactly the guess with words.' },
+      { name: 'Stir the sketch', say: 'Shrink the sketch, shrink the noise, and add the two.', goal: s => V.add(V.scale(s.ka, s.sk), V.scale(s.kb, s.nz)), recipe: { k: ['scale', 'a', 'x'], r: ['scale', 'b', 'n'], y: ['add', 'k', 'r'], o: ['out', 'y'] }, remove: ['r'], done: 'From here the painter cleans up. 0.8² + 0.6² = 1, so the size stays the same on average.' },
     ] },
   code: s => `import numpy as np
 rng = np.random.default_rng(0)
