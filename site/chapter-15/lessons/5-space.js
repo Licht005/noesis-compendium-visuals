@@ -18,6 +18,8 @@ const b5 = s => { const g = within(s.bend5, 60, 180), C = [0, 3.1], one = f => [
 const tw6 = s => { const g = within(s.twist6, 0, 360), P = BUTANE(g); return { g, P, ends: Net.gap(P[0], P[3]) }; };
 // Step 7: three atoms on springs, the picture turned by some degrees around the middle.
 const MID7 = [0, 2.5], TRI = [[0, 1], [0, 2], [1, 2]], REST7 = 1.8, t7 = s => { const T = M.turn(within(s.turn7, 0, 360)), P = s.spots7.slice(0, 3).map(p => [within(p[0], -2, 2), within(p[1], -1.7, 1.7)]), Q = P.map(p => M.mul(T, p)), { energy, F } = Net.springs(Q, TRI, REST7); return { Q: Q.map(p => V.add(p, MID7)), energy, F }; };
+// Step 8: six atoms of a ring move themselves into place, by distances alone.
+const RING8 = Sig.make(6, i => [i, (i + 1) % 6]), FAR8 = Sig.make(6, i => i).flatMap(i => Sig.make(5 - i, k => [i, i + 1 + k])).filter(([a, b]) => !RING8.some(([c, d]) => (a === c && b === d) || (a === d && b === c))), START8 = [[-0.5, 0.4], [0.3, 0.7], [0.1, 0.1], [0.7, -0.4], [-0.2, -0.6], [-0.9, -0.1]], settle = (P, k) => { let X = P; for (let t = 0; t < k; t++) { const Y = Net.move(X, RING8, q => 0.13 * (1.25 / Math.sqrt(Math.max(1e-6, q)) - 1)); X = Net.move(Y, FAR8, q => 0.06 * Math.max(0, 2.17 / Math.sqrt(Math.max(1e-6, q)) - 1)); } return X; }, r8 = s => { const T = M.turn(within(s.turn8, 0, 360)), k = Math.round(within(s.steps8, 0, 40)), by = P => P.map(p => M.mul(T, p)), last = by(settle(START8, k)), first = settle(by(START8), k); return { k, from: by(START8), P: last, diff: Math.max(...last.map((p, i) => Net.gap(p, first[i]))), off: Stat.mean(RING8.map(([a, b]) => Math.abs(Net.gap(last[a], last[b]) / 1.25 - 1))) }; };
 
 Kit.add({
   id: 'space', tab: 'In space', title: 'Nets with a place in space',
@@ -74,6 +76,13 @@ Kit.add({
       more: 'You get the forces for free: a force is the <b>slope of the energy</b>, with a minus sign. If the energy does not care about turning, its slopes turn along by themselves. Networks for molecules use this. They learn one number, the energy, and get all arrows by backpropagation.',
       controls: [{ key: 'turn7', label: 'Turn everything', min: 0, max: 360, step: 5, show: x => Math.round(x) + '°' }], sweep: { key: 'turn7', path: [0, 360], ms: 5000 },
       try: { say: 'bring the energy below 0.02.', show: { spots7: [[-0.9, -0.52], [0.9, -0.52], [0, 1.04]] }, ok: s => t7(s).energy < 0.02, won: 'All three springs have their favourite length.' } },
+    { name: 'The dots move', title: 'Atoms that find their own place', ...DESK,
+      text: 'Now the network may <b>move</b> the dots. In each round every dot steps towards some neighbours and away from others. How far depends only on the <b>distance</b>, the direction is the line between them. So it does not matter whether you turn first or last. Watch a crumpled ring unfold.',
+      draw: s => { const q = r8(s), up = P => P.map(p => V.add(V.scale(1.25, p), [0, 2.5])); return [...web('o', up(q.from), RING8, { col: 'soft', size: 5, w: 1.5, alpha: 0.5 }), ...web('n', up(q.P), RING8, { size: 13, w: 3.5, tone: i => (i ? 'q' : 'k') })]; },
+      rows: s => { const q = r8(s); return [['Line lengths off by', pct(q.off)], ['Turned first or last', q.diff < 1e-9 ? '<b>same places</b>' : q.diff]]; }, worked: 'Small and grey: the start.',
+      more: 'This is the heart of <b>EGNN</b>: new place = old place + sum of (me − you) times a learned number. It needs no complicated mathematics. The same step can tidy up noise, and then it makes new molecules, like the picture makers of <a href="../chapter-08/">chapter 8</a>.',
+      controls: [{ key: 'steps8', label: 'Rounds', min: 0, max: 40, step: 1 }, { key: 'turn8', label: 'Turn', min: 0, max: 360, step: 15, show: x => Math.round(x) + '°' }], sweep: { key: 'steps8', path: [0, 6], ms: 4000, whole: true },
+      try: { say: 'let the ring unfold until its lines are off by less than 2%.', show: { steps8: 36 }, ok: s => r8(s).off < 0.02, won: 'A regular ring, and nobody ever told a dot where to go.' } },
   ],
   about: '<p>The topics follow the original: nets with places, turning, distances with soft rulers, bends and twists, networks that move atoms, higher types, learned energies and docking. The shapes of water and butane use usual textbook values, the energy curve is a simple made-up one of the right kind. The shapes you can bend, the crumpled ring, the key in the pocket, the molecule table and the block builder are additions.</p>',
 });
