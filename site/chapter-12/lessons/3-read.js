@@ -1,6 +1,8 @@
 {
 // Step 1: how fine each tool sees in space (metres) and in time (seconds), and whether it needs surgery.
 const TOOLS1 = [['fMRI', 1.5e-3, 3e-2, 1.5, 8, 'no', 'q'], ['EEG', 1e-2, 1e-1, 1e-3, 1, 'no', 'k'], ['microscope', 1e-6, 1e-3, 5e-2, 5, 'yes', 'v'], ['needle probe', 1e-5, 1e-2, 1e-4, 1, 'yes', 'soft']], SX = m => -3 + 6 * (Math.log10(m) + 6) / 5, SY = t => 0.8 + 3.4 * (Math.log10(t) + 4) / 5, sees1 = s => TOOLS1.filter(t => 10 ** s.fine >= t[1] && 10 ** s.quick >= t[3]).map(t => t[0]);
+// Step 2: blood answers slowly to a short burst of activity.
+const blood = t => (t <= 0 ? 0 : (t ** 5 * Math.exp(-t) / 120 - t ** 15 * Math.exp(-t) / (6 * Chance.fact(15))) / 0.1755), both2 = s => t => blood(t - 2) + blood(t - 2 - within(s.apart, 0, 20)), bumps2 = s => { const f = both2(s), L = span(0, 40, 400).map(f); let n = 0; for (let i = 1; i < 400; i++) if (L[i] > L[i - 1] && L[i] >= L[i + 1] && L[i] > 0.3) n++; return n; };
 Kit.add({
   id: 'read', tab: 'Reading', title: 'Reading a brain',
   intro: 'Can you tell what somebody sees by looking at their brain? A little, yes. It takes a good tool, a careful model, and honesty about noise. In this lesson you predict a brain, guess pictures from it, and learn how easily one can fool oneself.',
@@ -14,6 +16,13 @@ Kit.add({
       more: '<b>fMRI</b> follows blood, <b>EEG</b> picks up electric waves through the skull. The <b>microscope</b> watches cells light up, and <b>needle probes</b> hear single spikes. The last two need an opening in the skull, so they are used mostly with animals. The boxes show typical sizes.',
       controls: [{ key: 'fine', label: 'Size of what you look for', min: -6, max: -1, step: 0.1, show: x => (x < -3 ? `${n2(10 ** (x + 6), x < -5 ? 1 : 0)} µm` : `${n2(10 ** (x + 3), 1)} mm`) }, { key: 'quick', label: 'How long it lasts', min: -4, max: 1, step: 0.1, show: x => (x < 0 ? `${n2(10 ** (x + 3), 1)} ms` : `${n2(10 ** x, 1)} s`) }],
       try: { say: 'look for something so quick and small that only the needle probe can see it.', show: { fine: -4.5, quick: -3 }, ok: s => { const on = sees1(s); return on.length === 1 && on[0] === 'needle probe'; }, won: 'Single spikes. Nothing from outside the skull can follow them.' } },
+    { name: 'Blood is slow', title: 'One thought, seen five seconds later', ...DESK,
+      text: 'fMRI does not see cells. It sees <b>blood</b> that is sent to them, and that takes its time: the signal peaks about five seconds <b>after</b> the cells fired. Two short bursts (orange) make two bumps (blue). Bring the bursts closer. When can you no longer tell them apart?',
+      draw: s => { const P = [-3.3, 3.3, 1.5, 1.35], X = t => t / 40, f = both2(s), a = within(s.apart, 0, 20); return [zero('z', P), graphOf('c', f, 0, 40, P, 'q'), ...[2, 2 + a].map((t, i) => segs('b' + i, [inPane(P, X(t), 0), inPane(P, X(t), 1.9)], 'k', { w: 3 })), dots('h', [inPane(P, X(2 + a), 1.9)], 'k', { size: 7, grab: 'apart' }), ...marks('m', P, 0.75, 0, 40, [0, 10, 20, 30, 40], x => `${x} s`)]; },
+      rows: s => [['Bumps you can see', `<b>${bumps2(s)}</b>`]],
+      more: 'The bump is called the <b>haemodynamic response</b>. In the end it dips a little below zero. To find out what the cells did, researchers fit the known shape of the bump to the data. Many trials with different gaps help too, so single events a few seconds apart can still be told apart by calculation.',
+      controls: [{ key: 'apart', label: 'Time between bursts', min: 0, max: 20, step: 0.5, show: x => `${n2(x)} s`, drag: p => (p[0] + 3.3) / 6.6 * 40 - 2 }], sweep: { key: 'apart', path: [20, 6], ms: 4500 },
+      try: { say: 'bring the bursts so close that only one bump is left.', show: { apart: 3 }, ok: s => bumps2(s) === 1, won: 'For the scanner this is now one event, only a little taller.' } },
   ],
   lab: {
     html: `<div class="split"><div><h2>Face or house?</h2><p>These 36 squares are places in somebody’s brain. Orange means active, blue means calm. The person looks at a <b>face</b> or at a <b>house</b>. Can you tell which? You get the answer each time, so you can learn. A small program learns from the very same examples.</p>
