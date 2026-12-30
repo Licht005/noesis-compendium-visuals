@@ -3,6 +3,8 @@
 const corners1 = s => { const n = Math.round(within(s.sides, 3, 8)), a = Math.round(within(s.turn1, 0, 360)), one = 360 / n, rest = ((a % one) + one) % one; return { n, a, one, hides: Math.min(rest, one - rest) < 0.01 }; };
 // Step 2: a letter is turned and mirrored, in both orders.
 const MIRROR = [[-1, 0], [0, 1]], pair2 = s => { const a = 90 * Math.round(within(s.turn2, 0, 270) / 90), T = M.turn(a); return { a, tm: M.mul(MIRROR, T), mt: M.mul(T, MIRROR), T, same: V.near(M.mul(MIRROR, T), M.mul(T, MIRROR)) }; };
+// Step 3: a fish in a picture. The edges are found by comparing each dot with the one to its left.
+const sea3 = Stat.keep((x, y) => { const F = Multi.thing('fish', 10), A = Vision.make(16, (i, j) => F[i - y]?.[j - x] || 0, 26), B = Vision.make(16, (i, j) => Math.abs(A[i][j] - (A[i][j - 1] || 0)), 26); let m = 0, c = 0; B.forEach(r => r.forEach((v, j) => { m += v; c += v * j; })); return { A, B, ink: A.flat().reduce((a, b) => a + b, 0), mid: c / m }; }), f3 = s => sea3(Math.round(within(s.x3, 0, 16)), Math.round(within(s.y3, 0, 6)));
 
 Kit.add({
   id: 'same', tab: 'Same thing', title: 'The same thing, turned around',
@@ -23,6 +25,13 @@ Kit.add({
       more: 'A group needs four things. Two moves in a row are again a move of the group. How you put brackets around three moves does not matter. There is a move that does nothing. And every move can be undone. The order may matter, as you see here. With turns alone it never does in the flat plane, but in space it does: try it with a book.',
       controls: [{ key: 'turn2', label: 'Turn', min: 0, max: 270, step: 90, show: x => n2(x, 0) + '°' }], sweep: { key: 'turn2', path: [0, 270], ms: 4500, whole: 90 },
       try: { say: 'find a real turn for which both orders end the same.', show: { turn2: 180 }, ok: s => pair2(s).same && pair2(s).a > 0, won: 'A half turn does not care when it happens. The others do.' } },
+    { name: 'Stay or move along', title: 'Two good ways to answer', ...DESK,
+      text: 'A fish swims through a picture. Ask <b>how much fish is there?</b> The answer must <b>stay</b> the same, wherever it swims. Now ask <b>where are its edges?</b> (below). This answer must <b>move along</b> with the fish. Both are right, for different questions.',
+      draw: s => { const q = f3(s), k = 4.2 / 26; return [photo('a', 0, 3.65, 4.2, q.A.map(r => r.map(v => 1 - 0.85 * v))), photo('b', 0, 0.95, 4.2, q.B.map(r => r.map(v => 1 - 0.85 * v))), segs('m', [[-2.1 + (q.mid + 0.5) * k, 2.24], [-2.1 + (q.mid + 0.5) * k, 2.38]], 'v', { w: 8 }), tag('ta', -2.25, 3.65, 'fish', { size: 14, align: 'right' }), tag('tb', -2.25, 0.95, 'edges', { size: 14, align: 'right' })]; },
+      rows: s => { const q = f3(s); return [['How much fish', q.ink, { max: 60, col: 'q' }], ['Middle of the edges', q.mid, { max: 26, col: 'v' }]]; }, worked: 'The first number stays. The second moves one step for every step of the fish.',
+      more: 'Staying the same is called <b>invariant</b>, moving along is called <b>equivariant</b>. Good networks move along in the middle and stay at the end. They keep track of where things are, layer by layer, and only at the very end they add everything up to say "fish".',
+      controls: [{ key: 'x3', label: 'To the right', min: 0, max: 16, step: 1 }, { key: 'y3', label: 'Down', min: 0, max: 6, step: 1 }], sweep: { key: 'x3', path: [0, 13], ms: 4000, whole: true },
+      try: { say: 'bring the fish into the lower right corner, and watch which number stays.', show: { x3: 16, y3: 6 }, ok: s => s.x3 >= 15.5 && s.y3 >= 5.5, won: 'Same amount of fish. The edges came along.' } },
   ],
   about: '<p>The order of ideas follows the original: symmetry and groups, staying the same and moving along, five kinds of data, one family of networks, and coarser views. The tile, the letter in both orders, the fish, the bag you can shake, the count of lines and weights, asking from all sides, the drawing with a group and the block builder are additions.</p>',
 });
