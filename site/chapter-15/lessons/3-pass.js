@@ -9,6 +9,8 @@ const P3 = [[-0.6, 2.6], [-2.4, 3.6], [-2.6, 2.3], [-1.9, 1.1], [-0.4, 0.8], [-0
 const E4 = [[0, 1], [0, 2], [1, 2], [2, 3], [3, 4]], S4 = Net.mix(Net.table(5, E4)), t4 = s => { const H = [[within(s.first4, 0, 9), 1], [2, 0], [4, 3], [0, 6], [1, 8]], i = Math.round(within(s.row4, 0, 4)); return { H, i, Z: M.mul(S4, H) }; };
 // Step 5: two circles of friends, but only one name in each is known. A network with two layers learns from these two.
 const TWO = Net.CIRCLES, E5 = [...TWO.E, ...TWO.cross.slice(0, 5)], LOG5 = Net.learn(Net.table(16, E5), [[6, 0], [10, 1]], { steps: 60, rate: 0.12, seed: 6 }), l5 = s => { const t = Math.round(within(s.train5, 0, 60)), { p, loss } = LOG5[t]; return { t, p, loss, right: p.filter((v, i) => +(v > 0.5) === TWO.side[i]).length }; };
+// Step 6: a star with 40 fans. Ask only some of them and compare with the average of all.
+const FANS6 = (() => { const r = Stat.rng(8); return Sig.make(40, () => within(0.62 + 0.24 * Stat.gauss(r), 0, 1)); })(), ask6 = Stat.keep(k => { const r = Stat.rng(30 + k), all = Stat.mean(FANS6), errs = Sig.make(300, () => Math.abs(Stat.mean(Stat.shuffle(FANS6, r).slice(0, k)) - all)); return { pick: Stat.shuffle([...FANS6.keys()], r).slice(0, k), off: Stat.mean(errs) }; }), a6 = s => { const k = Math.round(within(s.ask6, 1, 40)); return { k, load: 1 + k + k * k, ...ask6(k) }; };
 
 Kit.add({
   id: 'pass', tab: 'Pass it on', title: 'Pass it on',
@@ -51,6 +53,13 @@ Kit.add({
       more: 'Learning from few names and many lines is called <b>semi-supervised</b>. It works because friends are often alike. If people in your net mostly know people who are <b>different</b> from them, averaging does harm, and you need other rules. The weights start at random. With an unlucky start, one or two dots near the middle stay wrong.',
       controls: [{ key: 'train5', label: 'Training steps', min: 0, max: 60, step: 1 }], sweep: { key: 'train5', path: [0, 25], ms: 3500, whole: true },
       try: { say: 'train until all 16 are right.', show: { train5: 60 }, ok: s => l5(s).right === 16, won: 'Two answers were enough, because the net did the rest.' } },
+    { name: 'Ask only a few', title: 'A star with a million fans', ...DESK,
+      text: 'The dot in the middle has 40 fans, and each fan again has 40. For two rounds you would need <b>1,641</b> dots, just to work out one. With a million fans it is hopeless. So ask only a <b>few</b>, chosen by chance. How wrong is their average?',
+      draw: s => { const q = a6(s), P = round(40, 1.95), on = new Set(q.pick); return [segs('l', q.pick.flatMap(i => [[0, 2.4], P[i]]), 'soft', { w: 1.6 }), { ...dots('f', P, 'q', { size: P.map((_, i) => (on.has(i) ? 9 : 4)) }), to: 'k', mix: FANS6 }, { ...dots('c', [[0, 2.4]], 'q', { size: 19 }), to: 'k', mix: [Stat.mean(q.pick.map(i => FANS6[i]))] }]; },
+      rows: s => { const q = a6(s); return [['Dots for two rounds', `<b>${q.load.toLocaleString('en-US')}</b>`], ['Usually wrong by', q.off * 100, { max: 25, col: 'v' }]]; }, worked: 'In percent, on average over 300 tries.',
+      more: 'This is the idea of <b>GraphSAGE</b>. It also learns a <b>rule</b> for asking, and not a fixed place for every dot. So it can handle somebody who joined the net today. In every training step other friends are drawn, so small mistakes cancel out over time.',
+      controls: [{ key: 'ask6', label: 'Fans asked', min: 1, max: 40, step: 1 }], sweep: { key: 'ask6', path: [40, 1], ms: 5000, whole: true },
+      try: { say: 'load at most 150 dots, and be wrong by less than 6%.', show: { ask6: 11 }, ok: s => { const q = a6(s); return q.load <= 150 && q.off < 0.06; }, won: 'About a dozen friends say nearly the same as all of them.' } },
   ],
   about: '<p>The topics follow the original: message passing, graph convolution, asking a few friends, what sums and averages can tell apart, over-smoothing, shrinking a net, several kinds of lines and missing lines. The round you can stop, the hub that shouts, the training from two names, the bags, the pairs of nets, the map of capitals, the net you teach with taps and the block builder are additions.</p>',
 });
