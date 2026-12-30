@@ -6,11 +6,11 @@ Learn how intelligent systems work by moving the parts yourself. Read an idea, s
 
 ![The home page: a sentence with lines from one word to the words it looks at](docs/images/home.png)
 
-**Try it in your browser:** [home page](https://licht005.github.io/noesis-compendium-visuals/), [attention](https://licht005.github.io/noesis-compendium-visuals/attention/), [chapter 1, vectors](https://licht005.github.io/noesis-compendium-visuals/chapter-01/), [chapter 2, matrices](https://licht005.github.io/noesis-compendium-visuals/chapter-02/), [chapter 3, calculus](https://licht005.github.io/noesis-compendium-visuals/chapter-03/), [chapter 4, statistics](https://licht005.github.io/noesis-compendium-visuals/chapter-04/), [chapter 5, probability](https://licht005.github.io/noesis-compendium-visuals/chapter-05/), [chapter 6, machine learning](https://licht005.github.io/noesis-compendium-visuals/chapter-06/), [chapter 7, computational linguistics](https://licht005.github.io/noesis-compendium-visuals/chapter-07/), [chapter 8, computer vision](https://licht005.github.io/noesis-compendium-visuals/chapter-08/), [chapter 9, signal processing](https://licht005.github.io/noesis-compendium-visuals/chapter-09/), [chapter 10, audio and speech](https://licht005.github.io/noesis-compendium-visuals/chapter-10/), [chapter 11, cognitive science](https://licht005.github.io/noesis-compendium-visuals/chapter-11/), [chapter 12, NeuroAI](https://licht005.github.io/noesis-compendium-visuals/chapter-12/), [chapter 13, multimodal learning](https://licht005.github.io/noesis-compendium-visuals/chapter-13/) or [chapter 14, autonomous systems](https://licht005.github.io/noesis-compendium-visuals/chapter-14/).
+**Try it in your browser:** [home page](https://licht005.github.io/noesis-compendium-visuals/), [attention](https://licht005.github.io/noesis-compendium-visuals/attention/), [chapter 1, vectors](https://licht005.github.io/noesis-compendium-visuals/chapter-01/), [chapter 2, matrices](https://licht005.github.io/noesis-compendium-visuals/chapter-02/), [chapter 3, calculus](https://licht005.github.io/noesis-compendium-visuals/chapter-03/), [chapter 4, statistics](https://licht005.github.io/noesis-compendium-visuals/chapter-04/), [chapter 5, probability](https://licht005.github.io/noesis-compendium-visuals/chapter-05/), [chapter 6, machine learning](https://licht005.github.io/noesis-compendium-visuals/chapter-06/), [chapter 7, computational linguistics](https://licht005.github.io/noesis-compendium-visuals/chapter-07/), [chapter 8, computer vision](https://licht005.github.io/noesis-compendium-visuals/chapter-08/), [chapter 9, signal processing](https://licht005.github.io/noesis-compendium-visuals/chapter-09/), [chapter 10, audio and speech](https://licht005.github.io/noesis-compendium-visuals/chapter-10/), [chapter 11, cognitive science](https://licht005.github.io/noesis-compendium-visuals/chapter-11/), [chapter 12, NeuroAI](https://licht005.github.io/noesis-compendium-visuals/chapter-12/), [chapter 13, multimodal learning](https://licht005.github.io/noesis-compendium-visuals/chapter-13/), [chapter 14, autonomous systems](https://licht005.github.io/noesis-compendium-visuals/chapter-14/) or [chapter 15, graph neural networks](https://licht005.github.io/noesis-compendium-visuals/chapter-15/).
 
 ## What works today
 
-The project is at an early stage. Fourteen chapters are ready: **vectors**, **matrices**, **calculus**, **statistics**, **probability**, **machine learning**, **computational linguistics**, **computer vision**, **signal processing**, **audio and speech**, **cognitive science**, **NeuroAI**, **multimodal learning** and **autonomous systems**. A page of its own on **transformer attention** belongs to the machine learning chapter.
+The project is at an early stage. Fifteen chapters are ready: **vectors**, **matrices**, **calculus**, **statistics**, **probability**, **machine learning**, **computational linguistics**, **computer vision**, **signal processing**, **audio and speech**, **cognitive science**, **NeuroAI**, **multimodal learning**, **autonomous systems** and **graph neural networks**. A page of its own on **transformer attention** belongs to the machine learning chapter.
 
 ### Chapter 1: vectors
 
@@ -189,6 +189,18 @@ Five lessons: knowing where you are, learning to move, doing what somebody says,
 - **Honest questions about driving.** See why good marks can hide a bad driver, and how many quiet miles it takes to prove that a car is safe.
 - **No help from home.** Stop a rover from Earth, search a collapsed house with a team, and land on the Moon with 2.6 seconds of delay.
 
+### Chapter 15: Graph neural networks
+
+![A butane molecule, twisted around its middle bond](docs/images/chapter-15.png)
+
+Five lessons: what stays the same when you turn or shuffle things, how to describe a net of dots and lines, passing messages, choosing whom to listen to, and nets that live in space. New in this chapter:
+
+- **Nets you can pull apart.** Untangle a net without cutting a line, find the most important dot in three ways, and discover the groups in a crowd.
+- **News that travels.** Send messages from friend to friend, watch everybody become the same after too many rounds, and teach a net two groups from two marked dots.
+- **Dots that choose.** Turn an arrow and see who gets your attention, tidy up a heap of dots with two waves, and catch four accounts that send money around in a circle.
+- **Molecules in space.** Twist butane, unfold a crumpled ring by distances alone, and bring a small molecule into its pocket.
+- **A table with atoms.** Let atoms hold hands until none is free, and find out what you have built.
+
 ## Run it
 
 There is nothing to install or build. You need any static file server, for example the one that comes with Python:
@@ -219,6 +231,7 @@ node tests/chapter-11.test.js
 node tests/chapter-12.test.js
 node tests/chapter-13.test.js
 node tests/chapter-14.test.js
+node tests/chapter-15.test.js
 node tests/chapters.test.js
 ```
 
@@ -243,7 +256,7 @@ node tests/chapters.test.js
 | `tests/math.test.js` | Checks on the maths |
 | `site/chapter-01/index.html` | The vectors page |
 | `site/chapter-01/lessons/` | One file per lesson, with its text, pictures, tasks and code |
-| `site/chapter-02/`, `site/chapter-03/`, `site/chapter-04/`, `site/chapter-05/`, `site/chapter-06/`, `site/chapter-07/`, `site/chapter-08/`, `site/chapter-09/`, `site/chapter-10/`, `site/chapter-11/`, `site/chapter-12/`, `site/chapter-13/`, `site/chapter-14/` | The same two parts for the matrices, calculus, statistics, probability, machine learning, computational linguistics, computer vision, signal processing, audio and speech, cognitive science, NeuroAI, multimodal learning, and autonomous systems chapters |
+| `site/chapter-02/`, `site/chapter-03/`, `site/chapter-04/`, `site/chapter-05/`, `site/chapter-06/`, `site/chapter-07/`, `site/chapter-08/`, `site/chapter-09/`, `site/chapter-10/`, `site/chapter-11/`, `site/chapter-12/`, `site/chapter-13/`, `site/chapter-14/`, `site/chapter-15/` | The same two parts for the matrices, calculus, statistics, probability, machine learning, computational linguistics, computer vision, signal processing, audio and speech, cognitive science, NeuroAI, multimodal learning, autonomous systems, and graph neural networks chapters |
 | `site/kit/chapters.js` | The list of chapters and what is ready. The Chapters menu and the home page are built from it |
 | `site/kit/vec.js` | Vector helpers |
 | `site/kit/mat.js` | Matrix helpers, from products to the SVD |
@@ -259,6 +272,7 @@ node tests/chapters.test.js
 | `site/kit/neuro.js` | Models of the brain: a leaky cell, cells that vote, grid cells, comparing two brains, learning rules, and a filter for shaky signals |
 | `site/kit/multi.js` | Pictures, words and sound together: small icons, matching pairs, tiles for pictures, the distance of two clouds, hidden marks, and who may look at whom |
 | `site/kit/motion.js` | Machines that move: a robot arm, control, beams and maps, the cheapest way, smooth paths, and robots in groups |
+| `site/kit/graph.js` | Nets of dots and lines: tables, waves, messages, attention between neighbours, and molecules in space |
 | `site/kit/table.js` | Grids of numbers in the scene |
 | `site/kit/space.js` | The 2D and 3D scene for chapters |
 | `site/kit/lesson.js` | Runs a chapter: steps, controls and the experiment |
@@ -294,6 +308,6 @@ The plan is to go through the source compendium chapter by chapter, starting fro
 
 Noesis Compendium Visuals is designed and built by [Lucas W. Kpatah](https://github.com/Licht005).
 
-The source text it follows is the [Intelligent Systems Compendium](https://github.com/HenryNdubuaku/intelligent-systems-compendium) by Henry Ndubuaku, under the Apache License 2.0. The vectors, matrices, calculus, statistics, probability, machine learning, computational linguistics, computer vision, signal processing, audio and speech, cognitive science, NeuroAI, multimodal learning, and autonomous systems chapters follow chapters 1 to 14, and the end of each lesson says what was added. The attention lesson draws on its deep learning and transformers files. The toy model, 3D scene, block builder and √dₖ experiment are new here.
+The source text it follows is the [Intelligent Systems Compendium](https://github.com/HenryNdubuaku/intelligent-systems-compendium) by Henry Ndubuaku, under the Apache License 2.0. The vectors, matrices, calculus, statistics, probability, machine learning, computational linguistics, computer vision, signal processing, audio and speech, cognitive science, NeuroAI, multimodal learning, autonomous systems, and graph neural networks chapters follow chapters 1 to 15, and the end of each lesson says what was added. The attention lesson draws on its deep learning and transformers files. The toy model, 3D scene, block builder and √dₖ experiment are new here.
 
 This project is also under the [Apache License 2.0](LICENSE).
