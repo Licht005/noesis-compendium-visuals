@@ -1,0 +1,97 @@
+{
+// Step 1: eight simple pictures are everything this painter knows. Its best guess behind the noise can be worked out exactly.
+const KNOWN1 = Object.keys(Multi.THINGS), FLAT1 = KNOWN1.map(k => Multi.thing(k).flat().map(v => 2 * v - 1)), NOISE1 = [12, 9, 7, 5.5, 4.3, 3.4, 2.7, 2.1, 1.6, 1.2, 0.9, 0.6, 0.4, 0.2, 0.05, 0], walk1 = Stat.keep((word, seed) => { const r = Stat.rng(seed), out = []; let x = Sig.make(256, () => 12 * Stat.gauss(r)); NOISE1.forEach((sd, t) => { const z = FLAT1.map((f, k) => (word !== 'none' && KNOWN1[k] !== word ? -1e9 : -f.reduce((s, v, i) => s + (x[i] - v) ** 2, 0) / 2 / Math.max(1e-4, sd * sd))), w = Learn.softmax(z), g = Sig.make(256, i => w.reduce((s, v, k) => s + v * FLAT1[k][i], 0)); out.push({ x, w, g, sd }); const next = NOISE1[t + 1] ?? 0; if (sd > 0) x = x.map((v, i) => g[i] + next / sd * (v - g[i])); }); return out; }, 40), at1 = s => walk1(s.word1, Math.round(within(s.seed1, 1, 40)))[Math.round(within(s.go1, 0, 1) * 15)], square1 = v => Vision.make(16, (i, j) => v[i * 16 + j]);
+Kit.add({
+  id: 'make', tab: 'Make things', title: 'Make one thing from another',
+  intro: 'You type a sentence and get a picture. You draw a line and get a photo. You hand over a silent film and get its sound. This lesson looks at how one kind of thing steers the making of another, how to keep control, and how to tell whether the result is any good.',
+  state: { word1: 'none', seed1: 12, go1: 0, new2: 'boat', maps2: 'no', guide: 1, stir: 0, hand: [-1.75, 2.4], hold5: 0, tie6: 0, film6: 0, late: 180, vol7: 'same', t7: 0.6, mid8: [1.4, 1.5], wide8: 1, shape9: 'bell', ink10: 0, hit10: 'none', grain: 'fine', e0: [0.2, -0.5, 0.4], e1: [0.6, -0.1, 0.1], gs: 3, sk: [0.9, -0.4, 0.3], nz: [-0.6, 1.1, 0.2], ka: 0.8, kb: 0.6, im: [0.6, 0.8, 0], tx: [0.8, 0.5, 0.33] },
+  steps: [
+    { name: 'A word in the noise', title: 'The word decides what appears', ...DESK,
+      text: 'The painter starts with pure <b>noise</b> and removes a bit of it again and again. On the right is its current <b>guess</b> of what hides behind it. Without a word, the noise alone decides what comes out. With a <b>word</b>, the same noise becomes something else. Press Play, then give it a word.',
+      draw: s => { const q = at1(s), k = 1 / Math.sqrt(1 + q.sd * q.sd); return [photo('x', -1.65, 2.6, 3, square1(q.x.map(v => within(0.5 - 0.42 * v * k, 0, 1)))), photo('g', 1.65, 2.6, 3, square1(q.g.map(v => within(0.5 - 0.42 * v, 0, 1)))), rim('r1', [-3.15, -0.15, 1.1, 4.1]), rim('r2', [0.15, 3.15, 1.1, 4.1]), tag('a', -1.65, 0.75, 'on the canvas', { size: 14 }), tag('b', 1.65, 0.75, 'the current guess', { size: 14 })]; },
+      rows: s => { const q = at1(s), k = q.w.indexOf(Math.max(...q.w)); return [['Noise left', q.sd, { max: 12, col: 'v' }], ['Most likely', `${KNOWN1[k]}, <b>${pct(q.w[k], 0)}</b>`]]; }, worked: 'This painter knows only eight pictures, so its best guess can be calculated.',
+      more: 'This is <b>diffusion</b> from <a href="../chapter-08/">chapter 8</a>. A real painter has seen millions of pictures with their captions, and a network has learned to make the guess. The word reaches it as vectors from a text encoder. Models that separate a longer sentence well use a large language model for this part.',
+      controls: [{ type: 'choice', key: 'word1', label: 'Word', options: [['none', 'No word'], ['boat', 'boat'], ['key', 'key']] }, { key: 'go1', label: 'Progress', min: 0, max: 1, step: 0.05, show: x => pct(x, 0) }, { type: 'button', label: 'Other noise', run: s => ({ seed1: Math.round(within(s.seed1, 1, 40)) % 40 + 1 }) }], sweep: { key: 'go1', path: [0, 1], ms: 4500 },
+      try: { say: 'let a finished key come out of the noise.', show: { word1: 'key', go1: 1 }, ok: s => s.go1 > 0.98 && s.word1 === 'key', won: 'The word threw out all other pictures, so only a key could hide in there.' } },
+  ],
+  lab: {
+    html: `<div class="split"><div><h2>Paint a sound</h2><p>A sound can be a <b>picture</b>: time runs to the right, high tones are at the top. So a machine that paints pictures can also paint sounds. Be that machine: <b>draw</b> on the canvas and press Play. What does a fish sound like?</p><div class="pick"><span>Or start from</span><div id="pics13"></div></div><p><button id="hear13" class="solid">Play</button> <button id="clean13" class="quiet">Empty canvas</button></p><p id="tell13" aria-live="polite"></p></div>
+      <div><canvas id="paint13" style="aspect-ratio:1.5;cursor:crosshair" role="img" aria-label="A canvas for a picture of a sound. Time runs to the right and pitch upwards"></canvas></div></div>`,
+    mount() {
+      const E = easel($('paint13')), W = 40, H = 30, hz = i => 220 * 2 ** ((H - 1 - i) / H * 3); let A = Vision.make(H, (i, j) => (Math.abs(22 - j * 0.45 - i) < 0.9 ? 1 : 0), W), on = false, pen = 1, head = -1, timer = 0, note = 'This line goes up. Press Play and hear it rise.';
+      const PICS = { rise: ['A rising line', () => Vision.make(H, (i, j) => (Math.abs(26 - j * 0.6 - i) < 0.9 ? 1 : 0), W)], wave: ['A wave', () => Vision.make(H, (i, j) => (Math.abs(15 + 8 * Math.sin(j / 3.2) - i) < 1.1 ? 1 : 0), W)], beat: ['Beats', () => Vision.make(H, (i, j) => (j % 10 < 2 && i > 14 && i % 3 === 0 ? 1 : 0), W)], fish: ['A fish', () => { const T = Multi.thing('fish', H); return Vision.make(H, (i, j) => (i % 2 === 0 && T[i][j - 5] > 0.5 ? 1 : 0), W); }] };
+      const draw = () => { const [w, h] = E.begin(); if (!w) return; const a = w / W, b = h / H, line = E.hue('line'); for (let i = 0; i <= 3; i++) E.line([[0, within(h * i / 3, 1, h - 1)], [w, within(h * i / 3, 1, h - 1)]], line, 1); E.c.fillStyle = E.hue('k'); A.forEach((r, i) => r.forEach((v, j) => { if (v) E.c.fillRect(j * a + 0.5, i * b + 0.5, a - 1, b - 1); })); if (head >= 0) { E.c.globalAlpha = 0.25; E.c.fillRect(head * w - 3, 0, 6, h); E.c.globalAlpha = 1; } };
+      const tell = () => { $('tell13').textContent = note; draw(); }, stop = () => { cancelAnimationFrame(timer); head = -1; };
+      const put = e => { const [x, y] = E.at(e), j = within(Math.floor(x * W), 0, W - 1), i = within(Math.floor(y * H), 0, H - 1); return [i, j]; };
+      let last = null; const stroke = e => { const [i, j] = put(e), [a, b] = last || [i, j], n = Math.max(1, Math.abs(i - a), Math.abs(j - b)); for (let k = 0; k <= n; k++) A[Math.round(a + (i - a) * k / n)][Math.round(b + (j - b) * k / n)] = pen; last = [i, j]; draw(); };
+      $('paint13').onpointerdown = e => { on = true; last = null; const [i, j] = put(e); pen = A[i][j] ? 0 : 1; try { $('paint13').setPointerCapture(e.pointerId); } catch { /* fine without */ } stroke(e); };
+      $('paint13').onpointermove = e => { if (on) stroke(e); }; $('paint13').onpointerup = $('paint13').onpointercancel = () => { if (!on) return; on = false; const n = A.flat().filter(v => v).length; note = n ? 'Press Play to hear it. Drawing over a filled square rubs it out.' : 'The canvas is empty, so it would be silent.'; tell(); };
+      $('pics13').innerHTML = Object.entries(PICS).map(([k, [t]]) => `<button data-k="${k}">${t}</button>`).join('');
+      $('pics13').onclick = e => { const b = e.target.closest('button'); if (!b) return; stop(); A = PICS[b.dataset.k][1](); note = b.dataset.k === 'fish' ? 'It looks like a fish. Does it also sound like one?' : 'Now press Play.'; tell(); };
+      $('clean13').onclick = () => { stop(); Sig.hush(); A = Vision.make(H, () => 0, W); note = 'Draw something. A dot is a short beep, a flat line a long tone.'; tell(); };
+      $('hear13').onclick = () => {
+        const rate = 16000, secs = 2.4, n = rate * secs, y = new Float64Array(n), full = A.flat().some(v => v); if (!full) { note = 'The canvas is empty, so there is nothing to hear yet.'; return tell(); }
+        A.forEach((r, i) => { if (!r.some(v => v)) return; const f = hz(i); let g = 0; for (let t = 0; t < n; t++) { g += ((r[Math.floor(t / n * W)] ? 1 : 0) - g) * 0.004; if (g > 1e-4) y[t] += g * Math.sin(TAU * f * t / rate); } });
+        Sig.play(Array.from(y), { rate }); note = 'Every row is one tone. The computer adds up the tones of each column.'; tell(); stop(); const t0 = performance.now(), tick = t => { if (!$('paint13')) return; head = (t - t0) / 1000 / secs; if (head >= 1) { head = -1; return draw(); } draw(); timer = requestAnimationFrame(tick); }; timer = requestAnimationFrame(tick);
+      };
+      tell(); return () => { if ($('paint13')) draw(); };
+    } },
+  builder: {
+    inputs: { u: { name: 'Without', cls: 'q', about: 'The guess of the network when it does not see the words.', get: s => s.e0 }, c: { name: 'With words', cls: 'k', about: 'The guess of the network when it sees the words.', get: s => s.e1 }, s: { name: 'Strength', about: 'How far to go, a number.', get: s => s.gs }, x: { name: 'Sketch', cls: 'v', about: 'Your drawing as a vector.', get: s => s.sk }, n: { name: 'Noise', about: 'Random numbers.', get: s => s.nz }, a: { name: 'Keep', cls: 'q', about: 'How much of the sketch to keep, a number.', get: s => s.ka }, b: { name: 'Stir', cls: 'k', about: 'How much noise to add, a number.', get: s => s.kb },
+      p: { name: 'Picture', cls: 'q', about: 'The arrow of the picture, with length 1.', get: s => s.im }, t: { name: 'Sentence', cls: 'k', about: 'The arrow of the sentence, with length 1.', get: s => s.tx }, h: { name: '100', about: 'Just the number 100.', get: () => 100 } },
+    vary: ['e0', 'e1', 'gs', 'sk', 'nz', 'ka', 'kb', 'im', 'tx'], blocks: ['sub', 'add', 'scale', 'dot', 'relu', 'times'],
+    tasks: [
+      { name: 'Turn up the words', say: 'Find the way from the guess without words to the guess with words. Go along it with the strength.', goal: s => V.add(s.e0, V.scale(s.gs, V.sub(s.e1, s.e0))), recipe: { d: ['sub', 'c', 'u'], m: ['scale', 's', 'd'], y: ['add', 'm', 'u'], o: ['out', 'y'] }, remove: ['m'], done: 'Classifier-free guidance. With strength 1 you get exactly the guess with words.' },
+    ] },
+  code: s => `import numpy as np
+rng = np.random.default_rng(0)
+
+# 1. a painter that knows only four "pictures" of 8 numbers, so its best guess is exact
+known = np.sign(rng.normal(size=(4, 8)))
+names = ["boat", "key", "fish", "cup"]
+def guess(x, sd, word=None):
+    z = -((x - known) ** 2).sum(1) / 2 / sd ** 2
+    if word is not None:
+        z[np.array(names) != word] = -1e9
+    w = np.exp(z - z.max())
+    return w / w.sum() @ known
+start = 9 * rng.normal(size=8)
+for word in (None, "key", "fish"):
+    x, sds = start.copy(), np.geomspace(9, 0.02, 40)
+    for a, b in zip(sds[:-1], sds[1:]):
+        g = guess(x, a, word)
+        x = g + b / a * (x - g)                               # a little less noise
+    print("word %-5s -> %s" % (word, names[((x - known) ** 2).sum(1).argmin()]))
+
+# 2. louder words: p(x | words) ** s * p(x) ** (1 - s), on a line
+x = np.linspace(-3.2, 3.2, 801); dx = x[1] - x[0]
+bell = lambda m, sd: np.exp(-((x - m) / sd) ** 2 / 2) / sd / np.sqrt(2 * np.pi)
+everything = 0.35 * bell(-1.6, 0.75) + 0.3 * bell(0.3, 0.6) + 0.35 * bell(1.7, 0.7)
+fitting = 0.35 * bell(0.5, 0.5) + 0.65 * bell(1.6, 0.55)
+for s in sorted({0.0, 1.0, ${n2(within(s.guide, 0, 8), 1)}, 8.0}):
+    p = np.exp(s * np.log(fitting) + (1 - s) * np.log(everything))
+    p /= p.sum() * dx
+    mean = (x * p).sum() * dx
+    print("strength %.1f: middle %.2f, variety %.2f" % (s, mean, np.sqrt(((x - mean) ** 2 * p).sum() * dx)))
+
+# 3. how far apart are two clouds? (Frechet distance)
+def frechet(A, B):
+    ma, mb, Sa, Sb = A.mean(0), B.mean(0), np.cov(A.T), np.cov(B.T)
+    ev = np.linalg.eigvals(Sa @ Sb).real                      # not symmetric, so not eigh
+    return ((ma - mb) ** 2).sum() + np.trace(Sa + Sb) - 2 * np.sqrt(np.maximum(ev, 0)).sum()
+real = rng.normal(size=(5000, 2))
+a = rng.uniform(0, 2 * np.pi, 5000)
+ring = np.sqrt(2) * np.stack([np.cos(a), np.sin(a)], 1)
+print("honest copy %.3f, moved %.3f, a ring %.3f" % (frechet(real, rng.normal(size=(5000, 2))), frechet(real, real + [1, 0]), frechet(real, ring)))
+
+# 4. a secret mark
+picture = np.cumsum(rng.normal(size=(64, 64)), axis=1) / 40
+secret = rng.choice([-1.0, 1.0], size=(64, 64))
+def found(P, W):
+    d, w = np.diff(P, axis=1).ravel(), np.diff(W, axis=1).ravel()
+    return d @ w / np.sqrt((d @ d) * (w @ w)) * np.sqrt(d.size)
+ink = ${n2(Math.max(0.01, within(s.ink10, 0, 0.1)), 3)}
+print("ink %.3f: our secret %.1f, another one %.1f" % (ink, found(picture + ink * secret, secret), found(picture + ink * secret, rng.choice([-1.0, 1.0], size=(64, 64)))))`,
+  about: '<p>The topics follow the original: diffusion led by text, cross-attention, classifier-free guidance, picture to picture, editing, ControlNet, video with attention over time, sound for pictures, the measures FID and CLIP score, and marks and care with fakes. The painter with eight pictures, the waving people, the bouncing ball, the clouds that fool the score, the canvas for sounds and the block builder are additions.</p>',
+});
+}
