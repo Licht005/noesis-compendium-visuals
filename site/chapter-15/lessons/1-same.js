@@ -19,6 +19,8 @@ const HOMES6 = {
 }, home6 = s => HOMES6[s.home6] || HOMES6.picture;
 // Step 7: n dots in a ring, joined in four ways.
 const RING7 = [5, 9, 3, 7, 11], wires7 = s => { const n = Math.round(within(s.many7, 4, 24)), E = s.who7 === 'all' ? Sig.make(n, i => i).flatMap(i => Sig.make(n - i - 1, k => [i, i + 1 + k])) : s.who7 === 'none' ? [] : Sig.make(n, i => [i, (i + 1) % n]).concat(s.who7 === 'net' ? Sig.make(Math.floor(n / 3), i => [3 * i, (3 * i + RING7[i % 5]) % n]).filter(([a, b]) => { const d = Math.abs(a - b); return d > 1 && d < n - 1; }) : []), seen = new Set(); return { n, E: E.filter(([a, b]) => { const k = Math.min(a, b) + '-' + Math.max(a, b); return !seen.has(k) && seen.add(k); }) }; };
+// Step 8: a layer from a picture of p × p dots to a map of the same size.
+const count8 = s => { const p = Math.round(within(s.wide8, 8, 224)); return { p, all: p ** 4, few: 9 }; };
 
 Kit.add({
   id: 'same', tab: 'Same thing', title: 'The same thing, turned around',
@@ -74,6 +76,13 @@ Kit.add({
       more: 'So a transformer is a graph neural network on a net in which all are joined. That is why it costs so much for long texts: twice as many words mean about <b>four times</b> as many lines. With a window, twice as many dots mean only twice as many lines.',
       controls: [{ key: 'many7', label: 'Dots', min: 4, max: 24, step: 1 }, { type: 'choice', key: 'who7', label: 'Everybody hears', options: [['window', 'The neighbours'], ['all', 'Everybody'], ['none', 'Nobody'], ['net', 'Friends']] }], sweep: { key: 'many7', path: [4, 24], ms: 4500, whole: true },
       try: { say: 'draw more than 150 lines.', show: { many7: 20, who7: 'all' }, ok: s => wires7(s).E.length > 150, won: 'With 1,000 words it would be 499,500 lines.' } },
+    { name: 'What you save', title: 'Knowing beats learning', ...DESK,
+      text: 'A layer turns a picture into a map of the same size. If every dot of the map is tied to <b>every</b> dot of the picture, it has to learn "a cat at the top left" and "a cat at the bottom right" <b>separately</b>. A window with 3 × 3 weights learns the cat once. Make the picture larger.',
+      draw: s => { const q = count8(s), P = [-1.7, 2.9, 0.9, 3.4], L = v => Math.log10(v) / 10, b = [q.all, q.few]; return [zero('z', P), ...[0, 3, 6, 9].flatMap(e => [segs('g' + e, [inPane(P, 0, e / 10), inPane(P, 1, e / 10)], 'soft', { w: 1, alpha: 0.35 }), tag('l' + e, P[0] - 0.12, inPane(P, 0, e / 10)[1], ['1', 'thousand', 'million', 'billion'][e / 3], { size: 13, align: 'right' })]), ...bars('b', b.map(L), P, 'k', { fill: 0.55, tone: i => ['v', 'q'][i] }), tag('t0', inPane(P, 0.25, 0)[0], 0.55, 'all to all', { size: 14 }), tag('t1', inPane(P, 0.75, 0)[0], 0.55, 'one window', { size: 14 })]; },
+      rows: s => { const q = count8(s); return [['Picture', `${q.p} × ${q.p} dots`], ['All to all', `<b>${human(q.all)}</b>`], ['One window', `<b>${q.few}</b>`]]; }, worked: 'Every line of the chart is a thousand times more than the one below.',
+      more: 'Fewer weights also means that fewer examples are enough. The same trick works for nets: one small rule for all dots, whether the net has ten dots or ten million.',
+      controls: [{ key: 'wide8', label: 'Width of the picture', min: 8, max: 224, step: 8 }], sweep: { key: 'wide8', path: [8, 160], ms: 4000 },
+      try: { say: 'find a picture for which "all to all" needs more than a billion weights.', show: { wide8: 200 }, ok: s => count8(s).all > 1e9, won: 'For one layer, and a small photo. The window still needs nine.' } },
   ],
   about: '<p>The order of ideas follows the original: symmetry and groups, staying the same and moving along, five kinds of data, one family of networks, and coarser views. The tile, the letter in both orders, the fish, the bag you can shake, the count of lines and weights, asking from all sides, the drawing with a group and the block builder are additions.</p>',
 });
