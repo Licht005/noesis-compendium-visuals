@@ -10,6 +10,8 @@ const HUM4 = Sig.noise(1000, 1, 8), run4 = Stat.keep(g => Neuro.fire(i => (0.45 
 // Step 5: every strength that would give the same number of spikes in this window.
 const count5 = (I, ms) => { const f = Neuro.first(I); return ms < f ? 0 : 1 + Math.floor((ms - f) / (1000 / Neuro.rate(I)) + 1e-9); }, range5 = s => { const n = count5(s.push, s.view), L = span(1.5, 4, 250).filter(I => count5(I, s.view) === n); return [n, Math.min(...L, s.push), Math.max(...L, s.push)]; };
 const DIRS = [['right', 0, 'q'], ['up', 90, 'k'], ['left', 180, 'v'], ['down', 270, 'soft']], bell6 = (d, c) => 20 + 15 * Math.cos((d - c) * Math.PI / 180);
+// Step 7: the average mistake over many looks.
+const miss7 = Stat.keep((n, noise) => { const r = Stat.rng(31); let t = 0; for (let k = 0; k < 250; k++) { const a = TAU * r(), v = Neuro.vote(Neuro.crowd(n, a, r, noise)); t += Neuro.apart(Math.atan2(v[1], v[0]), a); } return t / 250 * 180 / Math.PI; });
 Kit.add({
   id: 'spikes', tab: 'Neurons', title: 'How a neuron talks',
   intro: 'A cell in your brain has only one word: a short electric click, called a spike. No loud ones, no quiet ones. In this lesson you make a cell fire, find out how clicks can still say a lot, and see what happens when many cells speak at once.',
@@ -57,6 +59,13 @@ Kit.add({
       more: 'Hubel and Wiesel found in 1959 that cells in the visual cortex have a favourite <b>tilt</b> of a line. Apostolos Georgopoulos found the same for the direction of an arm movement in the motor cortex: rate = base + gain · cos(direction − favourite). That is the curve used here.',
       controls: [{ key: 'look', label: 'Direction', min: 0, max: 360, step: 1, show: x => `${n2(x, 0)}°`, drag: p => (p[0] + 3.2) / 6.4 * 360 }], sweep: { key: 'look', path: [0, 330], ms: 5000, whole: true },
       try: { say: 'find the other direction at which the orange cell fires as it did at 60°.', show: { look: 120 }, ok: s => Math.abs(s.look - 120) <= 1, won: 'The orange cell cannot tell 60° from 120°. The blue one can: together they know.' } },
+    { name: 'They take a vote', title: 'Many poor cells, one good answer', ...DESK,
+      text: 'Single cells are noisy. So let them <b>vote</b>: each pulls towards its favourite direction, as hard as it fires. Add all the pulls, and the sum (pink) points almost where the movement really goes (dashed). With more cells, the mistakes cancel out.',
+      draw: s => { const n = Math.round(within(s.cells, 4, 200) / 4) * 4, noise = within(s.noise, 0, 12), a = 1.1, r = Stat.rng(40 + n), R = Neuro.crowd(n, a, r, noise), v = Neuro.vote(R), u = V.unit(v), c = [0, 2.3], at = (t, l) => [c[0] + l * Math.cos(t), c[1] + l * Math.sin(t)]; return [circle('o', p => [c[0] + 0.55 * p[0], c[1] + 0.55 * p[1]], 'soft', { w: 1.2 }), segs('r', R.flatMap((x, i) => [at(TAU * i / n, 0.55), at(TAU * i / n, 0.55 + x / 24)]), 'q', { w: Math.max(1.5, 7 - n / 25) }), path('t', [at(a, 0), at(a, 2.45)], 'ink', { w: 2.4, dash: [7, 6] }), arrow('v', c, V.add(c, V.scale(2.1, u)), 'v', '', { w: 6 })]; },
+      rows: s => { const n = Math.round(within(s.cells, 4, 200) / 4) * 4; return [['Average mistake', miss7(n, within(s.noise, 0, 12)), { max: 20, col: 'v' }]]; }, worked: 'In degrees, measured over 250 tries.',
+      more: 'The sum is called a <b>population vector</b>. It is how the first experiments read arm movements out of a brain. Four times as many cells cut the mistake in <b>half</b> (it shrinks like 1/√N), as long as every cell makes its own mistakes. If they all err together, more cells do not help.',
+      controls: [{ key: 'cells', label: 'Cells', min: 4, max: 200, step: 4 }, { key: 'noise', label: 'Noise of one cell', min: 0, max: 12, step: 1 }], sweep: { key: 'cells', path: [4, 20], ms: 4000, whole: 4 },
+      try: { say: 'keep a noise of 8 or more, and get the average mistake below 4 degrees.', show: { cells: 120, noise: 8 }, ok: s => s.noise >= 8 && miss7(Math.round(within(s.cells, 4, 200) / 4) * 4, within(s.noise, 0, 12)) < 4, won: 'No single cell got better. There are just more of them.' } },
   ],
   lab: {
     html: `<div class="split"><div><h2>What does this cell like?</h2><p>You are listening to one cell in the visual cortex. Move the bar over the screen and turn it. The cell fires when the bar lies at the <b>right place</b> with the <b>right tilt</b>. When you think you have found its favourite, press the button.</p>
