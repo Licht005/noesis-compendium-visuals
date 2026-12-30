@@ -1,0 +1,78 @@
+{
+// Step 1: light travels 0.3 metres in a billionth of a second. It has to go there and back.
+const NANO = 0.299792, wait1 = s => 2 * within(s.wall1, 5, 100) / NANO;
+Kit.add({
+  id: 'sense', tab: 'Where am I?', title: 'Where am I, and what is around me?',
+  intro: 'Close your eyes and walk across your room. After three steps you put your hands out. A machine that moves has the same problem: it must know where things are, how fast they come closer, and how sure it can be. This lesson gives it ears for light, two eyes and a memory of places.',
+  state: { wall1: 60, far2: 20, base2: 0.12, tip3: [-0.9, 1.7], sky: 'sun', cam: 'yes', lid: 'no', rad: 'no', twist: 1.2, lag: 40, sda: 3, sdb: 2, drift7: 0.6, know7: 'no', stops: 1, shaky: 0.03, mid9: [-0.4, 1.7], head9: 0, list10: 'names', fine10: 0, fz: 500, bz: 0.12, dz: 3, R: [[0.6, -0.8], [0.8, 0.6]], pl: [2, 1], tl: [0.5, -0.3], old: -0.4, ev: 1.7 },
+  steps: [
+    { name: 'An echo of light', title: 'Shout with light and count the time', ...DESK,
+      text: 'A <b>lidar</b> sends out a flash of light and waits for the echo. Light is fast: it covers 30 centimetres in a <b>billionth</b> of a second. So the clock must be extremely good. Move the wall. How long is the way there and back?',
+      draw: s => { const d = within(s.wall1, 5, 100), X = -2.6 + 5.4 * d / 100, w = span(0, 1, 100).map(x => [-2.5 + (X + 2.5) * x, 2.9 + 0.13 * Math.sin(x * d * 1.2) * Math.sin(Math.PI * x)]), P = [-3, 3, 0.9, 0.7], T = 700; return [slab('g', [-3.3, 3.3, 2.15, 2.3], 'soft', { alpha: 1 }), ...carTop('c', [-2.95, 2.9], 0, 'q', 0.9), path('b', w, 'k', { w: 2.4 }), slab('w', [X, X + 0.18, 2.3, 4], 'ink', { alpha: 3 }), tag('d', (X - 2.5) / 2, 3.35, `${n2(d, 0)} m`, { size: 16, col: 'ink' }), zero('z', P), segs('s', [inPane(P, 0.02, 0), inPane(P, 0.02, 1), inPane(P, 0.02 + wait1(s) / T, 0), inPane(P, 0.02 + wait1(s) / T, 0.6)], 'k', { w: 6 }), tag('t0', inPane(P, 0.02, 0)[0], 0.55, 'flash', { size: 13 }), tag('t1', inPane(P, 0.02 + wait1(s) / T, 0)[0], 0.55, 'echo', { size: 13 })]; },
+      rows: s => [['Echo after', `<b>${n2(wait1(s), 0)}</b> billionths of a second`], ['One of them too late', '15 cm too far']],
+      more: 'The rule is <i>distance = speed of light × time ÷ 2</i>. A laser that turns round and round collects several hundred thousand such points every second. The result is a <b>point cloud</b>: exact places in space, but without colours, and thinner the further away things are. A car that parks uses the same trick with sound, which is almost a million times slower and therefore easier to time.',
+      controls: [{ key: 'wall1', label: 'Distance to the wall, m', min: 5, max: 100, step: 1 }], sweep: { key: 'wall1', path: [5, 100], ms: 4000 },
+      try: { say: 'let the echo come back after 200 billionths of a second.', show: { wall1: 30 }, ok: s => Math.abs(wait1(s) - 200) < 4, won: '30 metres there and 30 back.' } },
+  ],
+  lab: {
+    html: `<div class="split"><div><h2>Find the door in the dark</h2><p>You are a robot in a dark room. <b>Tap</b> anywhere to send three beams that way. Every echo leaves a dot. Somewhere in the wall is a door. A beam that goes through it does not come back. Can you find it with few beams?</p><p><button id="room14" class="solid">New room</button> <button id="spin14" class="quiet">Let the computer sweep</button> <button id="lamp14" class="quiet">Light on</button></p><div class="row"><span>Beams used</span><span></span><span id="used14"></span></div><p id="say14" aria-live="polite"></p></div>
+      <canvas id="dark14" style="aspect-ratio:1.25;cursor:crosshair" role="img" aria-label="A dark room seen from above. Tap to send beams in that direction"></canvas></div>`,
+    mount() {
+      const E = easel($('dark14')), W = 10, H = 8, R = Math.random; let me, walls, dots14 = [], rays = [], used = 0, light = false, done = false, note = '', timer = 0, fade = 0;
+      const make = () => { const s = Math.floor(R() * 4), p = 1.2 + R() * ((s % 2 ? H : W) - 3.4), g = 1.1; walls = []; [[0, 0, W, 0], [W, 0, W, H], [W, H, 0, H], [0, H, 0, 0]].forEach(([a, b, c, d], i) => { if (i !== s) return walls.push([a, b, c, d]); const L = Math.hypot(c - a, d - b), at = t => [a + (c - a) * t / L, b + (d - b) * t / L]; walls.push([a, b, ...at(p)], [...at(p + g), c, d]); }); me = [W * (0.35 + 0.3 * R()), H * (0.35 + 0.3 * R())]; for (let k = 0, B = []; k < 80 && B.length < 3; k++) { const x = 1.2 + R() * (W - 4), y = 1.2 + R() * (H - 4), w = 0.6 + R(), h = 0.6 + R(); if (me[0] > x - 0.7 && me[0] < x + w + 0.7 && me[1] > y - 0.7 && me[1] < y + h + 0.7 || B.some(([a, b, c, d]) => x < a + c + 0.5 && a < x + w + 0.5 && y < b + d + 0.5 && b < y + h + 0.5)) continue; B.push([x, y, w, h]); walls.push([x, y, x + w, y], [x + w, y, x + w, y + h], [x + w, y + h, x, y + h], [x, y + h, x, y]); } dots14 = []; rays = []; used = 0; light = done = false; };
+      const shoot = a => { const d = Motion.beam(me, a, walls); used++; const e = [me[0] + Math.min(d, 20) * Math.cos(a), me[1] + Math.min(d, 20) * Math.sin(a)]; rays.push(e); if (d > 50) return true; dots14.push(e); return false; };
+      const draw = () => { const [w, h] = E.begin(); if (!w) return; const m = 14, k = Math.min((w - 2 * m) / W, (h - 2 * m) / H), at = ([x, y]) => [m + x * k, m + y * k], or = '#ff9b61', blue = '#7aa2ff'; E.c.fillStyle = '#15161c'; E.c.fillRect(0, 0, w, h); if (light) walls.forEach(([a, b, c, d]) => E.line([at([a, b]), at([c, d])], '#f4f1ea', 3)); rays.forEach(e => { E.c.globalAlpha = 0.35; E.line([at(me), at(e)], done && !dots14.includes(e) ? or : blue, 1.4); E.c.globalAlpha = 1; }); dots14.forEach(p => E.dot(at(p), 3.5, or)); E.dot(at(me), 9, blue); }, tell = () => { $('used14').textContent = used; $('say14').textContent = note; draw(); };
+      const won = who => { done = true; light = true; note = `${who} found the door with ${used} ${used === 1 ? 'beam' : 'beams'}.`; };
+      $('dark14').onpointerdown = e => { clearInterval(timer); if (done) { note = 'Press "New room" for another try.'; return tell(); } const r = $('dark14').getBoundingClientRect(), k = Math.min((r.width - 28) / W, (r.height - 28) / H), a = Math.atan2(e.clientY - r.top - 14 - me[1] * k, e.clientX - r.left - 14 - me[0] * k); rays = []; const hit = [-0.06, 0, 0.06].map(d => shoot(a + d)).some(v => v); note = 'Echoes. Look for a direction where the wall is missing.'; if (hit) won('You'); tell(); };
+      $('room14').onclick = () => { clearInterval(timer); make(); note = 'A new room. Tap somewhere.'; tell(); };
+      $('lamp14').onclick = () => { light = !light; note = light ? 'So this is what the room looks like.' : 'Dark again.'; tell(); };
+      $('spin14').onclick = () => { clearInterval(timer); if (done) make(); used = 0; dots14 = []; rays = []; let i = 0; const from = TAU * R(); note = 'It turns round in small steps, like a real laser.'; timer = setInterval(() => { if (!$('dark14')) return clearInterval(timer); rays = rays.slice(-6); if (shoot(from + TAU * i / 72)) { won('The computer'); clearInterval(timer); } else if (++i >= 72) { clearInterval(timer); light = true; note = 'A block hides the door from here. The robot would have to move to find it.'; } tell(); }, 40); };
+      make(); note = 'Tap in any direction.'; tell(); return () => { if ($('dark14')) draw(); };
+    } },
+  builder: {
+    inputs: { f: { name: 'Focal length', cls: 'q', about: 'How "deep" the camera is, in pixels.', get: s => s.fz }, b: { name: 'Between eyes', cls: 'q', about: 'Distance of the two cameras in metres.', get: s => s.bz }, d: { name: 'Difference', cls: 'k', about: 'How far the thing moves between the two pictures, in pixels.', get: s => s.dz }, R: { name: 'Turn', cls: 'q', about: 'How the laser is turned against the camera, a matrix.', get: s => s.R }, p: { name: 'Laser point', cls: 'k', about: 'A point as the laser sees it.', get: s => s.pl }, t: { name: 'Shift', cls: 'v', about: 'Where the laser sits, seen from the camera.', get: s => s.tl },
+      o: { name: 'Old belief', cls: 'q', about: 'The log-odds of a square before this beam.', get: s => s.old }, e: { name: 'New echo', cls: 'k', about: 'What this beam adds.', get: s => s.ev } },
+    vary: ['fz', 'bz', 'dz', 'R', 'pl', 'tl', 'old', 'ev'], blocks: ['times', 'divide', 'add', 'sub', 'matmul', 'sigmoid', 'over'],
+    tasks: [
+      { name: 'Depth from two eyes', say: 'Multiply focal length and distance of the eyes, and divide by the difference.', goal: s => s.fz * s.bz / s.dz, recipe: { m: ['times', 'f', 'b'], z: ['divide', 'm', 'd'], o: ['out', 'z'] }, remove: ['z'], done: '20 metres with the first numbers. Make the difference smaller, and the thing jumps away.' },
+    ] },
+  code: s => `import numpy as np
+rng = np.random.default_rng(0)
+
+# 1. an echo of light
+c = 299_792_458.0
+wall = ${n2(within(s.wall1, 5, 100), 0)}.0
+t = 2 * wall / c
+print("wall at %.0f m: echo after %.0f ns" % (wall, t * 1e9))
+
+# 2. depth from two eyes, with a match that is a quarter of a pixel off
+f, base = 500.0, ${n2(within(s.base2, 0.1, 2))}
+for z in (5, 20, 50, 100):
+    d = f * base / z
+    print("at %3d m: difference %5.1f px, may be off by %.1f m" % (z, d, z ** 2 / (f * base) * 0.25))
+
+# 3. two shaky answers
+def fuse(m1, s1, m2, s2):
+    w1, w2 = 1 / s1 ** 2, 1 / s2 ** 2
+    return (w1 * m1 + w2 * m2) / (w1 + w2), (w1 + w2) ** -0.5
+print("fused: %.1f m, unsure by %.2f m" % fuse(22, ${n2(within(s.sda, 0.8, 5), 1)}, 18, ${n2(within(s.sdb, 0.8, 5), 1)}))
+
+# 4. a map of beliefs: a robot in a square room of 10 m, squares of 0.5 m
+n, size = 20, 0.5
+L = np.zeros((n, n))
+for x, y in [(3.0, 3.0), (7.0, 6.0), (4.0, 8.0)]:
+    for a in np.linspace(0, 2 * np.pi, 120, endpoint=False):
+        dx, dy = np.cos(a), np.sin(a)
+        r = min((9.75 - x) / dx if dx > 1e-9 else np.inf, (0.25 - x) / dx if dx < -1e-9 else np.inf,
+                (9.75 - y) / dy if dy > 1e-9 else np.inf, (0.25 - y) / dy if dy < -1e-9 else np.inf)
+        r += 0.05 * rng.normal()
+        cells = {(int((y + d * dy) / size), int((x + d * dx) / size)) for d in np.arange(0, r - size, size / 4)}
+        for i, j in cells:
+            L[i, j] -= 0.4
+        L[min(n - 1, int((y + r * dy) / size)), min(n - 1, int((x + r * dx) / size))] += 0.85
+p = 1 / (1 + np.exp(-L))
+for row in p[::-2]:
+    print("".join("#" if v > 0.6 else "." if v < 0.4 else "?" for v in row))`,
+  about: '<p>The topics follow the original: cameras, lidar, radar with the Doppler effect, calibration in space and time, sensor fusion, boxes in 3D, depth from two eyes, occupancy, maps from beliefs and SLAM. The bells of two sensors, the lap round the block, the ladder, the dark room and the block builder are additions.</p>',
+});
+}
