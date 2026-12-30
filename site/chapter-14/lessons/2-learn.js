@@ -132,6 +132,7 @@ Kit.add({
     tasks: [
       { name: 'Push and brake', say: 'Multiply push by mistake and brake by speed, and take the second from the first.', goal: s => s.pp * s.ep - s.dp * s.vp, recipe: { a: ['times', 'P', 'e'], b: ['times', 'D', 'v'], u: ['sub', 'a', 'b'], o: ['out', 'u'] }, remove: ['u'], done: 'This one line holds most robot joints in place.' },
       { name: 'A step towards the goal', say: 'Turn the wanted arrow into joint turns with the flipped Jacobian, and add them to the angles.', goal: s => V.add(M.mul(M.T(s.J), s.dj), s.qj), recipe: { t: ['transpose', 'J'], m: ['matmul', 't', 'd'], y: ['add', 'm', 'q'], o: ['out', 'y'] }, remove: ['m'], done: 'No inverse needed. The flipped matrix points the right way, and with small steps the hand arrives.' },
+      { name: 'Do I tip over?', say: 'Divide height by gravity, multiply by the acceleration, and take it from the lean.', goal: s => s.xz - s.hz / s.gz * s.az, recipe: { r: ['divide', 'h', 'g'], m: ['times', 'r', 'a'], z: ['sub', 'x', 'm'], o: ['out', 'z'] }, remove: ['m'], done: 'On the Moon gravity is six times smaller, so the same start tips you over much sooner.' },
     ] },
   code: s => `import numpy as np
 rng = np.random.default_rng(0)
