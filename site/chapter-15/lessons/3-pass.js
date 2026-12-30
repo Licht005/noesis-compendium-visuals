@@ -120,6 +120,14 @@ Kit.add({
       $('teach15').onclick = learn; $('again15').onclick = reset; $('mess15').onclick = e => { const b = e.target.closest('button'); if (b) { cross = +b.dataset.k; reset(); } };
       reset(); return () => { if ($('club15')) draw(); };
     } },
+  builder: {
+    inputs: { S: { name: 'Who hears whom', cls: 'q', about: 'A table with one row for every dot. Each row says how much it hears from the others.', get: s => s.Sb }, H: { name: 'Dots', cls: 'k', about: 'Two numbers for each of three dots.', get: s => s.Hb }, W: { name: 'Weights', cls: 'v', about: 'The learned table, the same for all dots.', get: s => s.Wb }, h: { name: 'Myself', cls: 'q', about: 'The numbers of one dot.', get: s => s.hb }, a: { name: 'Friend 1', cls: 'k', about: 'A message.', get: s => s.nb }, b: { name: 'Friend 2', cls: 'k', about: 'Another message.', get: s => s.mb }, c: { name: 'Country', cls: 'q', about: 'The place of a country.', get: s => s.hd }, r: { name: 'Capital of', cls: 'v', about: 'The arrow for "capital of".', get: s => s.rl }, t: { name: 'Town', cls: 'k', about: 'The place of a town.', get: s => s.tl } },
+    vary: ['Sb', 'Hb', 'Wb', 'hb', 'nb', 'mb', 'hd', 'rl', 'tl'], blocks: ['matmul', 'relu', 'add', 'sub', 'length', 'sigmoid', 'scale'],
+    tasks: [
+      { name: 'One whole layer', say: 'Multiply "who hears whom" by the dots, then by the weights, and set negative numbers to zero.', goal: s => M.map(M.mul(M.mul(s.Sb, s.Hb), s.Wb), x => Math.max(0, x)), recipe: { m: ['matmul', 'S', 'H'], w: ['matmul', 'm', 'W'], f: ['relu', 'w'], o: ['out', 'f'] }, remove: ['w'], done: 'That is a complete graph convolution, for any number of dots.' },
+      { name: 'Add up friends', say: 'Add the two messages, and then add yourself.', goal: s => V.add(V.add(s.nb, s.mb), s.hb), recipe: { p: ['add', 'a', 'b'], q: ['add', 'p', 'h'], o: ['out', 'q'] }, remove: ['p'], done: 'Swap the two friends. The result does not change.' },
+      { name: 'Is it the capital?', say: 'Country plus arrow, minus town. How long is what is left?', goal: s => V.len(V.sub(V.add(s.hd, s.rl), s.tl)), recipe: { p: ['add', 'c', 'r'], d: ['sub', 'p', 't'], l: ['length', 'd'], o: ['out', 'l'] }, remove: ['d'], done: 'The shorter, the more likely the fact is true.' },
+    ] },
   about: '<p>The topics follow the original: message passing, graph convolution, asking a few friends, what sums and averages can tell apart, over-smoothing, shrinking a net, several kinds of lines and missing lines. The round you can stop, the hub that shouts, the training from two names, the bags, the pairs of nets, the map of capitals, the net you teach with taps and the block builder are additions.</p>',
 });
 }
