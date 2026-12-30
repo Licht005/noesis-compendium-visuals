@@ -11,6 +11,8 @@ const table4 = s => { const late = s.net4 !== 'v2', t = within(s.taste4, -1, 1),
 const chain5 = Stat.keep(n => { let x = Array(n).fill(0); x[n - 1] = 1; for (let t = 1; t < n; t++) x = x.map((v, i) => { const L = [v, x[i - 1], x[i + 1]].filter(u => u !== undefined); return Stat.mean(L); }); return x[0]; }), c5 = s => { const n = Math.round(within(s.long5, 3, 40)), all = s.how5 === 'all'; return { n, all, rounds: all ? 1 : n - 1, left: all ? 1 / n : chain5(n), lines: all ? n * (n - 1) / 2 : n - 1 }; };
 // Step 6: one dot of the town listens to all others, but every step of distance costs some points.
 const TOWN = Net.TOWN, WISH6 = (() => { const r = Stat.rng(12); return Sig.make(22, () => 0.9 * Stat.gauss(r)); })(), D6 = Net.far(22, TOWN.E, 10), m6 = s => { const b = within(s.cost6, 0, 3), p = Learn.softmax(WISH6.map((w, i) => w - b * D6[i])), sum = f => p.reduce((q, v, i) => q + (f(D6[i]) ? v : 0), 0); return { p, near: sum(d => d <= 1), far: sum(d => d >= 4) }; };
+// Step 7: the town thrown on a heap. The second and third wave tell every dot where it belongs.
+const HEAP7 = (() => { const r = Stat.rng(17); return TOWN.P.map(() => [-2.7 + 5.4 * r(), 0.7 + 3.7 * r()]); })(), GOAL7 = (() => { const W = Net.eig(Net.laplace(Net.table(22, TOWN.E))), a = W[1].vec, b = W[2].vec, m = Math.max(...a.map(Math.abs)), n = Math.max(...b.map(Math.abs)); return a.map((v, i) => [2.8 * v / m, 1.9 * b[i] / n]); })(), addr7 = s => { const t = within(s.sort7, 0, 1), f = s.flip7 === 'yes' ? -1 : 1, P = HEAP7.map((p, i) => V.mix(p, [f * GOAL7[i][0], 2.5 + GOAL7[i][1]], t)); return { P, t, long: Stat.mean(TOWN.E.map(([a, b]) => Net.gap(P[a], P[b]))) }; };
 
 Kit.add({
   id: 'listen', tab: 'Whom to hear', title: 'Whom should I listen to?',
@@ -60,6 +62,13 @@ Kit.add({
       more: 'This trick made the network <b>Graphormer</b> strong. There the price of each distance is <b>learned</b>, and may even be a bonus. Without a price it is a plain transformer. With a very high price only the friends are left, and we are back at messages.',
       controls: [{ key: 'cost6', label: 'Price for each step', min: 0, max: 3, step: 0.1 }], sweep: { key: 'cost6', path: [0, 3], ms: 4000 },
       try: { say: 'give friends at least 40%, and still leave 4% or more for those 4 steps away.', show: { cost6: 0.8 }, ok: s => { const q = m6(s); return q.near >= 0.4 && q.far >= 0.04; }, won: 'Mostly the neighbourhood, with one ear for the world.' } },
+    { name: 'An address for everyone', title: 'Tidy up the heap', ...DESK,
+      text: 'A word in a sentence has a position: first, second, third. What is the position of a dot in a net? Somebody threw our town on a <b>heap</b>. Take the two lowest <b>waves</b> from lesson 2 as left-right and up-down, and pull every dot to its place. Nobody told it the old map.',
+      draw: s => { const q = addr7(s); return web('w', q.P, TOWN.E, { size: 10, w: 2.2, tone: i => (i < 7 ? 'q' : i < 15 ? 'v' : 'k') }); },
+      rows: s => [['Average length of a line', addr7(s).long, { max: 3, col: 'v' }]], worked: 'The three colours are the left, middle and right part of the old map.',
+      more: 'The numbers of the lowest waves are given to every dot as an address. There is a catch: a wave turned <b>upside down</b> is just as good (try the mirror). The address must not depend on that. <b>SignNet</b> puts both versions through the same network and adds the results.',
+      controls: [{ key: 'sort7', label: 'Pull to their places', min: 0, max: 1, step: 0.05, show: x => pct(x, 0) }, { type: 'choice', key: 'flip7', label: 'First wave upside down', options: [['no', 'No'], ['yes', 'Yes']] }], sweep: { key: 'sort7', path: [0, 0.9], ms: 4500 },
+      try: { say: 'bring everybody to its place, with the first wave upside down.', show: { sort7: 1, flip7: 'yes' }, ok: s => s.sort7 >= 0.999 && s.flip7 === 'yes', won: 'A mirror image. Every line is as long as before.' } },
   ],
   about: '<p>The topics follow the original: weights that depend on what is said, several heads, the repaired version, attention between all dots, distances and addresses, nets that are too big or change over time, and nets of facts. The thermometer, the two ears you can drag, the chain, the heap, the walk home, the thief, the question about the baker, the ring of thieves and the block builder are additions.</p>',
 });
