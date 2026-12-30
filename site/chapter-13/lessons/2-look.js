@@ -119,6 +119,7 @@ Kit.add({
     vary: ['X', 'W', 'h', 'w3', 'a0', 'b4', 'sc'], blocks: ['matmul', 'scale', 'add', 'round', 'transpose', 'over'],
     tasks: [
       { name: 'Over the bridge', say: 'Send all three patches over the bridge.', goal: s => M.mul(s.X, s.W), recipe: { m: ['matmul', 'X', 'W'], o: ['out', 'm'] }, remove: ['m'], done: 'Three patches went in and three "words" came out. That is all that LLaVA adds between eye and language.' },
+      { name: 'A gate that starts closed', say: 'Scale what was seen with the gate, and add it to the old thought.', goal: s => V.add(s.h, V.scale(s.a0, s.w3)), recipe: { m: ['scale', 'g', 'p'], a: ['add', 'h', 'm'], o: ['out', 'a'] }, remove: ['m'], done: 'With the gate at 0 the language model is exactly what it was before.' },
     ] },
   code: s => `import numpy as np
 rng = np.random.default_rng(0)
