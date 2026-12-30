@@ -131,6 +131,7 @@ Kit.add({
     vary: ['pp', 'ep', 'dp', 'vp', 'J', 'dj', 'qj', 'xz', 'hz', 'gz', 'az'], blocks: ['times', 'divide', 'add', 'sub', 'matmul', 'transpose'],
     tasks: [
       { name: 'Push and brake', say: 'Multiply push by mistake and brake by speed, and take the second from the first.', goal: s => s.pp * s.ep - s.dp * s.vp, recipe: { a: ['times', 'P', 'e'], b: ['times', 'D', 'v'], u: ['sub', 'a', 'b'], o: ['out', 'u'] }, remove: ['u'], done: 'This one line holds most robot joints in place.' },
+      { name: 'A step towards the goal', say: 'Turn the wanted arrow into joint turns with the flipped Jacobian, and add them to the angles.', goal: s => V.add(M.mul(M.T(s.J), s.dj), s.qj), recipe: { t: ['transpose', 'J'], m: ['matmul', 't', 'd'], y: ['add', 'm', 'q'], o: ['out', 'y'] }, remove: ['m'], done: 'No inverse needed. The flipped matrix points the right way, and with small steps the hand arrives.' },
     ] },
   code: s => `import numpy as np
 rng = np.random.default_rng(0)
