@@ -40,3 +40,24 @@ for (let t = 0; t < 60; t++) {
 }
 Net.rulers(3, [3, 4], 1).forEach((v, i) => near(v, [1, Math.exp(-0.5)][i]));
 console.log('ok, tools for nets');
+
+// What the lessons claim, read from their own rows and tasks.
+const L = Object.fromEntries(lessons.map(l => [l.id, l])), step = (id, name) => { const p = L[id].steps.find(q => q.name === name); A(p, `${id} has no step ${name}`); return p; }, rows = (id, name, s) => Object.fromEntries(step(id, name).rows({ ...L[id].state, ...s }).map(q => [q[0], q[1]])), ok = (id, name, s) => step(id, name).try.ok({ ...L[id].state, ...s });
+// The repaired version hears all four, the first version never more than one, whatever the taste.
+for (let t = -10; t <= 10; t++) A(!ok('listen', "Everybody's darling", { net4: 'v1', taste4: t / 10 }));
+A(ok('listen', "Everybody's darling", { net4: 'v2' }));
+// Along the lines the news fades away, all to all it does not.
+{ const q = (n, how5) => rows('listen', 'A long chain', { long5: n, how5 }); A.strictEqual(q(30, 'all').Lines, 435); A.strictEqual(q(30, 'lines')['Rounds needed'], 29); A(!ok('listen', 'A long chain', { long5: 30, how5: 'lines' })); }
+// 1 + 50 + 2,500 + 125,000 dots for one.
+A(/^<b>12[78]/.test(rows('listen', 'Too big for the desk', { deep9: 3, fans9: 50 })['With all friends']));
+// The alarm works with a middling memory only.
+A(ok('listen', 'News gets old', { half10: 8 }) && !ok('listen', 'News gets old', { half10: 0.5 }) && !ok('listen', 'News gets old', { half10: 60 }));
+// Similar words need more than twice as many facts as following the lines.
+{ const first = way11 => make(10, i => i).find(k => /Oslo/.test(rows('listen', 'Ask a net of facts', { way11, read11: k }).Answer)); A(first('net') === 3 && first('words') >= 6); }
+// Water keeps its shape, butane is longest when stretched out, and energy does not care about turning.
+for (let a = 0; a <= 360; a += 40) { const q = rows('space', 'Turn the water', { spin2: a, lift2: 0.4 }); near(q['From O to H'], 0.96, 1e-9); near(q['From H to H'], 1.518, 1e-3); near(rows('space', 'Arrows turn along', { turn7: a }).Energy, rows('space', 'Arrows turn along', {}).Energy, 1e-9); A(rows('space', 'The twist', { twist6: a })['Orange ends'] <= rows('space', 'The twist', { twist6: 180 })['Orange ends'] + 1e-9); }
+// Moving by distances gives the same places, turned first or last.
+for (const turn8 of [15, 90, 200]) A(/same places/.test(rows('space', 'The dots move', { steps8: 40, turn8 })['Turned first or last']));
+// More calculations help inside, but not outside.
+{ const q = (tries10, far10) => rows('space', 'A cheap copy of nature', { tries10, far10 }); A(q(12, 2)['Miss inside'] < 0.05 && q(12, 2)['Miss overall'] > 0.4 && q(12, 4)['Miss overall'] < 0.1); }
+console.log('ok, claims of the lessons');
