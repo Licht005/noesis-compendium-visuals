@@ -23,6 +23,8 @@ const RING7 = [5, 9, 3, 7, 11], wires7 = s => { const n = Math.round(within(s.ma
 const count8 = s => { const p = Math.round(within(s.wide8, 8, 224)); return { p, all: p ** 4, few: 9 }; };
 // Step 9: a house seen in blocks. How much does the coarse picture change if the house moves by one dot?
 const HOUSE9 = Multi.thing('house', 32), block9 = (A, w) => Vision.make(32 / w, (i, j) => { let t = 0; for (let a = 0; a < w; a++) for (let b = 0; b < w; b++) t += A[i * w + a][j * w + b]; return t / w / w; }), coarse9 = Stat.keep(l => { const w = 2 ** l, A = block9(HOUSE9, w), B = block9(HOUSE9.map(r => [0, ...r.slice(0, 31)]), w); return { A, n: (32 / w) ** 2, off: V.len(V.sub(A.flat(), B.flat())) / V.len(A.flat()) }; }), c9 = s => coarse9(Math.round(within(s.level9, 0, 5)));
+// Step 10: a careless model gives a score that depends on how a tile is turned. Ask it k times, each time turned a bit further, and take the average.
+const mood10 = a => 0.55 + 0.2 * Math.sin(a + 0.4) + 0.11 * Math.sin(2 * a + 1.3) + 0.09 * Math.cos(3 * a), calm10 = (a, k) => Stat.mean(Sig.make(k, i => mood10(a + TAU * i / k))), m10 = s => { const k = Math.round(within(s.ask10, 1, 8)), Y = span(0, TAU, 120).map(a => calm10(a, k)); return { k, a: within(s.turn10, 0, 360) * Math.PI / 180, swing: Math.max(...Y) - Math.min(...Y) }; };
 
 Kit.add({
   id: 'same', tab: 'Same thing', title: 'The same thing, turned around',
@@ -92,6 +94,13 @@ Kit.add({
       more: 'This is called <b>coarsening</b> or <b>pooling</b>. In a net you do it by joining a group of dots into one big dot. You will see that in lesson 3. If you go too far, a house and a tree look the same.',
       controls: [{ key: 'level9', label: 'Steps back', min: 0, max: 5, step: 1 }], sweep: { key: 'level9', path: [0, 5], ms: 5000, whole: true },
       try: { say: 'keep at least 60 values, but let a push change the picture by less than 20%.', show: { level9: 2 }, ok: s => c9(s).n >= 60 && c9(s).off < 0.2, won: 'Still a house, and calm.' } },
+    { name: 'Ask from all sides', title: 'Make any model fair', extra: true, ...DESK,
+      text: 'A careless model scores a tile, and the score depends on how the tile <b>lies</b>. There is a simple cure: turn the tile, ask again, and take the <b>average</b> of all answers. The thin line is the careless model, the thick one the average. How many questions are enough?',
+      draw: s => { const q = m10(s), P = [-2.9, 3, 0.9, 1.9], put = p => { const [x, y] = M.mul(M.turn(-q.a * 180 / Math.PI), [p[0] - 0.65, p[1] - 1]); return [0.5 * x, 3.85 + 0.5 * y]; }; return [letter('f', put, 'q', { alpha: 3 }), zero('z', P), graphOf('g', mood10, 0, TAU, P, 'soft', { w: 1.8 }), graphOf('h', a => calm10(a, q.k), 0, TAU, P, 'k', { w: 4.5 }), dots('d', [inPane(P, q.a / TAU, calm10(q.a, q.k))], 'v', { size: 9 }), tag('a', P[0], 0.55, '0°', { size: 13 }), tag('b', 0.05, 0.55, '180°', { size: 13 }), tag('c', P[1] - 0.1, 0.55, '360°', { size: 13 })]; },
+      rows: s => { const q = m10(s); return [['Score now', calm10(q.a, q.k), { max: 1, col: 'k' }], ['Swings by', q.swing, { max: 0.6, col: 'v' }]]; },
+      more: 'For this model four questions are enough, because its score has no waves faster than three per turn. In general you have to ask once for every move of the group. That is easy for 4 turns and hopeless for all orders of 20 dots. So it is better to build the symmetry in, as the next lessons do.',
+      controls: [{ key: 'turn10', label: 'Turn the letter', min: 0, max: 360, step: 5, show: x => n2(x, 0) + '°' }, { key: 'ask10', label: 'Questions', min: 1, max: 8, step: 1 }], sweep: { key: 'turn10', path: [0, 360], ms: 5000 },
+      try: { say: 'make the swing smaller than 0.01, with as few questions as possible.', show: { ask10: 4 }, ok: s => m10(s).swing < 0.01 && m10(s).k === 4, won: 'Four questions, and it no longer matters how the tile lies.' } },
   ],
   about: '<p>The order of ideas follows the original: symmetry and groups, staying the same and moving along, five kinds of data, one family of networks, and coarser views. The tile, the letter in both orders, the fish, the bag you can shake, the count of lines and weights, asking from all sides, the drawing with a group and the block builder are additions.</p>',
 });
