@@ -116,6 +116,7 @@ Kit.add({
     tasks: [
       { name: 'One step of the bucket', say: 'Keep 90% of the voltage and pour in the current.', goal: s => s.bump.map((v, k) => 0.9 * v + s.zs[k]), recipe: { k: ['scale', 'l', 'v'], y: ['add', 'k', 'i'], o: ['out', 'y'] }, remove: ['k'], done: 'Repeat this and check for the limit after every step, and you have a spiking neuron.' },
       { name: 'Take a vote', say: 'Let each rate pull in its favourite direction, then measure how clear the vote is: the length of the sum.', goal: s => Math.hypot(s.out[0] - s.out[2], s.out[1] - s.out[3]), recipe: { y: ['matmul', 'U', 'r'], n: ['length', 'y'], o: ['out', 'n'] }, remove: ['y'], done: 'A long arrow means the cells agree. If all fire the same, it is 0.' },
+      { name: 'Drop what is not worth it', say: 'Drop the signs of the guess, take off the price, and turn everything below zero into 0.', goal: s => s.zs.map(v => Math.max(0, Math.abs(v) - 0.8)), recipe: { a: ['abs', 'z'], d: ['sub', 'a', 'p'], y: ['relu', 'd'], o: ['out', 'y'] }, remove: ['d'], done: 'Put the signs back on and this is the shrinking step of sparse coding.' },
     ] },
   code: s => `import numpy as np
 
