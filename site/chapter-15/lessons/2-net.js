@@ -122,6 +122,14 @@ Kit.add({
       $('undo15').onclick = () => { if (past.length) { N = past.pop(); note = 'One step back.'; tell(); } }; $('empty15').onclick = () => { change(() => { N = { P: [], E: [] }; }); note = 'Tap anywhere.'; tell(); };
       tell(); return () => { if ($('net15')) draw(); };
     } },
+  builder: {
+    inputs: { A: { name: 'Net', cls: 'q', about: 'The table of a net with three dots: 1 for a line.', get: s => s.Ab }, e: { name: 'Ones', cls: 'k', about: 'The number 1 for every dot.', get: s => s.one }, L: { name: 'Laplacian', cls: 'v', about: 'Friends on the diagonal, minus 1 for every line.', get: s => s.Lb }, x: { name: 'Heights', cls: 'k', about: 'One number for every dot.', get: s => s.xb }, s: { name: 'Start', cls: 'k', about: 'A 1 where you stand, 0 elsewhere.', get: s => s.st } },
+    vary: ['Ab', 'one', 'Lb', 'xb', 'st'], blocks: ['matmul', 'dot', 'sum', 'add', 'sub', 'transpose'],
+    tasks: [
+      { name: 'Count friends', say: 'Multiply the net by a list of ones. Every row adds up to the number of friends.', goal: s => M.mul(s.Ab, s.one), recipe: { m: ['matmul', 'A', 'e'], o: ['out', 'm'] }, remove: ['m'], done: 'In a triangle everybody has two friends.' },
+      { name: 'Walk two steps', say: 'Multiply the net by itself, and then the result by the start.', goal: s => M.mul(s.Ab, M.mul(s.Ab, s.st)), recipe: { p: ['matmul', 'A', 'A'], q: ['matmul', 'p', 's'], o: ['out', 'q'] }, remove: ['q'], done: 'Each number counts the ways to arrive there in two steps.' },
+      { name: 'How rough?', say: 'Multiply the Laplacian by the heights, then take the dot product with the heights.', goal: s => V.dot(s.xb, M.mul(s.Lb, s.xb)), recipe: { m: ['matmul', 'L', 'x'], d: ['dot', 'x', 'm'], o: ['out', 'd'] }, remove: ['d'], done: 'The squares of all differences along the lines: 4 + 1 + 1.' },
+    ] },
   about: '<p>The topics follow the original: nets and their tables, kinds of nets, degree, ways and importance, the Laplacian, waves of a net and groups. The knot, the table you can click, the walks, the ring with far friends, the heights you can pull, the cut you can move, your own net and the block builder are additions.</p>',
 });
 }
