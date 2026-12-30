@@ -161,6 +161,14 @@
       return { items: [{ id: 'reach', type: 'path', pts: Array.from({ length: 61 }, (_, i) => V.add(base, [2.9 * Math.cos(i * Math.PI / 60), 2.9 * Math.sin(i * Math.PI / 60)])), col: 'soft', w: 1.4, dash: [5, 6] }, { id: 'table', type: 'segs', pts: [[-3.2, -1.4], [3.2, -1.4]], col: 'soft', w: 6 }, { id: 'arm', type: 'segs', pts: [base, elbow, elbow, tip], col: 'q', w: 11 }, { id: 'joints', type: 'dots', pts: [base, elbow], col: 'ink', size: 9 }, { id: 'hand', type: 'dots', pts: [hand], col: 'k', size: 10, grab: 'hand' }],
         view: { mode: '2d', bare: true, r: 2.5, c: [0, 0] }, text: far > 2.9 ? 'Too far! The arm is stretched as much as it can.' : `Drag the hand. Shoulder ${deg(a)}°, elbow ${bend}°.` };
     }),
+    'chapter-15/': box => scene(box, { me: [0.2, -0.3] }, ({ me }) => {
+      // Ten friends and me. I know everybody who is near enough, and news walks one line per round.
+      const w = [Math.max(-2.7, Math.min(2.7, me[0])), Math.max(-2, Math.min(2, me[1]))], P = [w, [-2.3, 1.1], [-1.2, 1.7], [0, 1.3], [1.2, 1.8], [2.3, 0.9], [1.4, 0.2], [2.2, -1.1], [0.9, -1.6], [-0.9, -1.7], [-2.2, -0.7]], E = [[1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 7], [7, 8], [8, 9], [9, 10], [10, 1]], mine = P.map((p, i) => [Math.hypot(p[0] - w[0], p[1] - w[1]), i]).slice(1).sort((a, b) => a[0] - b[0]).filter(([d], k) => k < 1 || d < 1.7).map(([, i]) => [0, i]), all = [...E, ...mine], D = P.map((_, i) => (i ? 99 : 0));
+      for (let t = 0; t < 10; t++) for (const [a, b] of all) { D[a] = Math.min(D[a], D[b] + 1); D[b] = Math.min(D[b], D[a] + 1); }
+      const far = Math.max(...D);
+      return { items: [{ id: 'lines', type: 'segs', pts: E.flatMap(([a, b]) => [P[a], P[b]]), col: 'soft', w: 2.5 }, { id: 'mine', type: 'segs', pts: mine.flatMap(([a, b]) => [P[a], P[b]]), col: 'k', w: 4 }, ...P.slice(1).map((p, i) => ({ id: 'd' + i, type: 'dots', pts: [p], col: D[i + 1] === 1 ? 'k' : D[i + 1] === 2 ? 'v' : 'q', size: Math.max(6, 14 - 2 * D[i + 1]) })), { id: 'me', type: 'dots', pts: [w], col: 'ink', size: 11, grab: 'me' }],
+        view: { mode: '2d', bare: true, r: 2.5, c: [0, 0] }, text: `Drag yourself. You know ${mine.length}, and your news reaches all in ${far} ${far === 1 ? 'round' : 'rounds'}.` };
+    }),
     'chapter-07/': box => {
       // King minus man plus woman: the same step, taken from another word.
       scene(box, { man: [-1.5, -1], king: [-1, 1], woman: [1, -1.5] }, ({ man, king, woman }) => {
