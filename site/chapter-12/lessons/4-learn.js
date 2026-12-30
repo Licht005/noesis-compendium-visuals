@@ -5,6 +5,8 @@ const cloud1 = Stat.keep(deg => { const r = Stat.rng(5), a = deg * Math.PI / 180
 const bar3 = s => within(s.lately, 0.2, 2) ** 2, change3 = (y, t) => y * (y - t);
 // Step 5: the trace that a synapse keeps, and how much of it is left when the reward comes.
 const left5 = s => Math.exp(-within(s.late, 0, 8) / within(s.keep, 0.2, 5));
+// Step 6: two rings, learned with honest and with random ways back.
+const RINGS6 = (() => { const D = Learn.rings(50, 0.1, 6, [0.5, 1.4]); return { X: D.X.map(p => [...p, 1]), y: D.y, P: D }; })(), runs6 = {}, log6 = back => (runs6[back] ||= Neuro.learn(RINGS6.X, RINGS6.y, back, { hidden: 16, steps: 300, rate: 0.2, seed: 4 })), says6 = (L, p) => Learn.sigmoid(V.dot(L.v, L.W.map(w => Math.tanh(V.dot(w, [...p, 1])))));
 Kit.add({
   id: 'learn', tab: 'Learning', title: 'Learning without a teacher in the room',
   intro: 'Artificial networks learn with backpropagation: one big calculation sends every mistake back through all the layers. A brain can hardly do that, because a synapse only knows its two neighbours. So how does it learn? Here are the rules that people have found or invented.',
@@ -45,6 +47,13 @@ Kit.add({
       more: 'The note is an <b>eligibility trace</b>. The rule has <b>three factors</b>: cell before, cell after, and a chemical that tells the whole area "that was good". Dopamine is one of them. It is not sent to single synapses but to all, and only those with a fresh note react. In reinforcement learning, REINFORCE works in nearly the same way.',
       controls: [{ key: 'late', label: 'Goal comes after', min: 0, max: 8, step: 0.1, show: x => `${n2(x, 1)} s`, drag: p => (p[0] + 3.3) / 0.66 - 1 }, { key: 'keep', label: 'Note lasts', min: 0.2, max: 5, step: 0.1, show: x => `${n2(x, 1)} s` }], sweep: { key: 'late', path: [0, 6], ms: 4000 },
       try: { say: 'let the goal come 3 seconds late or more, and still learn at least half.', show: { late: 3, keep: 4.5 }, ok: s => s.late >= 3 && left5(s) >= 0.5, won: 'But careful: a note that lasts long also praises things that had nothing to do with the goal.' } },
+    { name: 'One-way streets', title: 'Learning with the wrong way back', mode: '2d', r: 2.3, bare: true,
+      text: 'Backpropagation sends the mistake back through the <b>same</b> weights. But synapses are one-way. So use fixed <b>random</b> ways back instead. It sounds absurd, and it works: while learning, the forward weights slowly <b>turn towards</b> the random ones. Press Play and watch the angle.',
+      draw: s => { const n = Math.round(within(s.steps, 0, 300)), k = s.back + n; return [field('f' + 0, (() => { const L = log6(s.back)[n]; return p => says6(L, p); })(), { r: 2.3, n: 44 }), ...crowd(RINGS6.P, { size: 4.5 })]; },
+      rows: s => { const n = Math.round(within(s.steps, 0, 300)), L = log6(s.back)[n]; return [['Sorted right', L.right * 100, { max: 100, col: 'v' }], ['Angle between the two ways', s.back === 'same' ? '0°' : `${n2(L.angle, 0)}°`]]; }, worked: 'Below 90° the random way back points at least roughly in the right direction.',
+      more: 'It is called <b>feedback alignment</b> (Lillicrap and colleagues, 2016). In a further version, the mistake at the end goes directly to every layer, so all can learn at once. Both work well in small networks. In large image networks they fall behind, unless at least the signs of the weights agree.',
+      controls: [{ type: 'choice', key: 'back', label: 'The way back', options: [['fixed', 'Fixed and random'], ['same', 'Same weights']] }, { key: 'steps', label: 'Training steps', min: 0, max: 300, step: 5 }], sweep: { key: 'steps', path: [0, 60], ms: 5000, whole: 5 },
+      try: { say: 'with random ways back, get more than 97% right.', show: { back: 'fixed', steps: 300 }, ok: s => s.back === 'fixed' && log6('fixed')[Math.round(within(s.steps, 0, 300))].right > 0.97, won: 'The network has learned how to use a teacher who speaks in riddles.' } },
   ],
   lab: {
     html: `<div class="split"><div><h2>Teach it a trick</h2><p>This little creature does one of four things at random, about once a second. You have only one tool: <b>praise</b>. Every praise makes stronger whatever it did <b>just now</b>, and a little of what came before. Choose a trick and teach it. Be quick, or you praise the wrong thing.</p>
