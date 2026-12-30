@@ -119,6 +119,7 @@ Kit.add({
     vary: ['feat', 'down', 'up', 'sq', 'xy', 'got'], blocks: ['matmul', 'divide', 'square', 'add', 'inverse'],
     tasks: [
       { name: 'A narrow waist', say: 'Send the features into the waist and out again.', goal: s => M.mul(M.mul(s.feat, M.T(s.down)), s.up), recipe: { z: ['matmul', 'X', 'U'], y: ['matmul', 'z', 'W'], o: ['out', 'y'] }, remove: ['z'], done: 'Three pictures, three places, but only one number per picture in between.' },
+      { name: 'Fair score', say: 'Divide the raw score by the ceiling, then square it to get the share that is explained.', goal: s => Learn.sigmoid(s.got) ** 2, recipe: { d: ['divide', 'r', 'c'], y: ['square', 'd'], o: ['out', 'y'] }, remove: ['d'], done: 'Now models for quiet and for noisy places can be compared.' },
     ] },
   code: s => `import numpy as np
 
