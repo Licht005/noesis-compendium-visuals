@@ -17,6 +17,8 @@ const P8 = [[-2, -0.6], [-1.1, 1.1], [-0.4, -1.2], [0.5, 0.4], [1.3, -1.1], [2, 
 const WAVES9 = Net.eig(Net.laplace(Net.table(TOWN.n, TOWN.E))), w9 = s => { const k = Math.round(within(s.wave9, 0, 21)), w = WAVES9[k], top = Math.max(...w.vec.map(Math.abs)); return { k, ...w, u: w.vec.map(v => v / top), flips: TOWN.E.filter(([i, j]) => w.vec[i] * w.vec[j] < -1e-9).length }; };
 // Step 10: two circles of friends, and lines between them. The computer cuts by the sign of the second wave.
 const TWO = Net.CIRCLES, cut10 = Stat.keep(n => { const E = [...TWO.E, ...TWO.cross.slice(0, n)], w = Net.eig(Net.laplace(Net.table(16, E)))[1], G = n ? w.vec.map(v => +(v > 0)) : Net.pieces(16, E), miss = G.filter((g, i) => g !== TWO.side[i]).length, flip = miss > 8; return { E, hold: Math.max(0, w.value), G: flip ? G.map(g => 1 - g) : G, miss: Math.min(miss, 16 - miss) }; }), c10 = s => cut10(Math.round(within(s.cross10, 0, 24)));
+// Step 11: a line you can move cuts the dots into left and right.
+const E11 = [...TWO.E, ...TWO.cross.slice(0, 4)], g11 = s => { const x = within(s.line11, -3.2, 3.2), c = TWO.P.map(p => +(p[0] > x)); return { x, c, q: Net.groups(16, E11, c), cut: E11.filter(([i, j]) => c[i] !== c[j]).length }; };
 
 Kit.add({
   id: 'net', tab: 'Dots and lines', title: 'A world of dots and lines',
@@ -95,6 +97,13 @@ Kit.add({
       more: 'This is <b>spectral clustering</b>. For more than two groups you take a few waves as coordinates and run k-means from <a href="../chapter-06/#classical">chapter 6</a>. The number in the first row is called the <b>Fiedler value</b>.',
       controls: [{ key: 'cross10', label: 'Lines between the circles', min: 0, max: 24, step: 1 }], sweep: { key: 'cross10', path: [0, 12], ms: 5000, whole: true },
       try: { say: 'add lines until at least four dots land in the wrong group.', show: { cross10: 24 }, ok: s => c10(s).miss >= 4, won: 'With so many lines there are hardly two circles left. The mistake is an honest one.' } },
+    { name: 'Is this a real group?', title: 'Better than chance?', extra: true, ...DESK, hint: 'Drag the line.',
+      text: 'You can always cut a net into two parts. But is the cut <b>good</b>? Count the lines inside the parts. Then ask how many there would be if the same people had made friends <b>by chance</b>. The difference is the score. Move the line.',
+      draw: s => { const q = g11(s); return [...web('w', TWO.P, E11, { size: 12, tone: i => (q.c[i] ? 'k' : 'q') }), path('l', [[q.x, 0.7], [q.x, 4.3]], 'ink', { w: 2.4, dash: [7, 6] }), dots('g', [[q.x, 4.3]], 'ink', { size: 7, grab: 'line11' })]; },
+      rows: s => { const q = g11(s); return [['Score', q.q, { max: 0.5, col: 'k', both: true }], ['Lines cut', `${q.cut} of ${E11.length}`]]; },
+      more: 'The score is called <b>modularity</b>. It is 0 if everybody is in one group. Programs that find groups in large nets, such as Louvain and Leiden, move single dots from group to group as long as this score rises.',
+      controls: [{ key: 'line11', label: 'Place of the line', min: -3.2, max: 3.2, step: 0.1 }], sweep: { key: 'line11', path: [-3.2, 3.2], ms: 5000 },
+      try: { say: 'find the cut with the best score.', show: { line11: 0 }, ok: s => { const q = g11(s); return q.q >= Net.groups(16, E11, TWO.side) - 1e-9; }, won: 'Many lines inside, few across. That is what makes a group.' } },
   ],
   about: '<p>The topics follow the original: nets and their tables, kinds of nets, degree, ways and importance, the Laplacian, waves of a net and groups. The knot, the table you can click, the walks, the ring with far friends, the heights you can pull, the cut you can move, your own net and the block builder are additions.</p>',
 });
