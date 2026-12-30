@@ -12,6 +12,8 @@ const count5 = (I, ms) => { const f = Neuro.first(I); return ms < f ? 0 : 1 + Ma
 const DIRS = [['right', 0, 'q'], ['up', 90, 'k'], ['left', 180, 'v'], ['down', 270, 'soft']], bell6 = (d, c) => 20 + 15 * Math.cos((d - c) * Math.PI / 180);
 // Step 7: the average mistake over many looks.
 const miss7 = Stat.keep((n, noise) => { const r = Stat.rng(31); let t = 0; for (let k = 0; k < 250; k++) { const a = TAU * r(), v = Neuro.vote(Neuro.crowd(n, a, r, noise)); t += Neuro.apart(Math.atan2(v[1], v[0]), a); } return t / 250 * 180 / Math.PI; });
+// Step 8: three cells follow a turning movement. Two numbers would be enough to say it all.
+const three8 = Stat.keep(noise => { const r = Stat.rng(9); return Sig.make(150, i => { const t = TAU * i / 50, a = Math.cos(t) * (1 - i / 260), b = Math.sin(t) * (1 - i / 260); return [1.5 * a + 0.5 * b, 0.2 * a + 1.4 * b, 1.0 * a - 0.9 * b].map(v => v * 1.1 + noise * Stat.gauss(r)); }); }), parts8 = Stat.keep(noise => { const S = M.svd(Neuro.middle(three8(noise))).map(c => c.s ** 2), t = S.reduce((a, b) => a + b, 0); return S.map(v => v / t); });
 Kit.add({
   id: 'spikes', tab: 'Neurons', title: 'How a neuron talks',
   intro: 'A cell in your brain has only one word: a short electric click, called a spike. No loud ones, no quiet ones. In this lesson you make a cell fire, find out how clicks can still say a lot, and see what happens when many cells speak at once.',
@@ -66,6 +68,13 @@ Kit.add({
       more: 'The sum is called a <b>population vector</b>. It is how the first experiments read arm movements out of a brain. Four times as many cells cut the mistake in <b>half</b> (it shrinks like 1/√N), as long as every cell makes its own mistakes. If they all err together, more cells do not help.',
       controls: [{ key: 'cells', label: 'Cells', min: 4, max: 200, step: 4 }, { key: 'noise', label: 'Noise of one cell', min: 0, max: 12, step: 1 }], sweep: { key: 'cells', path: [4, 20], ms: 4000, whole: 4 },
       try: { say: 'keep a noise of 8 or more, and get the average mistake below 4 degrees.', show: { cells: 120, noise: 8 }, ok: s => s.noise >= 8 && miss7(Math.round(within(s.cells, 4, 200) / 4) * 4, within(s.noise, 0, 12)) < 4, won: 'No single cell got better. There are just more of them.' } },
+    { name: 'Many cells, few ideas', title: 'A flat sheet inside a big space', mode: '3d', r: 3, names: ['cell 1', 'cell 2', 'cell 3'], cam: { yaw: 0.7, pitch: 0.35 },
+      text: 'Give every cell its own axis. Then each moment is <b>one point</b>. Three cells could fill the whole room, but they do not: while an arm circles, the points stay on a <b>flat sheet</b>. Drag to turn it until it becomes a line. Two numbers would be enough to say what all three do.',
+      draw: s => { const X = three8(within(s.wobble, 0, 1)); return [path('p', X.slice(0, 150), 'soft', { w: 1.2, alpha: 0.5 }), dots('d', X, 'q', { size: 4.5, to: 'k', mix: X.map((_, i) => i / 149) })]; },
+      rows: s => parts8(within(s.wobble, 0, 1)).map((v, i) => [`Direction ${i + 1}`, v * 100, { max: 100, col: ['q', 'k', 'v'][i] }]), worked: 'How much of the movement, in percent, lies along each main direction.',
+      more: 'With a thousand cells it is the same story: their activity often lies near a sheet with only 3 to 15 directions, a <b>neural manifold</b>. You find it with the singular value decomposition from <a href="../chapter-02/">chapter 2</a>. Cells that know which way the head points even lie on a simple <b>ring</b>. The last lesson of this chapter uses the sheet to repair a brain implant.',
+      controls: [{ key: 'wobble', label: 'Noise', min: 0, max: 1, step: 0.05 }], sweep: { key: 'wobble', path: [0, 0.4], ms: 3500 },
+      try: { say: 'add noise until the third direction holds more than 15%.', show: { wobble: 1 }, ok: s => parts8(within(s.wobble, 0, 1))[2] > 0.15, won: 'Noise leaves the sheet and fills the room in every direction.' } },
   ],
   lab: {
     html: `<div class="split"><div><h2>What does this cell like?</h2><p>You are listening to one cell in the visual cortex. Move the bar over the screen and turn it. The cell fires when the bar lies at the <b>right place</b> with the <b>right tilt</b>. When you think you have found its favourite, press the button.</p>
