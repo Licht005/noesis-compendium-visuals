@@ -120,6 +120,7 @@ Kit.add({
     tasks: [
       { name: 'A narrow waist', say: 'Send the features into the waist and out again.', goal: s => M.mul(M.mul(s.feat, M.T(s.down)), s.up), recipe: { z: ['matmul', 'X', 'U'], y: ['matmul', 'z', 'W'], o: ['out', 'y'] }, remove: ['z'], done: 'Three pictures, three places, but only one number per picture in between.' },
       { name: 'Fair score', say: 'Divide the raw score by the ceiling, then square it to get the share that is explained.', goal: s => Learn.sigmoid(s.got) ** 2, recipe: { d: ['divide', 'r', 'c'], y: ['square', 'd'], o: ['out', 'y'] }, remove: ['d'], done: 'Now models for quiet and for noisy places can be compared.' },
+      { name: 'Ridge regression', say: 'Add the hold-back to the squared features, turn it around with an inverse, and multiply by what goes with the brain.', goal: s => { const A = M.add(M.mul(M.T(s.sq), s.sq), [[0.5, 0], [0, 0.5]]); return M.mul(M.inv(A), s.xy); }, recipe: { a: ['add', 'G', 'L'], i: ['inverse', 'a'], y: ['matmul', 'i', 'b'], o: ['out', 'y'] }, remove: ['i'], done: 'These weights predict the brain. The hold-back keeps them small.' },
     ] },
   code: s => `import numpy as np
 
