@@ -1,0 +1,78 @@
+{
+// Step 1: a row of light, dark on the left and bright on the right, and what a cell with a bright middle and a dark ring says about it.
+const LIGHT1 = Sig.make(41, i => (i < 20 ? 0.3 : 0.9)), RING1 = (sd => { const g = Sig.make(21, i => Math.exp(-(((i - 10) / sd) ** 2) / 2)), t = g.reduce((a, b) => a + b, 0); return g.map(v => v / t); }), MID1 = RING1(1), WIDE1 = RING1(3), eye1 = s => LIGHT1.map((_, i) => MID1.reduce((t, m, k) => t + (m - within(s.ring, 0, 1) * WIDE1[k]) * LIGHT1[Math.max(0, Math.min(40, i + k - 10))], 0));
+Kit.add({
+  id: 'brain', tab: 'Maps', title: 'Maps inside the head',
+  intro: 'Your brain is not one big lump that does everything. Different places do different jobs, and many of them hold a kind of map: of the picture in your eye, of the notes in a song, of the room you are in. This lesson walks through those maps.',
+  state: { ring: 0.4, tilt: 40, broken: 'none', deep: 1, stop: 0, tone: 300, gap: 0.6, turn: 0.2, rat: [0, 0], nets: 1, slip: 0.03, marks: 0, dopa: 0.45, light: [1, 2, 1], part: [1, 0.5, -1], hope: [1, 2], gift: 0.5 },
+  steps: [
+    { name: 'Only the edges', title: 'Your eye does not send a photo', ...DESK,
+      text: 'The light (grey) is dark on the left and bright on the right. A cell in the eye adds the light in its middle and <b>takes away</b> the light around it. Its answer is orange. Make the ring as strong as the middle. Then flat areas give <b>nothing</b>, and only the edge is reported.',
+      draw: s => { const P = [-3.3, 3.3, 3, 1.4], Q = [-3.3, 3.3, 1.1, 1.6], y = eye1(s); return [area('l', [inPane(P, 0, 0), ...LIGHT1.map((v, i) => inPane(P, i / 40, v)), inPane(P, 1, 0)], 'soft', { alpha: 2, edge: false }), zero('z', Q), ...pins('e', y, Q, 'k', { size: 4, w: 5 }), tag('t1', -3.3, 4.6, 'light', { size: 14, align: 'left' }), tag('t2', -3.3, 2.5, 'what 41 cells in the eye say', { size: 14, align: 'left' })]; },
+      rows: s => { const y = eye1(s); return [['In the bright area', y[36], { max: 0.9, col: 'k' }], ['Next to the edge', Math.max(...y), { max: 0.9, col: 'k' }]]; },
+      more: 'This is a <b>difference of Gaussians</b>: a narrow bell minus a wide one. It works like one filter of a convolutional network from <a href="../chapter-08/">chapter 8</a>. It saves a lot of spikes, because most of a picture is flat. From the eye the message goes through a relay in the thalamus to the first visual area, V1, at the back of your head.',
+      controls: [{ key: 'ring', label: 'Strength of the ring', min: 0, max: 1, step: 0.05 }], sweep: { key: 'ring', path: [0, 0.9], ms: 4000 },
+      try: { say: 'make the flat areas silent.', show: { ring: 1 }, ok: s => Math.abs(eye1(s)[36]) < 0.01, won: 'Dark or bright no longer matters. Only the change does.' } },
+  ],
+  lab: {
+    html: `<div class="split"><div><h2>Walk home in the dark</h2><p>You start at home, in the middle. Then somebody leads you through the dark. You only feel <b>which way</b> you go and <b>how far</b>: one arrow after another. When the walk ends, the lamp goes on at <b>your place</b>, in the middle. Click where <b>home</b> must be.</p>
+      <p><button id="go12" class="solid">Start the walk</button></p><div class="pick"><span>Number of legs</span><div id="legs12"><button data-k="2">2</button><button data-k="4">4</button><button data-k="7">7</button></div></div><p id="say12" aria-live="polite"></p><p id="sum12"></p></div>
+      <div><canvas id="dark12" style="aspect-ratio:1;cursor:crosshair;max-width:520px;margin:auto" role="img" aria-label="A dark field. Arrows show each leg of the walk, then you click where home is"></canvas></div></div>`,
+    mount() {
+      const E = easel($('dark12')); let legs = 4, way = [], at = -1, t0 = 0, phase = 'wait', click = null, all = [], raf = 0; const M9 = 9;
+      const total = () => way.reduce(V.add, [0, 0]);
+      const deal = () => { do { way = Sig.make(legs, () => { const a = Math.random() * TAU, l = 1 + 2.2 * Math.random(); return [l * Math.cos(a), l * Math.sin(a)]; }); } while (V.len(total()) < 1.5 || V.len(total()) > 7); };
+      function draw() {
+        const [W, H] = E.begin(); if (!W) return; const S = W / (2 * M9), P = ([x, y]) => [W / 2 + x * S, H / 2 - y * S], ink = E.hue('ink'), soft = E.hue('soft'), v = E.hue('v'), k = E.hue('k');
+        E.c.globalAlpha = 0.1; E.c.fillStyle = ink; E.c.fillRect(0, 0, W, H); E.c.globalAlpha = 1; for (let i = -8; i <= 8; i += 4) if (i) { E.c.globalAlpha = 0.25; E.line([P([i, -9]), P([i, 9])], soft, 1); E.line([P([-9, i]), P([9, i])], soft, 1); E.c.globalAlpha = 1; }
+        if (phase === 'walk' && at >= 0 && at < legs) { const w = way[at], u = Math.min(1, (performance.now() - t0) / 700), q = P(V.scale(u, w)), a = Math.atan2(-w[1], w[0]); E.line([P([0, 0]), q], k, 6); E.line([[q[0] - 14 * Math.cos(a - 0.5), q[1] - 14 * Math.sin(a - 0.5)], q, [q[0] - 14 * Math.cos(a + 0.5), q[1] - 14 * Math.sin(a + 0.5)]], k, 6); }
+        E.dot(P([0, 0]), 8, ink); E.text(phase === 'done' || phase === 'point' ? 'you are here' : 'you', W / 2 + 14, H / 2 + 16, ink);
+        if (phase === 'done') { const home = V.scale(-1, total()); let p = home; const pts = [P(p)]; for (const w of way) { p = V.add(p, w); pts.push(P(p)); } E.line(pts, soft, 2, [5, 5]); E.dot(P(home), 10, v); E.text('home', P(home)[0] + 14, P(home)[1], v); E.line([P(click), P(home)], k, 2); E.dot(P(click), 8, k); E.text('your guess', P(click)[0] + 12, P(click)[1] + 16, k); }
+      }
+      const tell = t => { $('say12').textContent = t; for (const b of $('legs12').children) b.setAttribute('aria-pressed', +b.dataset.k === legs); const g = [2, 4, 7].map(n => [n, all.filter(a => a[0] === n)]).filter(a => a[1].length); $('sum12').textContent = g.length ? `Off on average: ${g.map(([n, L]) => `${n2(Stat.mean(L.map(a => a[1])), 1)} steps after ${n} legs`).join(', ')}.` : ''; $('go12').textContent = phase === 'wait' ? 'Start the walk' : 'Another walk'; };
+      const tick = () => { if (!$('dark12') || phase !== 'walk') return; const t = performance.now() - t0; if (t > 1150) { at++; t0 = performance.now(); if (at >= legs) { phase = 'point'; tell('The lamp is on. Click where home is.'); return draw(); } tell(`Leg ${at + 1} of ${legs}.`); } draw(); raf = requestAnimationFrame(tick); };
+      const go = () => { cancelAnimationFrame(raf); deal(); phase = 'walk'; at = 0; click = null; t0 = performance.now(); tell(`Leg 1 of ${legs}.`); tick(); };
+      $('go12').onclick = go; $('legs12').onclick = e => { const b = e.target.closest('button'); if (!b) return; legs = +b.dataset.k; if (phase === 'wait') { tell('Press start, and keep track of where home is.'); return; } go(); };
+      $('dark12').onclick = e => { if (phase !== 'point') return; const [x, y] = E.at(e); click = [(x - 0.5) * 2 * M9, (0.5 - y) * 2 * M9]; phase = 'done'; const d = V.len(V.add(click, total())); all.push([legs, d]); tell(`You are ${n2(d, 1)} steps off. The dashed line is the way you were led.`); draw(); };
+      tell('Press start, and keep track of where home is.'); draw(); return () => { if ($('dark12')) draw(); };
+    } },
+  builder: {
+    inputs: { x: { name: 'Light', cls: 'q', about: 'Light at three neighbouring places.', get: s => s.light }, m: { name: 'Middle', cls: 'k', about: 'A narrow bell that looks at the middle.', get: () => [0, 1, 0] }, w: { name: 'Ring', cls: 'v', about: 'A wide bell that looks at the surroundings.', get: () => [0.25, 0.5, 0.25] }, t: { name: 'Three waves', cls: 'q', about: 'How far each of three waves has turned at this place.', get: s => s.part },
+      r: { name: 'Reward', cls: 'k', about: 'What you just got.', get: s => s.gift }, g: { name: 'Patience', about: 'How much later rewards count.', get: () => 0.9 }, n: { name: 'Hope next', cls: 'q', about: 'What you expect from now on.', get: s => s.hope[1] }, b: { name: 'Hope before', cls: 'v', about: 'What you expected a moment ago.', get: s => s.hope[0] } },
+    vary: ['light', 'part', 'hope', 'gift'], blocks: ['dot', 'sub', 'cos', 'sum', 'relu', 'times', 'add'],
+    tasks: [
+      { name: 'Only the edges', say: 'Weigh the light with the middle and with the ring, then take the second away from the first.', goal: s => s.light[1] - (0.25 * s.light[0] + 0.5 * s.light[1] + 0.25 * s.light[2]), recipe: { a: ['dot', 'm', 'x'], b2: ['dot', 'w', 'x'], y: ['sub', 'a', 'b2'], o: ['out', 'y'] }, remove: ['y'], done: 'If all three places are equally bright, the answer is 0.' },
+    ] },
+  code: s => `import numpy as np
+
+# a grid cell: three waves, 60 degrees apart
+def grid(x, y, gap, turn, at=(0.2, -0.15)):
+    k = 4 * np.pi / (np.sqrt(3) * gap)
+    a = turn + np.arange(3) * np.pi / 3
+    waves = np.cos(k * (np.cos(a) * (x[..., None] - at[0]) + np.sin(a) * (y[..., None] - at[1])))
+    return np.maximum(0, waves.sum(-1)) / 3
+
+x, y = np.meshgrid(np.linspace(-1, 1, 200), np.linspace(-1, 1, 200))
+nets = [(0.45, 0.0), (0.64, 0.25), (0.92, 0.55), (1.30, 0.15)]
+total = 0
+for n, (gap, turn) in enumerate(nets, 1):
+    total = total + grid(x, y, gap, turn)
+    print("%d grids: fires in %.1f%% of the room" % (n, 100 * (total / n > 0.66).mean()))
+
+# walking blind, with a look at a landmark now and then
+rng = np.random.default_rng(12)
+t = np.linspace(0, 6 * np.pi, 241)
+true = np.stack([0.8 * np.sin(0.6 * t) * np.cos(0.25 * t), 0.8 * np.sin(0.45 * t)], 1)
+def walk(slip, every):
+    guess = true.copy()
+    for i in range(1, len(true)):
+        guess[i] = guess[i - 1] + true[i] - true[i - 1] + slip * rng.normal(size=2)
+        if every and i % every == 0:
+            guess[i] = true[i]
+    return 100 * np.linalg.norm(guess - true, axis=1).mean()
+for every in (0, 60, 10):
+    off = np.mean([walk(${n2(within(s.slip, 0, 0.08), 3)}, every) for _ in range(50)])
+    print("looks up every %d steps (0 is never): %.0f cm off" % (every, off))`,
+  about: '<p>The topics follow the original: the six layers, the visual hierarchy with its two streams, the hearing pathway, grid and place cells, path integration, and the basal ganglia. The damaged roads, the growing window, the ear as a piano, the choice between two apples, the walk in the dark and the block builder are additions. The pictures are simple models, not recordings.</p>',
+});
+}
