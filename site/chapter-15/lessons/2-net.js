@@ -14,6 +14,13 @@ Kit.add({
       rows: s => [['Dots', 7], ['Lines', 9], ['Crossings', cross1(spots1(s)), { max: 14, col: 'v' }]],
       more: 'In books the dots are called <b>nodes</b> or vertices and the lines <b>edges</b>. Each dot can carry its own numbers, such as age or kind of atom, and so can each line. Not every net can be drawn without crossings: five friends who all know each other cannot.',
       try: { say: 'bring the crossings down to zero.', show: { p1: NEAT1 }, ok: s => cross1(spots1(s)) === 0, won: 'It was this simple net all along.' } },
+    { name: 'The net as a table', title: 'Computers prefer tables', mode: 'grid', hint: 'Click a number.',
+      text: 'Write a <b>1</b> where two people know each other and a <b>0</b> where they do not. Row A, column C is a 1: Ana knows Cem. Click a number to make or end a friendship. Watch what happens on the <b>other side</b> of the diagonal.',
+      table: s => { const T = s.tab2, d = Net.degrees(T); return { w: 8.6, h: 7.2, items: [...sheet('t', T, 1, 1, { tap: true, say: 'friendship', look: (i, j, v) => ({ tone: v ? 'k' : undefined, dim: i === j, tap: i !== j, say: `${LETTERS[i]} and ${LETTERS[j]}: ${v ? 'friends' : 'not friends'}` }) }), ...T.flatMap((_, i) => [note('r' + i, 0, 1 + i, LETTERS[i]), note('c' + i, 1 + i, 0.1, LETTERS[i])]), ...d.map((v, i) => ({ id: 'd' + i, x: 7.5, y: 1 + i, text: n2(v), tone: 'q' })), note('n', 7.2, 0.1, 'friends', { w: 1.6 })] }; },
+      tap: (s, c) => ({ tab2: s.tab2.map((r, i) => r.map((v, j) => ((i === c.i && j === c.j) || (i === c.j && j === c.i) ? 1 - v : v))) }),
+      rows: s => { const d = Net.degrees(s.tab2); return [['Lines', n2(d.reduce((a, b) => a + b, 0) / 2)], ['Alone', LETTERS.slice(0, 6).filter((_, i) => !d[i]).join(', ') || 'nobody']]; },
+      more: 'The table is called the <b>adjacency matrix</b>. Adding up a row gives the number of friends, the <b>degree</b>. Real nets have mostly zeros: with a million people the table would have a million times a million places, so in practice only the list of lines is stored.',
+      try: { say: 'give D exactly four friends, and leave nobody alone.', show: { tab2: [[0, 1, 1, 0, 0, 0], [1, 0, 1, 1, 0, 0], [1, 1, 0, 1, 0, 0], [0, 1, 1, 0, 1, 1], [0, 0, 0, 1, 0, 0], [0, 0, 0, 1, 0, 0]] }, ok: s => { const d = Net.degrees(s.tab2); return d[3] === 4 && d.every(v => v > 0); }, won: 'Two clicks. The table stays the same when you flip it over its diagonal.' } },
   ],
   about: '<p>The topics follow the original: nets and their tables, kinds of nets, degree, ways and importance, the Laplacian, waves of a net and groups. The knot, the table you can click, the walks, the ring with far friends, the heights you can pull, the cut you can move, your own net and the block builder are additions.</p>',
 });
