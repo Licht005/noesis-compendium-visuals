@@ -127,6 +127,7 @@ Kit.add({
     tasks: [
       { name: 'What is still missing?', say: 'Take the first tile from the patch, and then the second tile from what is left.', goal: s => V.sub(V.sub(s.x3, s.b1), s.b2), recipe: { r: ['sub', 'x', 'a'], q: ['sub', 'r', 'b'], o: ['out', 'q'] }, remove: ['q'], done: 'A third box would now look for this vector.' },
       { name: 'Hold on to your tile', say: 'Find the way from the tile to the point, square its length, and weigh it with β.', goal: s => s.bt * V.len(V.sub(s.ze, s.ek)) ** 2, recipe: { d: ['sub', 'z', 'e'], q: ['dot', 'd', 'd'], l: ['times', 'w', 'q'], o: ['out', 'l'] }, remove: ['q'], done: 'The commitment loss. It only moves the point and never the tile.' },
+      { name: 'Round to levels', say: 'Stretch the numbers by the steps, round them, and shrink them back.', goal: s => s.f3.map(v => Math.round(v * s.half) / s.half), recipe: { a: ['scale', 'h', 'f'], r: ['round', 'a'], i: ['over', 'h'], y: ['scale', 'i', 'r'], o: ['out', 'y'] }, remove: ['r'], done: 'A tokeniser without any box. Nothing had to be learned.' },
     ] },
   code: s => `import numpy as np
 rng = np.random.default_rng(1)
