@@ -7,6 +7,8 @@ const SEVEN = Net.SEVEN, A7 = Net.table(7, SEVEN.E), F7 = Net.friends(7, SEVEN.E
 const KIND4 = { both: ['Friends', 'both ways', 'friendships, bonds between atoms'], one: ['Following', 'one way only', 'links on the web, who quotes whom'], weight: ['Roads', 'with a length', 'roads in kilometres, how often two talk'], two: ['Two sides', 'only across', 'people and the films they like'], many: ['Facts', 'several kinds of lines', 'born in, lives in, works at'], group: ['Teams', 'one line joins many', 'papers written by five people'] }, P4 = [[-2, 3.9], [0, 4.2], [2, 3.7], [-2.1, 1.2], [0.1, 0.8], [2.1, 1.3]], E4 = [[0, 1], [1, 2], [0, 3], [1, 4], [3, 4], [4, 5], [2, 5]];
 // Step 5: how many steps from one dot of the town to all others.
 const TOWN = Net.TOWN, f5 = s => { const a = Math.round(within(s.from5, 0, 21)), D = Net.far(TOWN.n, TOWN.E, a), r = Math.round(within(s.reach5, 0, 9)); return { a, D, r, all: Math.max(...D), got: D.filter(d => d <= r).length }; }, SHADE5 = ['k', 'v', 'q'];
+// Step 6: 40 people in a ring know two neighbours on each side. Some lines are added across.
+const world6 = Stat.keep(n => { const r = Stat.rng(4), E = Sig.make(40, i => i).flatMap(i => [[i, (i + 1) % 40], [i, (i + 2) % 40]]), X = []; while (X.length < n) { const a = Math.floor(40 * r()), b = Math.floor(40 * r()); if (Math.min((a - b + 40) % 40, (b - a + 40) % 40) > 5) X.push([a, b]); } const D = Sig.make(40, i => Net.far(40, [...E, ...X], i)); return { E, X, mean: D.flat().reduce((a, b) => a + b, 0) / (40 * 39), far: Math.max(...D.flat()) }; }), w6 = s => world6(Math.round(within(s.short6, 0, 20)));
 
 Kit.add({
   id: 'net', tab: 'Dots and lines', title: 'A world of dots and lines',
@@ -49,6 +51,13 @@ Kit.add({
       more: 'If lines have lengths, the water runs at one speed and long lines take longer. That is <b>Dijkstra\'s</b> method, which plans the way in your phone. The largest distance in the whole net is its <b>diameter</b>. If some dots stay dry forever, the net has several <b>pieces</b>.',
       controls: [{ key: 'reach5', label: 'Steps', min: 0, max: 9, step: 1 }, { key: 'from5', label: 'Start at dot', min: 0, max: 21, step: 1, show: x => String(Math.round(x) + 1) }], sweep: { key: 'reach5', path: [0, 9], ms: 5000, whole: true },
       try: { say: 'find a start from which 5 steps reach everybody.', show: { from5: 10, reach5: 5 }, ok: s => { const q = f5(s); return q.r <= 5 && q.got === 22; }, won: 'In the middle everything is near.' } },
+    { name: 'Six handshakes', title: 'Why the world is small', ...DESK,
+      text: 'Forty people stand in a ring, and each knows only the <b>two next</b> on each side. News needs a long time to the other side. Now a few people get to know somebody <b>far away</b> (orange). Watch how fast the distances fall.',
+      draw: s => { const q = w6(s), P = round(40, 1.95); return [...web('w', P, q.E, { size: 5.5, w: 1.3 }), segs('x', q.X.length ? q.X.flatMap(([a, b]) => [P[a], P[b]]) : [P[0], P[0]], 'k', { w: 3 })]; },
+      rows: s => { const q = w6(s); return [['On average', q.mean, { max: 6, col: 'q' }], ['At most', `${q.far} steps`]]; }, worked: 'Steps between two people.',
+      more: 'Real friendships look like this: many near ones and a few far ones. So any two people are often only a handful of steps apart, "six degrees of separation". In many nets there are also a few dots with a huge number of lines. They are called <b>hubs</b>, like large airports.',
+      controls: [{ key: 'short6', label: 'Far friendships', min: 0, max: 20, step: 1 }], sweep: { key: 'short6', path: [0, 20], ms: 5000, whole: true },
+      try: { say: 'bring the average down to 3.1, with at most 12 far friendships.', show: { short6: 11 }, ok: s => s.short6 <= 12.4 && w6(s).mean <= 3.1, won: 'A dozen lines on top of eighty, and two steps less for everybody.' } },
   ],
   about: '<p>The topics follow the original: nets and their tables, kinds of nets, degree, ways and importance, the Laplacian, waves of a net and groups. The knot, the table you can click, the walks, the ring with far friends, the heights you can pull, the cut you can move, your own net and the block builder are additions.</p>',
 });
