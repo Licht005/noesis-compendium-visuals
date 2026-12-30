@@ -1,6 +1,8 @@
 {
 // Step 1: the photo, painted with only k colours.
 const SEA1 = Vision.sea(40, { boats: [{ x: 0.42, y: 0.76, s: 0.66 }] }).rgb, DOTS1 = SEA1[0].flatMap((r, i) => r.map((_, j) => [SEA1[0][i][j], SEA1[1][i][j], SEA1[2][i][j]])), few1 = Stat.keep(k => { const C = Multi.book(DOTS1.filter((_, i) => i % 3 === 0), k, 5, 14), g = DOTS1.map(x => Multi.near(C, x)); return { C, P: [0, 1, 2].map(c => Vision.make(40, (i, j) => C[g[i * 40 + j]][c])), off: Math.sqrt(Stat.mean(DOTS1.map((x, i) => V.len(V.sub(x, C[g[i]])) ** 2 / 3))) }; }, 40), pots1 = s => 2 ** Math.round(within(s.pots, 1, 6));
+// Step 2: a small book of eight tiles in the plane.
+const BOOK2 = [[-2.1, 3.7], [-0.4, 4], [1.9, 3.6], [-2.4, 1.9], [-0.3, 2.3], [1.4, 1.9], [-1.4, 0.6], [2.4, 0.5]], me2 = s => [within(s.me[0], -3.2, 3.2), within(s.me[1], 0.1, 4.7)];
 // Step 9: tokens for a film of 256 by 256 pixels. The first frame stands alone, then every ft frames share one slice.
 const film9 = s => { const T = 1 + 8 * Math.round(within(s.film, 0, 12)), fs = 2 ** Math.round(within(s.room, 3, 5)), ft = 2 ** Math.round(within(s.time, 0, 3)); return { T, fs, ft, slices: 1 + (T - 1) / ft, side: 256 / fs, tokens: (1 + (T - 1) / ft) * (256 / fs) ** 2 }; };
 Kit.add({
@@ -15,6 +17,13 @@ Kit.add({
       more: 'The box is called a <b>codebook</b>, and the numbers are the tokens. The colours were chosen by k-means from <a href="../chapter-06/">chapter 6</a>. Real systems do not store single pixels. A network turns each patch of 16 × 16 pixels into one vector, and the box holds typical vectors. So 256 × 256 pixels become 256 tokens.',
       controls: [{ key: 'pots', label: 'Colours', min: 1, max: 6, step: 1, show: x => String(2 ** x) }], sweep: { key: 'pots', path: [1, 3], ms: 3500 },
       try: { say: 'bring the average mistake below 0.03.', show: { pots: 5 }, ok: s => few1(pots1(s)).off < 0.03, won: 'Your eye hardly sees a difference, and each pixel costs a fifth of the space or less.' } },
+    { name: 'Snap', title: 'Every point goes to its nearest tile', ...DESK,
+      text: 'Think of a patch as a <b>point</b>. The box holds eight points of its own (blue). Whatever comes in is replaced by the <b>nearest</b> one, and only its number is kept. Drag the orange point. What you lose is the pink line.',
+      draw: s => { const p = me2(s), k = Learn.closest(BOOK2, p); return [{ ...field('f', q => (Learn.closest(BOOK2, q) === k ? 0.62 : 0.5), { r: 3.4, c: [0, 1.9], n: 72 }) }, segs('l', [p, BOOK2[k]], 'v', { w: 4 }), dots('b', BOOK2, 'q', { size: 8 }), ...BOOK2.map((c, i) => tag('n' + i, c[0] + 0.28, c[1] + 0.2, String(i), { size: 14, col: i === k ? 'k' : 'soft' })), dots('p', [p], 'k', { size: 10, grab: 'me' })]; },
+      rows: s => { const p = me2(s), k = Learn.closest(BOOK2, p); return [['Token', `<b>${k}</b>`], ['Lost', V.len(V.sub(p, BOOK2[k])), { max: 2, col: 'v' }]]; }, worked: 'The orange area holds all points that become this token.',
+      more: 'Networks built around this step are called <b>VQ-VAE</b>: an encoder makes the point, the snap picks a tile, and a decoder paints the picture from the tiles alone. Common boxes have 512 to 16,384 tiles. Two different patches in the same area become exactly the same token.',
+      hint: 'Drag the orange point.',
+      try: { say: 'make it token 7 and lose almost nothing.', show: { me: [2.4, 0.55] }, ok: s => { const p = me2(s); return Learn.closest(BOOK2, p) === 7 && V.len(V.sub(p, BOOK2[7])) < 0.15; }, won: 'Right on the tile. The number 7 now says it all.' } },
   ],
   lab: {
     html: `<div class="split"><div><h2>Mix your own box</h2><p>Your box holds only <b>five colours</b>. Tap a pot, then tap the photo to put that colour into it. The right picture is painted with your box alone. Can you beat the computer, which has tried thousands of times?</p><div class="pick"><span>Your pots</span><div id="pots13"></div></div><p><button id="auto13" class="quiet">Show the computer's box</button> <button id="wipe13" class="quiet">Start again</button></p><div id="mix13b" style="margin-top:14px"></div><p id="say13" aria-live="polite"></p></div>
