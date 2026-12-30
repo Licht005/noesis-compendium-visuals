@@ -125,6 +125,7 @@ Kit.add({
     tasks: [
       { name: 'Hum in every wire', say: 'All three needles pick up the same hum. Take their average away, then weigh them with the gain.', goal: s => M.mul(s.g, Stat.centre(s.y3)), recipe: { c: ['centre', 'y'], v: ['matmul', 'K', 'c'], o: ['out', 'v'] }, remove: ['c'], done: 'This is called common average referencing. What all share is gone.' },
       { name: 'What was unexpected?', say: 'Work out what the needles should have heard, given the prediction, and take it from what they hear.', goal: s => V.sub(s.y3, M.mul(s.C, s.x2)), recipe: { p: ['matmul', 'C', 'x'], d: ['sub', 'y', 'p'], o: ['out', 'd'] }, remove: ['p'], done: 'Multiply this by the gain and add it to the prediction, and the Kalman step is complete.' },
+      { name: 'Repair the drift', say: 'Turn today’s point back first, then use the old decoder.', goal: s => M.mul(s.dec, M.mul([[Math.cos(s.rot), -Math.sin(s.rot)], [Math.sin(s.rot), Math.cos(s.rot)]], s.z7)), recipe: { t: ['matmul', 'R', 'z'], v: ['matmul', 'D', 't'], o: ['out', 'v'] }, remove: ['t'], done: 'The decoder itself was never touched.' },
     ] },
   code: s => `import numpy as np
 
