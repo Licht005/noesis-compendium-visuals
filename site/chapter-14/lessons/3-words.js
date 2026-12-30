@@ -126,6 +126,7 @@ Kit.add({
     tasks: [
       { name: 'From a word to a movement', say: 'Multiply the bin by the width and add the lowest value.', goal: s => s.bin * s.wid + s.low, recipe: { m: ['times', 'b', 'w'], y: ['add', 'm', 'l'], o: ['out', 'y'] }, remove: ['m'], done: 'Bin 200 means three centimetres forward. The model said a word, and the hand moves.' },
       { name: 'One step of the flow', say: 'Scale the direction with the step and add it to the plan so far.', goal: s => V.add(V.scale(s.dt, s.vf), s.xf), recipe: { m: ['scale', 'h', 'v'], y: ['add', 'm', 'x'], o: ['out', 'y'] }, remove: ['y'], done: 'Ten such steps turn noise into a movement.' },
+      { name: 'What it should have said', say: 'The right direction is teacher minus noise. Compare it with what the model says: square the difference and take the mean.', goal: s => Stat.mean(V.sub(V.sub(s.act, s.noise), s.pred).map(v => v * v)), recipe: { d: ['sub', 'a', 'z'], e: ['sub', 'd', 'p'], q: ['square', 'e'], m: ['mean', 'q'], o: ['out', 'm'] }, remove: ['d', 'q'], done: 'That is the whole loss of a flow model. Simple, and it can tell left from right.' },
     ] },
   code: s => `import numpy as np
 rng = np.random.default_rng(0)
