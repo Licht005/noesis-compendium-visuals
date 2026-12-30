@@ -143,6 +143,48 @@ Kit.add({
       { name: 'One step in space', say: 'Scale the arrow from you to me by the weight, and add it to my place.', goal: s => V.add(s.xa, V.scale(s.we, V.sub(s.xa, s.xb))), recipe: { g: ['scale', 'w', 'e'], z: ['add', 'g', 'x'], o: ['out', 'z'] }, remove: ['g'], done: 'That is how EGNN moves an atom. A positive weight pushes away, a negative one pulls near.' },
       { name: 'Energy of a spring', say: 'Measure the distance, take off the rest length, square it, and multiply by half the stiffness.', goal: s => s.kk * (V.len(V.sub(s.xa, s.xb)) - s.rr) ** 2, recipe: { d: ['sub', 'x', 'y'], l: ['length', 'd'], u: ['sub', 'l', 'r'], q: ['square', 'u'], z: ['times', 'k', 'q'], o: ['out', 'z'] }, remove: ['l', 'q'], done: 'Too long or too short, both cost energy.' },
     ] },
+  code: s => `import numpy as np
+
+# 1. turn a water molecule: places change, distances stay
+water = np.array(${py(WATER.map(p => p.map(v => +v.toFixed(4))))})
+def turn(axis, degrees):
+    x, y, z = np.array(axis) / np.linalg.norm(axis)
+    K = np.array([[0, -z, y], [z, 0, -x], [-y, x, 0]])
+    a = np.radians(degrees)
+    return np.eye(3) + np.sin(a) * K + (1 - np.cos(a)) * K @ K
+R = turn([0.25, 1, 0.3], ${py(Math.round(within(s.spin2, 0, 360)))})
+turned = water @ R.T + [0, 0, ${py(+within(s.lift2, -1, 1).toFixed(2))}]
+dist = lambda P: np.linalg.norm(P[:, None] - P[None], axis=-1)
+print("orange H is at", turned[1].round(2))
+print("O to H, H to H:", dist(turned)[0, 1].round(3), dist(turned)[1, 2].round(3))
+print("distances unchanged:", np.allclose(dist(turned), dist(water)))
+
+# 2. soft rulers
+marks = np.arange(1, 9)
+print("rulers:", np.exp(-0.5 * ((${py(+r4(s).d.toFixed(2))} - marks) / ${py(r4(s).w)}) ** 2).round(2))
+
+# 3. energy stays, forces turn along
+def springs(P, rest=1.8):
+    d = P[None] - P[:, None]
+    l = np.linalg.norm(d, axis=-1) + np.eye(len(P))
+    pull = (l - rest) * (1 - np.eye(len(P)))
+    return (pull ** 2).sum() / 4, ((pull / l)[..., None] * d).sum(1)
+P = np.array(${py(s.spots7.slice(0, 3).map(p => [within(p[0], -2, 2), within(p[1], -1.7, 1.7)]))})
+a = np.radians(${py(Math.round(within(s.turn7, 0, 360)))})
+T = np.array([[np.cos(a), -np.sin(a)], [np.sin(a), np.cos(a)]])
+e, F = springs(P)
+e2, F2 = springs(P @ T.T)
+print("energy:", e.round(3), e2.round(3), " forces turn along:", np.allclose(F @ T.T, F2))
+
+# 4. learn an energy curve from ${q10(s).X.length} calculations
+true = lambda d: (1 - np.exp(-2 * (d - 1))) ** 2 - 1
+marks = np.linspace(0.5, 4, 15)
+wake = lambda d: np.exp(-0.5 * ((np.asarray(d)[:, None] - marks) / 0.4) ** 2)
+d = np.linspace(0.75, ${py(+within(s.far10, 1.5, 4).toFixed(2))}, ${q10(s).X.length})
+A = wake(d)
+w = np.linalg.solve(A.T @ A + 1e-5 * np.eye(15), A.T @ true(d))
+test = np.linspace(0.75, 4, 131)
+print("worst miss anywhere:", np.abs(wake(test) @ w - true(test)).max().round(3))`,
   about: '<p>The topics follow the original: nets with places, turning, distances with soft rulers, bends and twists, networks that move atoms, higher types, learned energies and docking. The shapes of water and butane use usual textbook values, the energy curve is a simple made-up one of the right kind. The shapes you can bend, the crumpled ring, the key in the pocket, the molecule table and the block builder are additions.</p>',
 });
 }
