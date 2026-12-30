@@ -6,6 +6,8 @@ const CLIPS1 = (() => { const r = Stat.rng(6); return Sig.make(70, () => { let x
 const WORDS2 = { house: 20, boat: 78, fish: 112, tree: 178, cup: 246, key: 304 }, sims2 = a => Object.entries(WORDS2).map(([k, d]) => [k, Math.cos((d - a) * Math.PI / 180)]).sort((p, q) => q[1] - p[1]), dir2 = (d, r = 1) => [r * Math.cos(d * Math.PI / 180), r * Math.sin(d * Math.PI / 180)];
 // Step 3: two small encoders that learn from six pairs.
 const LOG3 = (() => { let c = null; return () => (c ||= Multi.train(6)); })(), right3 = S => S.filter((q, i) => Learn.best(q) === i).length;
+// Step 4: how alike one photo is to six captions, and the shares that come out.
+const ALIKE4 = [0.31, 0.27, 0.23, 0.12, 0.06, 0.02], share4 = s => Learn.softmax(ALIKE4.map(v => v / 10 ** within(s.heat, -2, 0)));
 Kit.add({
   id: 'match', tab: 'One map', title: 'One map for words and pictures',
   intro: 'You see a cup, you hear the word "cup", and you think of the same thing. How can a computer do that? It draws one big map and puts pictures and words that belong together at the same place. Then a word can find a photo, even one that nobody has ever labelled.',
@@ -33,6 +35,13 @@ Kit.add({
       more: 'This is <b>contrastive learning</b>. The most famous model of this kind, <b>CLIP</b>, saw 400 million pairs from the web. The loss is a softmax over each row and each column: the right caption should win, and so should the right photo. All other pairs in the pile serve as wrong answers, for free. Here two tiny networks learn from made-up features of six things.',
       controls: [{ key: 'steps', label: 'Training steps', min: 0, max: 120, step: 1 }], sweep: { key: 'steps', path: [0, 8], ms: 4000 },
       try: { say: 'train until all six match and the mistake is below 0.2.', show: { steps: 120 }, ok: s => { const S = LOG3()[Math.round(within(s.steps, 0, 120))]; return right3(S) === 6 && Multi.pairLoss(S, 0.1) < 0.2; }, won: 'Nobody ever explained what a fish is. The pairs were enough.' } },
+    { name: 'Strict or relaxed', title: 'A small number with a big effect', ...DESK,
+      text: 'The likeness of real pairs is often low: 0.31 for the right caption and 0.27 for a wrong one. That is a tiny lead. So divide by a <b>temperature</b> before the softmax. A <b>low</b> one makes small leads count, a <b>high</b> one treats all captions alike. Turn it down.',
+      draw: s => { const P = [-3, 3, 0.9, 3.5], p = share4(s); return [zero('z', P), ...bars('b', p, P, 'q', { tone: i => (i ? 'q' : 'k') }), ...ALIKE4.flatMap((v, i) => [tag('l' + i, slot(P, i, 6)[0], 0.55, n2(v), { size: 13 }), tag('p' + i, slot(P, i, 6)[0], 0.9 + 3.5 * p[i] + 0.25, `${n2(p[i] * 100, 0)}%`, { size: 13, col: i ? 'soft' : 'k' })]), tag('t', 0, 0.1, 'likeness of six captions, the right one first', { size: 13 })]; },
+      rows: s => [['Temperature', n2(10 ** within(s.heat, -2, 0), 3)], ['Share of the right one', share4(s)[0] * 100, { max: 100, col: 'k' }]],
+      more: 'CLIP starts at 0.07 and <b>learns</b> the temperature together with everything else. It ends at 0.01, the lowest value allowed. If it is too low, the training only looks at the one hardest wrong caption, and a caption that is in truth fine gets pushed away too.',
+      controls: [{ key: 'heat', label: 'Temperature', min: -2, max: 0, step: 0.05, show: x => n2(10 ** x, 3) }], sweep: { key: 'heat', path: [0, -1.5], ms: 4000 },
+      try: { say: 'give the right caption more than 90%.', show: { heat: -2 }, ok: s => share4(s)[0] > 0.9, won: 'A lead of 0.04 has become near certainty.' } },
   ],
   lab: {
     html: `<div class="split"><div><h2>Be the training</h2><p>Five pictures and five words lie on a round map. <b>Drag</b> them so that each picture lies on its word, with the pairs as far from each other as possible. The mistake is the same one that CLIP uses. How low can you get?</p><p><button id="nudge13" class="solid">Let the computer go on</button> <button id="mix13" class="quiet">Shuffle</button></p><div id="score13" style="margin-top:14px"></div><p id="tell13" aria-live="polite"></p></div>
