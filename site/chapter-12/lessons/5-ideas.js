@@ -103,6 +103,7 @@ Kit.add({
     tasks: [
       { name: 'Remember', say: 'Compare the cue with all memories, turn that into shares, and mix the memories with these shares.', goal: s => M.mul(M.T(s.keys), Learn.softmax(M.mul(s.keys, s.q))), recipe: { c: ['matmul', 'K', 'q'], p: ['softmax', 'c'], y: ['matmul', 'V', 'p'], o: ['out', 'y'] }, remove: ['p'], done: 'This circuit is a Hopfield memory and an attention head at the same time.' },
       { name: 'One tick', say: 'Keep 85% of the voltage, add the input, and take away what was fired.', goal: s => s.old.map((v, i) => 0.85 * v + s.drip[i] - s.shot[i]), recipe: { k: ['scale', 'l', 'u'], a2: ['add', 'k', 'i'], y: ['sub', 'a2', 'z'], o: ['out', 'y'] }, remove: ['a2'], done: 'Repeat it for every tick and you have a spiking network.' },
+      { name: 'The springs', say: 'How far did each weight move? Square that and weigh it with how picky French is.', goal: s => V.dot(s.imp, s.th.map((v, i) => (v - s.thA[i]) ** 2)), recipe: { d: ['sub', 'w', 'a'], q2: ['square', 'd'], y: ['dot', 'q2', 'F'], o: ['out', 'y'] }, remove: ['q2'], done: 'Added to the loss, this pulls the important weights back.' },
     ] },
   code: s => `import numpy as np
 
