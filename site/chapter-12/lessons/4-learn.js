@@ -1,0 +1,84 @@
+{
+// Steps 1 and 2: a long cloud of points. The weight learns from one point after the other.
+const cloud1 = Stat.keep(deg => { const r = Stat.rng(5), a = deg * Math.PI / 180; return Sig.make(120, () => { const u = 1.35 * Stat.gauss(r), v = 0.4 * Stat.gauss(r); return [u * Math.cos(a) - v * Math.sin(a), u * Math.sin(a) + v * Math.cos(a)]; }); }), grow1 = Stat.keep((rule, deg, n) => { const X = cloud1(deg); let w = [0.3, -0.75]; const way = [w]; for (let i = 0; i < n; i++) { w = Neuro[rule](w, X[i % 120], 0.03); if (V.len(w) > 60) w = V.scale(60 / V.len(w), w); way.push(w); } return way; }, 400), first1 = Stat.keep(deg => M.svd(Neuro.middle(cloud1(deg)))[0].v);
+Kit.add({
+  id: 'learn', tab: 'Learning', title: 'Learning without a teacher in the room',
+  intro: 'Artificial networks learn with backpropagation: one big calculation sends every mistake back through all the layers. A brain can hardly do that, because a synapse only knows its two neighbours. So how does it learn? Here are the rules that people have found or invented.',
+  state: { rounds: 0, rule: 'hebb', slant: 35, turnsO: 0, burst: 1.2, lately: 0.9, delta: -20, late: 3, keep: 1, steps: 0, back: 'fixed', ticks: 0, sight: 0.2, lessons: 0, beat: 100, w2: [0.5, 1], x2: [1, -1], rate2: 0.5, err: [1, -0.5], mix2: [[1, 0.5], [-0.5, 1], [0.2, -1]], bend: [0.5, 1, -0.3] },
+  steps: [
+    { name: 'Fire together, wire together', title: 'The simplest rule of all', mode: '2d', r: 3.2, bare: true,
+      text: 'A synapse sees two things: what comes <b>in</b> and what the cell gives <b>out</b>. If both are strong at the same time, it grows. That is all. Press Play and watch the weights (orange arrow) learn from the cloud. It finds the long direction by itself. But look what happens to its <b>length</b>.',
+      draw: s => { const X = cloud1(35), way = grow1('hebb', 35, Math.round(within(s.rounds, 0, 240))), w = way.at(-1), l = V.len(w), show = l > 3 ? V.scale(3 / l, w) : w; return [dots('x', X, 'q', { size: 3.6, alpha: 0.6 }), arrow('w', O.slice(0, 2), show, 'k', l > 3 ? 'far outside the picture' : 'weights', { w: 6 })]; },
+      rows: s => { const w = grow1('hebb', 35, Math.round(within(s.rounds, 0, 240))).at(-1); return [['Length of the weights', V.len(w) >= 59.9 ? 'over 60' : n2(V.len(w), 1)]]; },
+      more: 'Donald Hebb described it in 1949, and the short form is: <b>cells that fire together, wire together</b>. As a formula: Δw = η · x · y. The larger the weights, the larger y, and so they grow even faster. A real synapse cannot do that forever, so something has to hold it back.',
+      controls: [{ key: 'rounds', label: 'Points seen', min: 0, max: 240, step: 1 }], sweep: { key: 'rounds', path: [0, 60], ms: 5000, whole: true },
+      try: { say: 'go on until the weights are longer than 20.', show: { rounds: 160 }, ok: s => V.len(grow1('hebb', 35, Math.round(within(s.rounds, 0, 240))).at(-1)) > 20, won: 'It never stops. The rule needs a brake.' } },
+  ],
+  lab: {
+    html: `<div class="split"><div><h2>Teach it a trick</h2><p>This little creature does one of four things at random, about once a second. You have only one tool: <b>praise</b>. Every praise makes stronger whatever it did <b>just now</b>, and a little of what came before. Choose a trick and teach it. Be quick, or you praise the wrong thing.</p>
+      <div class="pick"><span>Trick to teach</span><div id="trick12"></div></div><p><button id="good12" class="solid" style="min-width:9em">Good!</button> <button id="again12" class="quiet">Start again</button></p>
+      <label>How long it remembers <output id="rememberout"></output><input id="remember12" type="range" min="0.2" max="3" step="0.1" value="0.8" style="width:100%"></label><p id="mood12" aria-live="polite"></p></div>
+      <div><canvas id="pet12" style="aspect-ratio:1.7" role="img" aria-label="A small round creature that jumps, turns and moves sideways"></canvas><div id="habits12" style="margin-top:14px"></div></div></div>`,
+    mount() {
+      const E = easel($('pet12')), ACTS = [['jump', 'Jump'], ['spin', 'Turn'], ['left', 'Go left'], ['right', 'Go right']]; let goal = 0, w, trace, act = 0, t0 = 0, last = 0, praises = 0, timer = 0, glow = 0, note = '';
+      const still = matchMedia('(prefers-reduced-motion: reduce)'), chance = () => Learn.softmax(w), stay = () => +$('remember12').value;
+      const start = () => { w = [0, 0, 0, 0]; trace = [0, 0, 0, 0]; praises = 0; note = 'Wait for the trick, then press the button at once.'; pick(); };
+      const pick = () => { const p = chance(); let u = Math.random(), k = 0; while (k < 3 && (u -= p[k]) > 0) k++; act = k; t0 = performance.now(); trace[k] += 1; };
+      function draw() {
+        const [W, H] = E.begin(); if (!W) return; const t = still.matches ? 0.5 : Math.min(1, (performance.now() - t0) / 800), u = Math.sin(Math.PI * t), R = H * 0.16, x = W / 2 + (act === 2 ? -1 : act === 3 ? 1 : 0) * u * W * 0.22, y = H * 0.68 - (act === 0 ? u * H * 0.34 : 0), a = act === 1 ? TAU * t : 0, c = E.c;
+        E.line([[W * 0.1, H * 0.68 + R], [W * 0.9, H * 0.68 + R]], E.hue('soft'), 1.5); E.dot([x, y], R, E.hue(glow > performance.now() ? 'k' : 'q')); c.save(); c.translate(x, y); c.rotate(a); c.fillStyle = E.hue('card'); for (const d of [-1, 1]) { c.beginPath(); c.arc(d * R * 0.35, -R * 0.2, R * 0.17, 0, 7); c.fill(); } c.strokeStyle = c.fillStyle; c.lineWidth = 3; c.beginPath(); c.arc(0, R * 0.1, R * 0.42, 0.3, Math.PI - 0.3); c.stroke(); c.restore();
+        E.text(ACTS[act][1], W / 2, H * 0.12, E.hue('ink'), 'center');
+      }
+      const tell = () => { const p = chance(); $('habits12').innerHTML = ACTS.map(([, n], i) => `<div class="row"><span>${n}</span><span class="bar"><b style="left:0;width:${p[i] * 100}%;background:var(--${i === goal ? 'k' : 'q'})"></b></span><span>${pct(p[i], 0)}</span></div>`).join(''); $('mood12').textContent = p[goal] > 0.9 ? `Learned, after ${praises} praises!` : note; $('rememberout').textContent = `${n2(stay(), 1)} s`; for (const b of $('trick12').children) b.setAttribute('aria-pressed', +b.dataset.k === goal); };
+      const tick = () => { if (!$('pet12')) return clearInterval(timer); const now = performance.now(), dt = Math.min(0.2, (now - last) / 1000); last = now; trace = trace.map(v => v * Math.exp(-dt / stay())); if (now - t0 > 1100) pick(); draw(); };
+      $('trick12').innerHTML = ACTS.map(([, n], i) => `<button data-k="${i}">${n}</button>`).join(''); $('trick12').onclick = e => { const b = e.target.closest('button'); if (b) { goal = +b.dataset.k; start(); tell(); } };
+      $('good12').onclick = () => { praises++; glow = performance.now() + 250; const m = Stat.mean(trace); w = w.map((v, i) => within(v + 0.8 * (trace[i] - m), -6, 6)); const k = trace.indexOf(Math.max(...trace)); note = `You praised mostly: ${ACTS[k][1].toLowerCase()}. ${praises} ${praises === 1 ? 'praise' : 'praises'} so far.`; trace = trace.map(v => v * 0.4); tell(); };
+      $('again12').onclick = () => { start(); tell(); }; $('remember12').oninput = tell; start(); tell(); draw(); last = performance.now(); clearInterval(window.pet12t); timer = window.pet12t = setInterval(tick, 33); return () => { if ($('pet12')) draw(); };
+    } },
+  builder: {
+    inputs: { x: { name: 'Input', cls: 'q', about: 'What comes in through two synapses.', get: s => s.x2 }, w: { name: 'Weights', cls: 'k', about: 'How strong the two synapses are.', get: s => s.w2 }, y: { name: 'Answer', about: 'How strongly the cell fires: input dot weights.', get: s => V.dot(s.w2, s.x2) }, h: { name: 'Bar', cls: 'v', about: 'The moving bar, the average of the squared firing.', get: s => s.rate2 ** 2 + 0.2 }, e: { name: 'Mistake', cls: 'k', about: 'What went wrong at the two outputs.', get: s => s.err }, B: { name: 'Random way back', about: 'A fixed table that has nothing to do with the forward weights.', get: s => s.mix2 }, f: { name: 'Slopes', cls: 'q', about: 'How strongly each hidden cell reacts to a small change.', get: s => s.bend } },
+    vary: ['x2', 'w2', 'rate2', 'err', 'mix2', 'bend'], blocks: ['dot', 'scale', 'sub', 'times', 'matmul', 'entries'],
+    tasks: [
+      { name: 'Oja’s brake', say: 'Scale the weights with the answer of the cell and take them from the input.', goal: s => { const y = V.dot(s.w2, s.x2); return s.x2.map((v, i) => v - y * s.w2[i]); }, recipe: { a: ['scale', 'y', 'w'], d: ['sub', 'x', 'a'], o: ['out', 'd'] }, remove: ['a'], done: 'Multiply this by the answer once more, and you have the change of the weights. The part that you took away is the brake.' },
+    ] },
+  code: s => `import numpy as np
+
+rng = np.random.default_rng(5)
+
+# Hebb and Oja on a long cloud
+a = np.radians(${n2(within(s.slant, 0, 180), 0)})
+turn = np.array([[np.cos(a), -np.sin(a)], [np.sin(a), np.cos(a)]])
+X = rng.normal(size=(240, 2)) * [1.35, 0.4] @ turn.T
+hebb = oja = np.array([0.3, -0.75])
+for x in X:
+    hebb = hebb + 0.03 * (hebb @ x) * x
+    y = oja @ x
+    oja = oja + 0.03 * y * (x - y * oja)
+long = np.linalg.eigh(X.T @ X)[1][:, -1]
+print("Hebb: length %.0f" % np.linalg.norm(hebb))
+print("Oja:  length %.2f, match with the long direction %.3f" % (np.linalg.norm(oja), abs(oja @ long) / np.linalg.norm(oja)))
+
+# feedback alignment on two rings
+ring = np.repeat([0.5, 1.4], 100) + 0.1 * rng.normal(size=200)
+t = rng.uniform(0, 2 * np.pi, 200)
+P = np.stack([ring * np.cos(t), ring * np.sin(t), np.ones(200)], 1)
+label = np.repeat([0.0, 1.0], 100)
+W, v, B = 0.6 * rng.normal(size=(3, 24)), 0.6 * rng.normal(size=24), 0.8 * rng.normal(size=24)
+for step in range(401):
+    H = np.tanh(P @ W)
+    p = 1 / (1 + np.exp(-H @ v))
+    e = (p - label) / 200
+    if step % 100 == 0:
+        angle = np.degrees(np.arccos(v @ B / np.linalg.norm(v) / np.linalg.norm(B)))
+        print("step %3d: %.0f%% right, angle %.0f" % (step, 100 * ((p > 0.5) == label).mean(), angle))
+    back = np.outer(e, B) * (1 - H ** 2)     # B instead of v
+    v -= 0.8 * H.T @ e
+    W -= 0.8 * P.T @ back
+
+# timing
+for dt in sorted({-20, ${n2(within(s.delta, -60, 60), 0).replace('−', '-')}, 5, 20}):
+    change = np.exp(-dt / 17) if dt > 0 else -0.8 * np.exp(dt / 17)
+    print("second cell %3d ms later: %+.2f" % (dt, change))`,
+  about: '<p>The topics follow the original: Hebb, Oja, BCM and spike timing, eligibility traces and three-factor rules, feedback alignment, predictive coding, equilibrium propagation, the forward-forward method, and the lesson of the twenty-watt brain. The springs, the footballer, the creature you can teach and the block builder are additions. Which of these rules real brains use is still an open question.</p>',
+});
+}
