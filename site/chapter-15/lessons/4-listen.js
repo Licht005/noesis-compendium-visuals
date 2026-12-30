@@ -131,6 +131,41 @@ Kit.add({
       { name: 'Keep the map', say: 'Multiply the steps by the price, add the scores, and turn the result into shares.', goal: s => Learn.softmax(V.add(V.scale(s.mi, s.di), s.sc)), recipe: { b: ['scale', 'm', 'd'], z: ['add', 'b', 'e'], p: ['softmax', 'z'], o: ['out', 'p'] }, remove: ['z'], done: 'The third neighbour scored well, but it lives too far away.' },
       { name: 'A memory that fades', say: 'Multiply age by fading, take e to that power, and take the dot product with the news.', goal: s => V.dot(s.age.map(x => Math.exp(s.ha * x)), s.va), recipe: { g: ['scale', 'f', 'a'], w: ['exp', 'g'], y: ['dot', 'w', 'v'], o: ['out', 'y'] }, remove: ['w'], done: 'What happened just now counts in full, older news less and less.' },
     ] },
+  code: s => `import numpy as np
+soft = lambda z: np.exp(z - z.max(-1, keepdims=True)) / np.exp(z - z.max(-1, keepdims=True)).sum(-1, keepdims=True)
+
+# 1. score and share
+me = np.array(${py(a2(s).h.map(v => +v.toFixed(3)))})
+friends = np.array(${py(LIKES2)})
+print("shares:", soft(${py(+within(s.sharp2, 0, 6).toFixed(2))} * friends @ me).round(3))
+
+# 2. first version against repaired version
+leaky = lambda x: np.where(x < 0, 0.2 * x, x)
+x = np.arange(1.0, 5.0)
+ask, you = np.meshgrid(x, x, indexing="ij")
+first = leaky(0.5 * ask + ${py(+within(s.taste4, -1, 1).toFixed(2))} * you)
+fixed = -2 * leaky(ask - you) - 2 * leaky(you - ask)
+print("favourites, first version:   ", first.argmax(1) + 1)
+print("favourites, repaired version:", fixed.argmax(1) + 1)
+
+# 3. whisper down the line
+n = ${c5(s).n}
+A = np.eye(n) + np.diag(np.ones(n - 1), 1) + np.diag(np.ones(n - 1), -1)
+S = A / A.sum(1, keepdims=True)
+print("arrives after %d rounds: %.2e, all to all: %.3f" % (n - 1, np.linalg.matrix_power(S, n - 1)[0, -1], 1 / n))
+
+# 4. home again after a random walk
+A = np.zeros((11, 11))
+for i, j in ${py(E8)}:
+    A[i, j] = A[j, i] = 1
+walk = A / A.sum(1, keepdims=True)
+print("back at dot ${at8(s) + 1}:", [round(float(np.linalg.matrix_power(walk, k)[${at8(s)}, ${at8(s)}]), 3) for k in range(1, 9)])
+
+# 5. a memory that fades
+paid = np.array(${py(PAY10)})
+half = ${py(+within(s.half10, 0.5, 60).toFixed(1))}
+memory = [np.sum(0.5 ** ((t - paid[paid <= t]) / half)) for t in paid]
+print("alarm at minute:", [float(t) for t, m in zip(paid, memory) if m >= 4])`,
   about: '<p>The topics follow the original: weights that depend on what is said, several heads, the repaired version, attention between all dots, distances and addresses, nets that are too big or change over time, and nets of facts. The thermometer, the two ears you can drag, the chain, the heap, the walk home, the thief, the question about the baker, the ring of thieves and the block builder are additions.</p>',
 });
 }
