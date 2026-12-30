@@ -67,6 +67,13 @@ Kit.add({
       more: 'May-Britt and Edvard Moser found these cells in 2005 and shared the Nobel Prize in 2014 with John O’Keefe. The pattern can be written as three waves, turned by 60° each: g = max(0, cos(k₁ · r) + cos(k₂ · r) + cos(k₃ · r)). People seem to use the same trick for things that are not rooms at all, such as a map of bird shapes.',
       controls: [{ key: 'gap', label: 'Distance of the spots', min: 0.3, max: 1.2, step: 0.05, show: x => `${n2(x)} m` }, { key: 'turn', label: 'Turn', min: 0, max: 1, step: 0.05, show: x => `${n2(x * 180 / Math.PI, 0)}°` }], sweep: { key: 'gap', path: [0.35, 1], ms: 4500 },
       try: { say: 'walk to a place where the cell fires more than 95%.', show: { gap: 0.6, turn: 0.2, rat: [0.1, -0.05] }, ok: s => Neuro.grid(s.rat.map(v => within(v, -1, 1)), within(s.gap, 0.3, 1.2), [0.1, -0.05], within(s.turn, 0, 1)) > 0.95, won: 'There are many such places, so this cell alone does not know where you are.' } },
+    { name: 'You are here', title: 'Several grids make one place', ...DESK,
+      text: 'One grid fits <b>many</b> places, like a clock with only a minute hand. Now add a second grid with other distances, then a third. They agree at only <b>one</b> spot. A cell that listens to all of them fires only there. That is a <b>place cell</b>.',
+      draw: s => [heat7('h', sum8(Math.round(within(s.nets, 1, 4))), 'v'), path('x', [onFloor([0.2, -0.15]), onFloor([0.2, -0.15])], 'ink'), tag('t', 0, 4.6, 'where the cell fires', { size: 13 })],
+      rows: s => [['Grids', String(Math.round(within(s.nets, 1, 4)))], ['Fires in', pct(spread8(Math.round(within(s.nets, 1, 4)))) + ' of the room']],
+      more: 'Place cells live in the hippocampus and were found by John O’Keefe in 1971. In another room, the same cells mark other places. Transformers face the same problem when they must know where a word stands in a sentence. The waves of different lengths in their <b>position codes</b> solve it in the same way.',
+      controls: [{ key: 'nets', label: 'Grids that are added', min: 1, max: 4, step: 1 }], sweep: { key: 'nets', path: [1, 2], ms: 3000, whole: true },
+      try: { say: 'add grids until less than 1% of the room is left.', show: { nets: 3 }, ok: s => spread8(Math.round(within(s.nets, 1, 4))) < 0.01, won: 'Three hands on the clock, and the time is clear.' } },
   ],
   lab: {
     html: `<div class="split"><div><h2>Walk home in the dark</h2><p>You start at home, in the middle. Then somebody leads you through the dark. You only feel <b>which way</b> you go and <b>how far</b>: one arrow after another. When the walk ends, the lamp goes on at <b>your place</b>, in the middle. Click where <b>home</b> must be.</p>
