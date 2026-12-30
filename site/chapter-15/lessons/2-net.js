@@ -130,6 +130,47 @@ Kit.add({
       { name: 'Walk two steps', say: 'Multiply the net by itself, and then the result by the start.', goal: s => M.mul(s.Ab, M.mul(s.Ab, s.st)), recipe: { p: ['matmul', 'A', 'A'], q: ['matmul', 'p', 's'], o: ['out', 'q'] }, remove: ['q'], done: 'Each number counts the ways to arrive there in two steps.' },
       { name: 'How rough?', say: 'Multiply the Laplacian by the heights, then take the dot product with the heights.', goal: s => V.dot(s.xb, M.mul(s.Lb, s.xb)), recipe: { m: ['matmul', 'L', 'x'], d: ['dot', 'x', 'm'], o: ['out', 'd'] }, remove: ['d'], done: 'The squares of all differences along the lines: 4 + 1 + 1.' },
     ] },
+  code: s => `import numpy as np
+
+# 1. the table of a net
+lines = ${py(SEVEN.E)}
+A = np.zeros((7, 7), int)
+for i, j in lines:
+    A[i, j] = A[j, i] = 1
+print("friends:", A.sum(1))
+
+# 2. walks of k steps
+k, to = ${walks3(s).k}, ${walks3(s).to}
+print("walks from A to dot %d in %d steps: %d" % (to, k, np.linalg.matrix_power(A, k)[0, to]))
+
+# 3. spread like water
+def distances(A, start):
+    far, now, d = np.full(len(A), -1), [start], 0
+    while now:
+        for i in now:
+            far[i] = d
+        now = sorted({j for i in now for j in np.flatnonzero(A[i]) if far[j] < 0})
+        d += 1
+    return far
+print("steps from A:", distances(A, 0))
+
+# 4. how rough are numbers on a net?
+E = ${py(E8)}
+h = np.array(${py(h8(s).map(v => +v.toFixed(3)))})
+W = np.zeros((6, 6))
+for i, j in E:
+    W[i, j] = W[j, i] = 1
+L = np.diag(W.sum(1)) - W
+print("roughness: %.3f = %.3f" % (h @ L @ h, sum((h[i] - h[j]) ** 2 for i, j in E)))
+
+# 5. cut a net in two with its second wave
+E = ${py(c10(s).E)}
+W = np.zeros((16, 16))
+for i, j in E:
+    W[i, j] = W[j, i] = 1
+values, waves = np.linalg.eigh(np.diag(W.sum(1)) - W)
+print("holds together: %.3f" % abs(values[1]))
+print("group:", (waves[:, 1] > 0).astype(int))`,
   about: '<p>The topics follow the original: nets and their tables, kinds of nets, degree, ways and importance, the Laplacian, waves of a net and groups. The knot, the table you can click, the walks, the ring with far friends, the heights you can pull, the cut you can move, your own net and the block builder are additions.</p>',
 });
 }
