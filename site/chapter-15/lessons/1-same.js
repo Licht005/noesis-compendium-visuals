@@ -17,6 +17,8 @@ const HOMES6 = {
   net: { P: [[-2.4, 3.6], [-1.1, 4.1], [-1.3, 2.6], [0.4, 3], [1.9, 3.9], [2.4, 2.3], [0.9, 1.4], [-1.9, 1.1]], E: [[0, 1], [0, 2], [1, 2], [2, 3], [3, 4], [4, 5], [3, 5], [3, 6], [2, 7]], may: 'give the dots new names', net: 'graph neural network', eg: 'friends, roads, molecules' },
   skin: (() => { const w = 6, h = 5, P = Sig.make(w * h, k => { const u = k % w / (w - 1) * 2 - 1, v = Math.floor(k / w) / (h - 1) * 2 - 1; return [2.6 * u * (1 - 0.18 * v * v), 2.3 + 1.35 * v + 0.55 * Math.cos(1.7 * u) - 0.3]; }); return { P, E: P.flatMap((_, k) => [...(k % w < w - 1 ? [[k, k + 1]] : []), ...(k + w < w * h ? [[k, k + w]] : []), ...(k % w < w - 1 && k + w < w * h ? [[k, k + w + 1]] : [])]), may: 'bend it without stretching', net: 'measures along the surface', eg: 'faces, the Earth, proteins' }; })(),
 }, home6 = s => HOMES6[s.home6] || HOMES6.picture;
+// Step 7: n dots in a ring, joined in four ways.
+const RING7 = [5, 9, 3, 7, 11], wires7 = s => { const n = Math.round(within(s.many7, 4, 24)), E = s.who7 === 'all' ? Sig.make(n, i => i).flatMap(i => Sig.make(n - i - 1, k => [i, i + 1 + k])) : s.who7 === 'none' ? [] : Sig.make(n, i => [i, (i + 1) % n]).concat(s.who7 === 'net' ? Sig.make(Math.floor(n / 3), i => [3 * i, (3 * i + RING7[i % 5]) % n]).filter(([a, b]) => { const d = Math.abs(a - b); return d > 1 && d < n - 1; }) : []), seen = new Set(); return { n, E: E.filter(([a, b]) => { const k = Math.min(a, b) + '-' + Math.max(a, b); return !seen.has(k) && seen.add(k); }) }; };
 
 Kit.add({
   id: 'same', tab: 'Same thing', title: 'The same thing, turned around',
@@ -65,6 +67,13 @@ Kit.add({
       more: 'The idea of sorting networks by symmetry is called <b>geometric deep learning</b>. A sentence is a special case. Its order matters, so a transformer would treat it like a bag, if we did not add the position of every word.',
       controls: [{ type: 'choice', key: 'home6', label: 'Data', options: [['picture', 'Picture'], ['bag', 'Bag'], ['sentence', 'Sentence'], ['net', 'Net'], ['skin', 'Surface']] }],
       try: { say: 'find the home where names do not matter, but who is joined to whom does.', show: { home6: 'net' }, ok: s => s.home6 === 'net', won: 'That is the home of this chapter.' } },
+    { name: 'All one family', title: 'Who listens to whom?', ...DESK,
+      text: 'Look at networks this way: dots pass notes along lines. With a <b>window</b> everybody hears the direct neighbours. That is a network for pictures. If <b>everybody hears everybody</b>, it is a transformer. With <b>no lines</b> it is the bag. And a <b>net</b> brings its own lines.',
+      draw: s => { const q = wires7(s); return web('w', round(q.n, 1.95), q.E, { size: within(130 / q.n, 6, 13), w: s.who7 === 'all' ? 1.2 : 2.6 }); },
+      rows: s => { const q = wires7(s); return [['Dots', q.n], ['Lines', q.E.length, { max: 276, col: 'k' }]]; },
+      more: 'So a transformer is a graph neural network on a net in which all are joined. That is why it costs so much for long texts: twice as many words mean about <b>four times</b> as many lines. With a window, twice as many dots mean only twice as many lines.',
+      controls: [{ key: 'many7', label: 'Dots', min: 4, max: 24, step: 1 }, { type: 'choice', key: 'who7', label: 'Everybody hears', options: [['window', 'The neighbours'], ['all', 'Everybody'], ['none', 'Nobody'], ['net', 'Friends']] }], sweep: { key: 'many7', path: [4, 24], ms: 4500, whole: true },
+      try: { say: 'draw more than 150 lines.', show: { many7: 20, who7: 'all' }, ok: s => wires7(s).E.length > 150, won: 'With 1,000 words it would be 499,500 lines.' } },
   ],
   about: '<p>The order of ideas follows the original: symmetry and groups, staying the same and moving along, five kinds of data, one family of networks, and coarser views. The tile, the letter in both orders, the fish, the bag you can shake, the count of lines and weights, asking from all sides, the drawing with a group and the block builder are additions.</p>',
 });
