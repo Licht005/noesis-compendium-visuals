@@ -115,6 +115,7 @@ Kit.add({
     vary: ['bump', 'out', 'zs'], blocks: ['scale', 'add', 'matmul', 'abs', 'sub', 'relu', 'length'],
     tasks: [
       { name: 'One step of the bucket', say: 'Keep 90% of the voltage and pour in the current.', goal: s => s.bump.map((v, k) => 0.9 * v + s.zs[k]), recipe: { k: ['scale', 'l', 'v'], y: ['add', 'k', 'i'], o: ['out', 'y'] }, remove: ['k'], done: 'Repeat this and check for the limit after every step, and you have a spiking neuron.' },
+      { name: 'Take a vote', say: 'Let each rate pull in its favourite direction, then measure how clear the vote is: the length of the sum.', goal: s => Math.hypot(s.out[0] - s.out[2], s.out[1] - s.out[3]), recipe: { y: ['matmul', 'U', 'r'], n: ['length', 'y'], o: ['out', 'n'] }, remove: ['y'], done: 'A long arrow means the cells agree. If all fire the same, it is 0.' },
     ] },
   code: s => `import numpy as np
 
