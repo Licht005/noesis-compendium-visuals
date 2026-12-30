@@ -8,6 +8,8 @@ const WORDS2 = { house: 20, boat: 78, fish: 112, tree: 178, cup: 246, key: 304 }
 const LOG3 = (() => { let c = null; return () => (c ||= Multi.train(6)); })(), right3 = S => S.filter((q, i) => Learn.best(q) === i).length;
 // Step 4: how alike one photo is to six captions, and the shares that come out.
 const ALIKE4 = [0.31, 0.27, 0.23, 0.12, 0.06, 0.02], share4 = s => Learn.softmax(ALIKE4.map(v => v / 10 ** within(s.heat, -2, 0)));
+// Step 5: one right caption against more and more wrong ones.
+const pick5 = Stat.keep((lead, others) => Multi.pick(lead, others), 600);
 Kit.add({
   id: 'match', tab: 'One map', title: 'One map for words and pictures',
   intro: 'You see a cup, you hear the word "cup", and you think of the same thing. How can a computer do that? It draws one big map and puts pictures and words that belong together at the same place. Then a word can find a photo, even one that nobody has ever labelled.',
@@ -42,6 +44,14 @@ Kit.add({
       more: 'CLIP starts at 0.07 and <b>learns</b> the temperature together with everything else. It ends at 0.01, the lowest value allowed. If it is too low, the training only looks at the one hardest wrong caption, and a caption that is in truth fine gets pushed away too.',
       controls: [{ key: 'heat', label: 'Temperature', min: -2, max: 0, step: 0.05, show: x => n2(10 ** x, 3) }], sweep: { key: 'heat', path: [0, -1.5], ms: 4000 },
       try: { say: 'give the right caption more than 90%.', show: { heat: -2 }, ok: s => share4(s)[0] > 0.9, won: 'A lead of 0.04 has become near certainty.' } },
+    { name: 'A bigger crowd', title: 'Why the pile should be large', ...DESK,
+      text: 'With one wrong caption the game is easy. With <b>thousands</b>, one of them will look right by chance. So a larger pile is a harder exam, and only good arrows pass it. The curve shows how often the right caption wins. Drag the point, and then make the model better.',
+      draw: s => { const P = [-3.2, 3.2, 0.8, 3.3], d = within(s.lead, 0, 6), x = within(s.crowd, 0, 4); return [zero('z', P), path('c', span(0, 4, 32).map(q => inPane(P, q / 4, pick5(+d.toFixed(1), Math.round(10 ** q)))), 'q', { w: 4 }), path('g', span(0, 4, 40).map(q => inPane(P, q / 4, 1 / (1 + 10 ** q))), 'soft', { w: 2, dash: [5, 5] }), dots('d', [inPane(P, x / 4, pick5(+d.toFixed(1), Math.round(10 ** x)))], 'k', { size: 9, grab: 'crowd' }), ...marks('m', P, 0.45, 0, 4, [0, 1, 2, 3, 4], v => ['1', '10', '100', '1000', '10,000'][v]), tag('t', 0, 0, 'wrong captions in the pile', { size: 13 }), tag('u', -3.2, 4.4, 'right caption wins', { size: 13, align: 'left' })]; },
+      drag: (s, k, p) => ({ crowd: +within((p[0] + 3.2) / 6.4 * 4, 0, 4).toFixed(1) }),
+      rows: s => { const n = Math.round(10 ** within(s.crowd, 0, 4)); return [['Wrong captions', String(n)], ['Wins', pick5(+within(s.lead, 0, 6).toFixed(1), n) * 100, { max: 100, col: 'k' }], ['By pure luck', pct(1 / (1 + n), 2)]]; }, worked: 'The dashed line is pure luck.',
+      more: 'CLIP used piles of 32,768 pairs. There is also a reason in terms of information: with N pairs, this kind of loss can prove at most log N of shared information between picture and text (<a href="../chapter-05/">chapter 5</a>). But a large pile needs many graphics cards that constantly exchange their arrows.',
+      controls: [{ key: 'crowd', label: 'Wrong captions', min: 0, max: 4, step: 0.1, show: x => String(Math.round(10 ** x)) }, { key: 'lead', label: 'How good the model is', min: 0, max: 6, step: 0.1 }], sweep: { key: 'crowd', path: [0, 4], ms: 4500 },
+      try: { say: 'win more than 90% against at least 1000 wrong captions.', show: { crowd: 3, lead: 5.2 }, ok: s => s.crowd >= 3 && pick5(+within(s.lead, 0, 6).toFixed(1), Math.round(10 ** within(s.crowd, 0, 4))) > 0.9, won: 'Such a model has to know much finer differences.' } },
   ],
   lab: {
     html: `<div class="split"><div><h2>Be the training</h2><p>Five pictures and five words lie on a round map. <b>Drag</b> them so that each picture lies on its word, with the pairs as far from each other as possible. The mistake is the same one that CLIP uses. How low can you get?</p><p><button id="nudge13" class="solid">Let the computer go on</button> <button id="mix13" class="quiet">Shuffle</button></p><div id="score13" style="margin-top:14px"></div><p id="tell13" aria-live="polite"></p></div>
