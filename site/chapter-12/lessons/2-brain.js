@@ -1,6 +1,8 @@
 {
 // Step 1: a row of light, dark on the left and bright on the right, and what a cell with a bright middle and a dark ring says about it.
 const LIGHT1 = Sig.make(41, i => (i < 20 ? 0.3 : 0.9)), RING1 = (sd => { const g = Sig.make(21, i => Math.exp(-(((i - 10) / sd) ** 2) / 2)), t = g.reduce((a, b) => a + b, 0); return g.map(v => v / t); }), MID1 = RING1(1), WIDE1 = RING1(3), eye1 = s => LIGHT1.map((_, i) => MID1.reduce((t, m, k) => t + (m - within(s.ring, 0, 1) * WIDE1[k]) * LIGHT1[Math.max(0, Math.min(40, i + k - 10))], 0));
+// Step 2: a cell that likes an upright bar, and the bar at any tilt.
+const likes2 = d => { let t = 0, n = 0; const a = d * Math.PI / 180, r = [Math.cos(a), Math.sin(a)]; for (let x = -1; x <= 1.001; x += 0.1) for (let y = -1; y <= 1.001; y += 0.1) { const g = Math.exp(-(x * x + y * y) / 0.3) * Math.cos(4.5 * x), bar = q => Math.exp(-((q / 0.15) ** 2)); t += g * bar(x * r[1] - y * r[0]); n += g * bar(x); } return Math.max(0, t / n); }, GABOR2 = Sig.make(676, i => { const x = (i % 26) / 12.5 - 1, y = Math.floor(i / 26) / 12.5 - 1; return Math.exp(-(x * x + y * y) / 0.3) * Math.cos(4.5 * x); });
 Kit.add({
   id: 'brain', tab: 'Maps', title: 'Maps inside the head',
   intro: 'Your brain is not one big lump that does everything. Different places do different jobs, and many of them hold a kind of map: of the picture in your eye, of the notes in a song, of the room you are in. This lesson walks through those maps.',
@@ -13,6 +15,13 @@ Kit.add({
       more: 'This is a <b>difference of Gaussians</b>: a narrow bell minus a wide one. It works like one filter of a convolutional network from <a href="../chapter-08/">chapter 8</a>. It saves a lot of spikes, because most of a picture is flat. From the eye the message goes through a relay in the thalamus to the first visual area, V1, at the back of your head.',
       controls: [{ key: 'ring', label: 'Strength of the ring', min: 0, max: 1, step: 0.05 }], sweep: { key: 'ring', path: [0, 0.9], ms: 4000 },
       try: { say: 'make the flat areas silent.', show: { ring: 1 }, ok: s => Math.abs(eye1(s)[36]) < 0.01, won: 'Dark or bright no longer matters. Only the change does.' } },
+    { name: 'Cells that like lines', title: 'One stripe, one favourite tilt', ...DESK,
+      text: 'In V1 the eye cells are joined in <b>rows</b>. A cell there wants light in the orange stripe and none in the blue ones beside it. So it answers to an <b>upright bar</b>, and hardly to others. Turn the bar and watch the answer rise and fall.',
+      draw: s => { const a = within(s.tilt, 0, 180) * Math.PI / 180, c = [-1.8, 2.7], h = 1.25, d = [Math.cos(a) * h, Math.sin(a) * h], P = [0.3, 3.3, 1.5, 2.4]; return [{ id: 'g', type: 'pixels', signed: true, rows: 26, cols: 26, vals: GABOR2, col: 'q', to: 'k', pts: [[c[0] - h, c[1] + h], [c[0] + h, c[1] + h], [c[0] - h, c[1] - h]] }, path('b', [V.sub(c, d), V.add(c, d)], 'ink', { w: 11, alpha: 0.75 }), zero('z', P), path('f', Sig.make(61, i => inPane(P, i / 60, likes2(i * 3))), 'soft', { w: 2.6 }), dots('d', [inPane(P, s.tilt / 180, likes2(within(s.tilt, 0, 180)))], 'k', { size: 8, grab: 'tilt' }), ...marks('m', P, 1.15, 0, 180, [0, 90, 180], x => `${x}°`), tag('t1', c[0], 4.25, 'what the cell wants, and the bar', { size: 13 }), tag('t2', 1.8, 4.25, 'how much it fires', { size: 13 })]; },
+      rows: s => [['Answer', likes2(within(s.tilt, 0, 180)) * 100, { max: 100, col: 'k' }]],
+      more: 'Such a cell is called a <b>simple cell</b>, and its pattern is a Gabor filter. A <b>complex cell</b> joins several simple ones with the same tilt at nearby places, so the bar may move a little. That is close to what pooling does in a network. Within about one square millimetre of V1, all tilts are there side by side.',
+      controls: [{ key: 'tilt', label: 'Tilt of the bar', min: 0, max: 180, step: 1, show: x => `${n2(x, 0)}°`, drag: p => (p[0] - 0.3) / 3 * 180 }], sweep: { key: 'tilt', path: [0, 180], ms: 4500 },
+      try: { say: 'turn the bar until the cell gives more than 95%.', show: { tilt: 90 }, ok: s => likes2(within(s.tilt, 0, 180)) > 0.95, won: 'Upright. Another cell next door likes another tilt.' } },
   ],
   lab: {
     html: `<div class="split"><div><h2>Walk home in the dark</h2><p>You start at home, in the middle. Then somebody leads you through the dark. You only feel <b>which way</b> you go and <b>how far</b>: one arrow after another. When the walk ends, the lamp goes on at <b>your place</b>, in the middle. Click where <b>home</b> must be.</p>
