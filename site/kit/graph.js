@@ -60,5 +60,19 @@ const Net = {
   // Scores of neighbours N for a dot h, before softmax. GAT bends the finished sum, GATv2 bends first and then adds up. W is a table for both arrows together.
   leaky: x => (x < 0 ? 0.2 * x : x),
   score: (h, N, W, a, late = true) => N.map(x => { const z = M.mul(W, [...h, ...x]); return late ? Net.leaky(V.dot(a, z)) : V.dot(a, z.map(Net.leaky)); }),
+
+  // Places in space. turn3 is a turn by a around the axis u, twist the angle between the first and the last of three bonds seen along the middle one.
+  turn3(u, a) { const [x, y, z] = V.unit(u), c = Math.cos(a), s = Math.sin(a), d = 1 - c; return [[c + x * x * d, x * y * d - z * s, x * z * d + y * s], [y * x * d + z * s, c + y * y * d, y * z * d - x * s], [z * x * d - y * s, z * y * d + x * s, c + z * z * d]]; },
+  gap: (a, b) => V.len(V.sub(a, b)),
+  twist(a, b, c, d) { const p = V.sub(b, a), q = V.sub(c, b), r = V.sub(d, c), m = V.cross(p, q), n = V.cross(q, r); return Math.atan2(V.dot(V.cross(m, n), V.unit(q)), V.dot(m, n)); },
+  // The place of a new atom: l away from c, with the bend `ang` at c and the twist `tw` seen from a, b, c. Angles in degrees.
+  grow(a, b, c, l, ang, tw) { const f = Math.PI / 180, u = V.unit(V.sub(c, b)), n = V.unit(V.cross(V.sub(b, a), u)), m = V.cross(n, u); return V.add(c, V.scale(l, V.add(V.scale(-Math.cos(ang * f), u), V.scale(Math.sin(ang * f), V.add(V.scale(Math.cos(tw * f), m), V.scale(Math.sin(tw * f), n)))))); },
+  near: (P, cut) => P.flatMap((p, i) => P.slice(i + 1).flatMap((q, k) => (Net.gap(p, q) <= cut ? [[i, i + 1 + k]] : []))),
+  // Soft rulers: how strongly a distance d wakes each of the marks.
+  rulers: (d, marks, wide) => marks.map(m => Math.exp(-(((d - m) / wide) ** 2) / 2)),
+  // Springs with the length `rest`: energy and the force on every dot.
+  springs(P, E, rest = 1, k = 1) { const F = P.map(p => p.map(() => 0)); let energy = 0; for (const [i, j] of E) { const d = V.sub(P[j], P[i]), l = Math.max(1e-9, V.len(d)), f = V.scale(k * (l - rest) / l, d); energy += k * (l - rest) ** 2 / 2; F[i] = V.add(F[i], f); F[j] = V.sub(F[j], f); } return { energy, F }; },
+  // Everybody moves along the lines to its neighbours, as much as the distance says (the place step of an EGNN).
+  move: (P, E, f) => { const out = P.map(p => p.slice()); for (const [i, j] of E) { const d = V.sub(P[i], P[j]), w = f(V.dot(d, d)); out[i] = V.add(out[i], V.scale(w, d)); out[j] = V.sub(out[j], V.scale(w, d)); } return out; },
 };
 if (typeof module !== 'undefined') module.exports = { Net };
