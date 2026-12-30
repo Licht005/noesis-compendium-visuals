@@ -1,6 +1,8 @@
 {
 // Step 1: seven friends and nine lines. Two lines cross if the ends of each lie on different sides of the other.
 const KNOT1 = [[0, 1], [0, 2], [1, 2], [2, 3], [3, 4], [3, 5], [4, 5], [5, 6], [0, 6]], NEAT1 = [[-2.6, 2.4], [-1.6, 4], [-0.9, 2.8], [0.6, 3], [2.4, 3.4], [1.8, 1.7], [0, 0.7]], spots1 = s => s.p1.map(p => [within(p[0], -3.1, 3.1), within(p[1], 0.4, 4.6)]), side1 = (a, b, c) => Math.sign(V.det2(V.sub(b, a), V.sub(c, a))), cross1 = P => { let n = 0; KNOT1.forEach(([a, b], i) => KNOT1.slice(i + 1).forEach(([c, d]) => { if (new Set([a, b, c, d]).size === 4 && side1(P[a], P[b], P[c]) * side1(P[a], P[b], P[d]) < 0 && side1(P[c], P[d], P[a]) * side1(P[c], P[d], P[b]) < 0) n++; })); return n; };
+// Step 3: walks between two of the seven friends. Entry (i, j) of the table to the power k counts them.
+const SEVEN = Net.SEVEN, A7 = Net.table(7, SEVEN.E), F7 = Net.friends(7, SEVEN.E), walks3 = s => { const k = Math.round(within(s.long3, 1, 5)), to = Math.max(0, LETTERS.indexOf(s.to3)) % 7; let W = [[0]]; for (let t = 0; t < k; t++) W = W.flatMap(w => F7[w.at(-1)].map(j => [...w, j])); W = W.filter(w => w.at(-1) === to); return { k, to, W, n: M.power(A7, k)[0][to] }; };
 
 Kit.add({
   id: 'net', tab: 'Dots and lines', title: 'A world of dots and lines',
@@ -21,6 +23,13 @@ Kit.add({
       rows: s => { const d = Net.degrees(s.tab2); return [['Lines', n2(d.reduce((a, b) => a + b, 0) / 2)], ['Alone', LETTERS.slice(0, 6).filter((_, i) => !d[i]).join(', ') || 'nobody']]; },
       more: 'The table is called the <b>adjacency matrix</b>. Adding up a row gives the number of friends, the <b>degree</b>. Real nets have mostly zeros: with a million people the table would have a million times a million places, so in practice only the list of lines is stored.',
       try: { say: 'give D exactly four friends, and leave nobody alone.', show: { tab2: [[0, 1, 1, 0, 0, 0], [1, 0, 1, 1, 0, 0], [1, 1, 0, 1, 0, 0], [0, 1, 1, 0, 1, 1], [0, 0, 0, 1, 0, 0], [0, 0, 0, 1, 0, 0]] }, ok: s => { const d = Net.degrees(s.tab2); return d[3] === 4 && d.every(v => v > 0); }, won: 'Two clicks. The table stays the same when you flip it over its diagonal.' } },
+    { name: 'Friends of friends', title: 'Multiply the table by itself', ...DESK,
+      text: 'How many ways lead from <b>A</b> to somebody else in exactly <b>two</b> steps? You could follow all lines with a finger. Or you multiply the table by itself: row A, column D of the result <b>is</b> that number. Three times the table counts walks of three steps, and so on.',
+      draw: s => { const q = walks3(s), on = new Set(q.W.flatMap(w => w.slice(1).map((j, i) => [Math.min(j, w[i]), Math.max(j, w[i])].join()))); return web('w', SEVEN.P, SEVEN.E, { size: 15, w: 2.4, names: LETTERS, tone: i => (i === 0 ? 'k' : i === q.to ? 'v' : 'q'), bold: SEVEN.E.filter(e => on.has(e.join())) }); },
+      rows: s => { const q = walks3(s); return [['Walks', `<b>${q.n}</b>`], ['For example', q.W.length ? q.W[0].map(i => LETTERS[i]).join(' ') : 'none']]; },
+      more: 'A walk may go back and use the same line again. That is why there are two walks from A back to A in two steps: once by B, once by C. The first k with a number above zero is the <b>distance</b>.',
+      controls: [{ key: 'long3', label: 'Steps', min: 1, max: 5, step: 1 }, { type: 'choice', key: 'to3', label: 'From A to', options: LETTERS.slice(0, 7).map(l => [l, l]) }],
+      try: { say: 'reach G, with as few steps as possible.', show: { to3: 'G', long3: 4 }, ok: s => { const q = walks3(s); return q.to === 6 && q.k === 4 && q.n > 0; }, won: 'Four steps, and there is exactly one way.' } },
   ],
   about: '<p>The topics follow the original: nets and their tables, kinds of nets, degree, ways and importance, the Laplacian, waves of a net and groups. The knot, the table you can click, the walks, the ring with far friends, the heights you can pull, the cut you can move, your own net and the block builder are additions.</p>',
 });
