@@ -16,6 +16,8 @@ const MARKS4 = [1, 2, 3, 4, 5, 6, 7, 8], awake4 = Stat.keep(w => { const N = spa
 const b5 = s => { const g = within(s.bend5, 60, 180), C = [0, 3.1], one = f => [1.7 * f * Math.sin(g / 2 * RAD), -1.7 * Math.cos(g / 2 * RAD)], A = V.add(C, one(-1)), B = V.add(C, one(1)); return { g, C, A, B, ends: 2 * Math.sin(g / 2 * RAD), pull: 2 * Math.cos(g / 2 * RAD) }; };
 // Step 6: the twist in the middle of butane.
 const tw6 = s => { const g = within(s.twist6, 0, 360), P = BUTANE(g); return { g, P, ends: Net.gap(P[0], P[3]) }; };
+// Step 7: three atoms on springs, the picture turned by some degrees around the middle.
+const MID7 = [0, 2.5], TRI = [[0, 1], [0, 2], [1, 2]], REST7 = 1.8, t7 = s => { const T = M.turn(within(s.turn7, 0, 360)), P = s.spots7.slice(0, 3).map(p => [within(p[0], -2, 2), within(p[1], -1.7, 1.7)]), Q = P.map(p => M.mul(T, p)), { energy, F } = Net.springs(Q, TRI, REST7); return { Q: Q.map(p => V.add(p, MID7)), energy, F }; };
 
 Kit.add({
   id: 'space', tab: 'In space', title: 'Nets with a place in space',
@@ -64,6 +66,14 @@ Kit.add({
       more: 'Length, bend and twist: with these three you can build any molecule, atom by atom. <b>SphereNet</b> uses the twist too. Without its sign, a molecule and its <b>mirror image</b> look the same. For the body they are not: often only one of the two hands fits.',
       controls: [{ key: 'twist6', label: 'Twist', min: 0, max: 360, step: 5, show: x => Math.round(x) + '°' }], sweep: { key: 'twist6', path: [0, 150], ms: 5000 },
       try: { say: 'bring the two orange atoms as far apart as they can get.', show: { twist6: 180 }, ok: s => Math.abs(tw6(s).g - 180) <= 2.5, won: 'Stretched out. That is the shape butane likes best.' } },
+    { name: 'Arrows turn along', title: 'One answer stays, the other turns', ...DESK, hint: 'Drag the three atoms.',
+      text: 'Three atoms on springs. The <b>energy</b> is one number: turn everything, and it stays. The <b>forces</b> are arrows: turn the atoms, and the arrows turn <b>along</b>. Both are right, and a good network must behave the same way. Drag the atoms until they are at rest.',
+      draw: s => { const q = t7(s); return [segs('e', TRI.flatMap(([a, b]) => [q.Q[a], q.Q[b]]), 'soft', { w: 3 }), ...q.F.flatMap((f, i) => (V.len(f) > 0.03 ? [arrow('f' + i, q.Q[i], V.add(q.Q[i], V.scale(0.9, f)), 'v', '', { w: 4 })] : [])), ...q.Q.map((p, i) => dots('d' + i, [p], 'q', { size: 14, grab: 'spot' + i })), ...q.Q.map((p, i) => tag('t' + i, p[0], p[1], LETTERS[i], { col: 'card', size: 14 }))]; },
+      drag: (s, key, p) => { const i = +key.slice(4), q = M.mul(M.turn(-within(s.turn7, 0, 360)), V.sub([p[0], p[1]], MID7)); return { spots7: s.spots7.map((o, k) => (k === i ? [+within(q[0], -2, 2).toFixed(2), +within(q[1], -1.7, 1.7).toFixed(2)] : o)) }; },
+      rows: s => { const q = t7(s); return [['Energy', q.energy, { max: 3, col: 'k' }], ['Force on A', at3(q.F[0])]]; },
+      more: 'You get the forces for free: a force is the <b>slope of the energy</b>, with a minus sign. If the energy does not care about turning, its slopes turn along by themselves. Networks for molecules use this. They learn one number, the energy, and get all arrows by backpropagation.',
+      controls: [{ key: 'turn7', label: 'Turn everything', min: 0, max: 360, step: 5, show: x => Math.round(x) + '°' }], sweep: { key: 'turn7', path: [0, 360], ms: 5000 },
+      try: { say: 'bring the energy below 0.02.', show: { spots7: [[-0.9, -0.52], [0.9, -0.52], [0, 1.04]] }, ok: s => t7(s).energy < 0.02, won: 'All three springs have their favourite length.' } },
   ],
   about: '<p>The topics follow the original: nets with places, turning, distances with soft rulers, bends and twists, networks that move atoms, higher types, learned energies and docking. The shapes of water and butane use usual textbook values, the energy curve is a simple made-up one of the right kind. The shapes you can bend, the crumpled ring, the key in the pocket, the molecule table and the block builder are additions.</p>',
 });
