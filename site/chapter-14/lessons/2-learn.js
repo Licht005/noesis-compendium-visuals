@@ -1,0 +1,99 @@
+{
+// Steps 1, 2 and 3: an arm with two parts, 1.6 and 1.3 long, bolted to a table.
+const BASE = [-0.6, 1.0], DEG = Math.PI / 180, armOf = q => Motion.arm(q).map(p => V.add(BASE, p)), drawArm = (id, q, col = 'q', more = {}) => { const [e, h] = armOf(q); return [segs(id + 'l', [BASE, e, e, h], col, { w: 9, ...more }), dots(id + 'j', [BASE, e], 'ink', { size: 8, ...more }), dots(id + 'h', [h], 'k', { size: 8, ...more })]; }, TABLE = slab('table', [-3.2, 3.2, 0.62, 0.8], 'soft', { alpha: 1.2 }), foot = slab('foot', [-0.85, -0.35, 0.8, 1.0], 'ink', { alpha: 3 });
+// Step 1: the ball hangs where the joints 65 and −80 degrees lead.
+const BALL1 = armOf([65 * DEG, -80 * DEG])[1], off1 = s => V.len(V.sub(armOf([within(s.sh, 0, 180) * DEG, within(s.el, -150, 150) * DEG])[1], BALL1));
+Kit.add({
+  id: 'move', tab: 'Learn to move', title: 'Learn to move',
+  intro: 'To pick up a glass is easy for you and hard for a machine. It has to know which joint to turn, how hard to push, and what to do when the world is not as expected. Step by step you build a body that reaches, balances, learns from a teacher and does not hurt anybody.',
+  state: { sh: 120, el: 30, hand2: [0.2, 3.2], elbow: 'down', bent: 10, calm: 0, kp: 8, ki: 0, kd: 0, stiff: 1500, near5: 3, help: 0, shake: 0.06, wide: 1, real: 0.45, lean: 0, rush: 2, kind9: 'walk', pull9: 0, person: 0.3, wish: 2, fence: 'no', pp: 20, ep: 0.5, dp: 6, vp: 0.8, J: [[-1.5, -0.4], [0.8, 1.2]], dj: [0.3, -0.2], qj: [0.6, -0.5], xz: 0.15, hz: 0.9, gz: 9.81, az: 1.5 },
+  steps: [
+    { name: 'Two angles, one hand', title: 'From the joints to the hand', ...DESK,
+      text: 'This arm has a <b>shoulder</b> and an <b>elbow</b>. If you know both angles and how long the parts are, you can work out where the hand is. Turn the joints until the hand touches the ball. Notice: when you turn the shoulder, <b>everything</b> behind it moves along.',
+      draw: s => [TABLE, foot, disc('ball', BALL1, 0.2, 'v', { alpha: 2 }), ...drawArm('a', [within(s.sh, 0, 180) * DEG, within(s.el, -150, 150) * DEG])],
+      rows: s => { const h = armOf([within(s.sh, 0, 180) * DEG, within(s.el, -150, 150) * DEG])[1]; return [['Hand is at', `(${n2(h[0] - BASE[0])}, ${n2(h[1] - BASE[1])})`], ['Away from the ball', off1(s), { max: 5, col: 'v' }]]; }, worked: 'Counted from the shoulder.',
+      more: 'This is called <b>forward kinematics</b>: from angles to a place. Each part adds an arrow: <i>x = 1.6 · cos(a) + 1.3 · cos(a + b)</i>, and the same with sine for the height. A real arm often has six or seven joints. Then every joint gets a 4 × 4 matrix, and you multiply them one after another, as in <a href="../chapter-02/">chapter 2</a>.',
+      controls: [{ key: 'sh', label: 'Shoulder, degrees', min: 0, max: 180, step: 1 }, { key: 'el', label: 'Elbow, degrees', min: -150, max: 150, step: 1 }], sweep: { key: 'sh', path: [120, 20], ms: 3500 },
+      try: { say: 'touch the ball.', show: { sh: 65, el: -80 }, ok: s => off1(s) < 0.2, won: 'You had to search. The next step does it the other way round.' } },
+  ],
+  lab: {
+    html: `<div class="split"><div><h2>Write with a robot arm</h2><p><b>Draw something</b> with your finger or mouse. Then the arm copies it. It has two motors that follow your line with push and brake. Weak motors cut the corners. Can you find a setting that writes neatly?</p><div class="pick"><span>Push</span><div id="push14"><button data-k="30">weak</button><button data-k="200">medium</button><button data-k="1500">strong</button></div></div><div class="pick"><span>Brake</span><div id="brake14"><button data-k="0.15">little</button><button data-k="1">right</button><button data-k="4">much</button></div></div><p><button id="again14" class="solid">Write again</button> <button id="star14" class="quiet">Draw a star</button> <button id="wipe14" class="quiet">Clean the board</button></p><div class="row"><span>Off on average</span><span class="bar"><b id="offbar14" style="left:0;width:0;background:var(--k)"></b></span><span id="off14"></span></div><p id="told14" aria-live="polite"></p></div>
+      <canvas id="board14" style="aspect-ratio:1.25;cursor:crosshair;touch-action:none" role="img" aria-label="A board to draw on. A robot arm copies your drawing"></canvas></div>`,
+    mount() {
+      const E = easel($('board14')), L = [3, 2.8], B14 = [2.6, -0.5], W = 6.25, H = 5; let lines = [], ink = [], q = Motion.reach([0, 3], 1, L), w = [0, 0], push = 30, brake = 1, timer = 0, note = '', drawing = false, run = null, off = null;
+      const star = () => { const S = Sig.make(6, i => { const a = Math.PI / 2 + i * 4 * Math.PI / 5; return [3.1 + 1.25 * Math.cos(a), 2.7 + 1.25 * Math.sin(a)]; }); return S.slice(1).flatMap((p, i) => span(0, 1, 26).slice(0, -1).map(t => V.mix(S[i], p, t))).concat([S[5]]); };
+      const scale = (cw, ch) => Math.min(cw / W, ch / H), draw = () => { const [cw, ch] = E.begin(); if (!cw) return; const k = scale(cw, ch), at = p => [p[0] * k, ch - p[1] * k]; lines.forEach(l => { E.c.globalAlpha = 0.4; if (l.length > 1) E.line(l.map(at), E.hue('soft'), 7); E.c.globalAlpha = 1; }); ink.forEach(l => l.length > 1 && E.line(l.map(at), E.hue('k'), 3)); const [e, h] = Motion.arm(q, L).map(p => V.add(p, B14)); E.c.globalAlpha = 0.75; E.line([B14, e, h].map(at), E.hue('q'), 9); E.c.globalAlpha = 1; E.dot(at(e), 6, E.hue('ink')); E.dot(at(h), 6, E.hue('k')); };
+      const tell = () => { for (const [id, v] of [['push14', push], ['brake14', brake]]) [...$(id).children].forEach(b => b.setAttribute('aria-pressed', +b.dataset.k === v)); $('off14').textContent = off === null ? 'not yet' : `${n2(off * 100, 1)} mm`; $('offbar14').style.width = off === null ? 0 : Math.min(100, off * 400) + '%'; $('told14').textContent = note; draw(); };
+      // Each motor pulls its joint to the wanted angle. 200 small steps make a second.
+      const tick = goal => { const g = Motion.reach(V.sub(goal, B14), 1, L); g.forEach((v, i) => { w[i] += (push * (v - q[i]) - brake * 2 * Math.sqrt(push) * w[i]) * 0.005; }); q = q.map((v, i) => v + w[i] * 0.005); };
+      const start = () => { clearInterval(timer); ink = []; off = null; const todo = lines.filter(l => l.length > 1); if (!todo.length) { note = 'The board is empty. Draw something first.'; return tell(); } let i = 0, t = 0, sum = 0, n = 0; q = Motion.reach(V.sub(todo[0][0], B14), 1, L); w = [0, 0]; ink = [[]]; let wait = 0; note = 'The arm writes.'; timer = setInterval(() => { if (!$('board14')) return clearInterval(timer); for (let k = 0; k < 4; k++) { const l = todo[i]; if (wait > 0) { wait--; tick(l[0]); if (!wait) ink.push([]); continue; } t += 0.02 / 1; let d = t * 2.2, j = 0; while (j < l.length - 1 && d > V.len(V.sub(l[j + 1], l[j]))) { d -= V.len(V.sub(l[j + 1], l[j])); j++; } const last = j >= l.length - 1, goal = last ? l.at(-1) : V.add(l[j], V.scale(d / Math.max(1e-6, V.len(V.sub(l[j + 1], l[j]))), V.sub(l[j + 1], l[j]))); for (let m = 0; m < 4; m++) tick(goal); const h = V.add(Motion.arm(q, L)[1], B14); ink.at(-1).push(h); sum += Math.min(...l.map(p => V.len(V.sub(p, h)))); n++; if (last) { i++; t = 0; if (i >= todo.length) { clearInterval(timer); off = sum / n; note = off < 0.03 ? 'Neat handwriting!' : off < 0.09 ? 'You can read it, but the corners are round.' : 'That is not what you drew. Try stronger motors.'; return tell(); } wait = 100; } } tell(); }, 30); };
+      const spot = e => { const r = $('board14').getBoundingClientRect(), k = scale(r.width, r.height); return [within((e.clientX - r.left) / k, 0.1, W - 0.1), within((r.height - (e.clientY - r.top)) / k, 0.4, H - 0.1)]; };
+      $('board14').onpointerdown = e => { clearInterval(timer); if (ink.length) { lines = []; ink = []; off = null; } drawing = true; $('board14').setPointerCapture?.(e.pointerId); lines.push([spot(e)]); note = 'Let go, and the arm begins.'; tell(); };
+      $('board14').onpointermove = e => { if (!drawing) return; const p = spot(e), l = lines.at(-1), a = l.at(-1), d = V.len(V.sub(p, a)); if (d > 0.05) { const m = Math.ceil(d / 0.06); for (let j = 1; j <= m; j++) l.push(V.mix(a, p, j / m)); draw(); } };
+      $('board14').onpointerup = $('board14').onpointercancel = () => { if (!drawing) return; drawing = false; if (lines.at(-1).length < 3) { lines.pop(); note = 'Draw a longer line.'; return tell(); } start(); };
+      $('push14').onclick = e => { const b = e.target.closest('button'); if (b) { push = +b.dataset.k; start(); } };
+      $('brake14').onclick = e => { const b = e.target.closest('button'); if (b) { brake = +b.dataset.k; start(); } };
+      $('again14').onclick = start;
+      $('star14').onclick = () => { lines = [star()]; start(); };
+      $('wipe14').onclick = () => { clearInterval(timer); lines = []; ink = []; off = null; note = 'A clean board.'; tell(); };
+      lines = [star()]; note = 'Press "Write again", or draw over it.'; tell(); return () => { if ($('board14')) draw(); };
+    } },
+  builder: {
+    inputs: { P: { name: 'Push', cls: 'q', about: 'How strongly it reacts to a mistake.', get: s => s.pp }, e: { name: 'Mistake', cls: 'q', about: 'Goal minus place.', get: s => s.ep }, D: { name: 'Brake', cls: 'k', about: 'How strongly it reacts to speed.', get: s => s.dp }, v: { name: 'Speed', cls: 'k', about: 'How fast the joint moves.', get: s => s.vp }, J: { name: 'Jacobian', cls: 'q', about: 'How the hand moves when the joints turn.', get: s => s.J }, d: { name: 'Wanted', cls: 'k', about: 'Where the hand should go, as an arrow.', get: s => s.dj }, q: { name: 'Angles', cls: 'v', about: 'The two joints now.', get: s => s.qj },
+      x: { name: 'Lean', cls: 'q', about: 'How far the weight is in front of the foot.', get: s => s.xz }, h: { name: 'Height', cls: 'q', about: 'How high the weight is.', get: s => s.hz }, g: { name: 'Gravity', cls: 'k', about: '9.81 on Earth.', get: s => s.gz }, a: { name: 'Speeding up', cls: 'k', about: 'The acceleration.', get: s => s.az } },
+    vary: ['pp', 'ep', 'dp', 'vp', 'J', 'dj', 'qj', 'xz', 'hz', 'gz', 'az'], blocks: ['times', 'divide', 'add', 'sub', 'matmul', 'transpose'],
+    tasks: [
+      { name: 'Push and brake', say: 'Multiply push by mistake and brake by speed, and take the second from the first.', goal: s => s.pp * s.ep - s.dp * s.vp, recipe: { a: ['times', 'P', 'e'], b: ['times', 'D', 'v'], u: ['sub', 'a', 'b'], o: ['out', 'u'] }, remove: ['u'], done: 'This one line holds most robot joints in place.' },
+    ] },
+  code: s => `import numpy as np
+rng = np.random.default_rng(0)
+l1, l2 = 1.6, 1.3
+
+# 1. from angles to the hand, and back
+def hand(q):
+    return np.array([l1 * np.cos(q[0]) + l2 * np.cos(q[0] + q[1]),
+                     l1 * np.sin(q[0]) + l2 * np.sin(q[0] + q[1])])
+def angles(p, side=1):
+    c = np.clip((p @ p - l1 ** 2 - l2 ** 2) / (2 * l1 * l2), -1, 1)
+    b = -side * np.arccos(c)
+    return np.array([np.arctan2(p[1], p[0]) - np.arctan2(l2 * np.sin(b), l1 + l2 * np.cos(b)), b])
+p = hand(np.radians([${Math.round(within(s.sh, 0, 180))}, ${Math.round(within(s.el, -150, 150))}]))
+print("hand at", p.round(2))
+for side in (1, -1):
+    print("  angles that lead there:", np.degrees(angles(p, side)).round(0))
+
+# 2. the same with small damped steps, for arms without a formula
+def jacobian(q, h=1e-6):
+    return np.stack([(hand(q + h * e) - hand(q)) / h for e in np.eye(2)], axis=1)
+q, goal, lam = np.array([0.5, -0.8]), np.array([1.2, 1.9]), 0.1
+for _ in range(100):
+    J = jacobian(q)
+    q = q + 0.5 * J.T @ np.linalg.solve(J @ J.T + lam ** 2 * np.eye(2), goal - hand(q))
+print("after 100 steps the hand is at", hand(q).round(3), "goal", goal)
+
+# 3. push, brake, remember
+P, I, D, load, dt = ${n2(within(s.kp, 0, 40), 1)}, ${n2(within(s.ki, 0, 30), 1)}, ${n2(within(s.kd, 0, 12), 1)}, 3.0, 0.005
+x = v = total = 0.0
+top = 0.0
+for _ in range(int(6 / dt)):
+    e = 1.0 - x
+    total += e * dt
+    v += (P * e + I * total - D * v - 0.5 * v - load) * dt
+    x += v * dt
+    top = max(top, x)
+print("PID: highest point %.2f, at the end %.3f (goal 1)" % (top, x))
+
+# 4. where the ground pushes
+lean, a = ${+within(s.lean, -0.1, 0.35).toFixed(2)}, ${n2(within(s.rush, 0, 3), 1)}
+z = lean - 0.9 / 9.81 * a
+print("push at %.1f cm, foot from -12 to 12:" % (100 * z), "stands" if abs(z) <= 0.12 else "tips over")
+
+# 5. four legs that listen to each other (trot)
+want = 2 * np.pi * np.array([0, 0.5, 0.5, 0])
+f = rng.uniform(0, 2 * np.pi, 4)
+for _ in range(500):
+    f = f + 0.02 * (2 * np.pi + ${n2(within(s.pull9, 0, 2), 1)} * np.sin(f[None] - f[:, None] - (want[None] - want[:, None])).sum(1))
+print("legs ahead of the first, in turns:", (((f - f[0]) / (2 * np.pi) + 0.01) % 1 - 0.01).round(2))`,
+  about: '<p>The topics follow the original: forward and inverse kinematics, damped least squares, PID and model predictive control, impedance, behaviour cloning and DAgger, simulators and domain randomisation, balance and rhythm of legged robots, and learning within safe limits. The jug, the window, the road of the student, the writing arm and the block builder are additions.</p>',
+});
+}
