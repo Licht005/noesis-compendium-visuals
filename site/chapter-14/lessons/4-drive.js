@@ -1,0 +1,84 @@
+{
+// Step 1: metres until the car stands. A dry road lets it brake with 7 m/s², a wet one with 4.
+const halt1 = s => { const v = within(s.kmh, 10, 130) / 3.6, b = s.wet === 'yes' ? 4 : 7, t = within(s.react, 0.1, 2.5); return { v, think: v * t, brake: v * v / (2 * b), all: Motion.stop(v, t, b) }; };
+Kit.add({
+  id: 'drive', tab: 'Drive', title: 'Drive a car without a driver',
+  intro: 'A car that drives itself asks the same questions ten times a second: What is around me? What will the others do? Where do I go? The sums behind the answers are not hard. Hard is that they must be right nearly always, also on the strangest day.',
+  state: { kmh: 50, react: 1.5, wet: 'no', bend2: 20, ahead2: 3, model2: 'straight', guesses: 1, truth: 'right', stone: [0.2, 2.35], room4: 0, wsafe: 0, wcalm: 3, kmh6: 100, gap6: 0.8, pupil: 'habit', test7: 'open', fleet: 500, years: 1, fail: 1, same9: 0.5, level: '2', vb: 20, tb: 30, bb: 14, p0: [0, 0], vv: [3, 1], tt: 2, x0: [0, 0], x1: [1, 0.2], x2: [2, 1.4] },
+  steps: [
+    { name: 'How far until it stands?', title: 'A child runs onto the road', ...DESK,
+      text: 'Before a car brakes, somebody has to <b>notice</b>. Meanwhile it rolls on at full speed (blue). Only then the brakes bite (orange). A child stands <b>30 metres</b> away. Change the speed. If you drive twice as fast, the braking part becomes <b>four times</b> as long!',
+      draw: s => { const q = halt1(s), X = m => -3 + 6 * Math.min(1.03, m / 100), ok = q.all < 30; return [slab('road', [-3.2, 3.2, 1.9, 2.9], 'soft', { alpha: 1 }), slab('a', [X(0), X(q.think), 2.05, 2.75], 'q', { alpha: 2 }), slab('b', [X(q.think), X(q.all), 2.05, 2.75], 'k', { alpha: 2.4 }), ...carTop('c', [X(0) + 0.1, 2.4], 0, 'ink', 0.7), segs('body', [[X(30), 2.95], [X(30), 3.4]], ok ? 'ink' : 'v', { w: 7 }), disc('head', [X(30), 3.6], 0.15, ok ? 'ink' : 'v', { alpha: 5 }), segs('l', [[X(30), 1.8], [X(30), 2.95]], ok ? 'ink' : 'v', { w: 2 }), ...[0, 30, 60, 100].map(m => tag('m' + m, X(m), 1.5, m + ' m', { size: 13 }))]; },
+      rows: s => { const q = halt1(s); return [['Rolls on', `${n2(q.think, 0)} m`], ['Brakes', `${n2(q.brake, 0)} m`], ['Stands after', `<b>${n2(q.all, 0)} m</b>`], ['The child', q.all < 30 ? 'is safe' : '<b>is hit</b>']]; },
+      more: 'The rule is <i>speed × reaction time + speed² ÷ (2 × braking)</i>. A machine can notice within a few tenths of a second, while people often need 1.5. That helps with the blue part only. The orange part belongs to the tyres and the road, and no computer can shorten it. So looking far ahead matters more than quick thinking.',
+      controls: [{ key: 'kmh', label: 'Speed, km/h', min: 10, max: 130, step: 1 }, { key: 'react', label: 'Notices after, s', min: 0.1, max: 2.5, step: 0.1 }, { type: 'choice', key: 'wet', label: 'Road', options: [['no', 'Dry'], ['yes', 'Wet']] }], sweep: { key: 'kmh', path: [10, 130], ms: 4500 },
+      try: { say: 'drive 50 km/h or more on a wet road, and still stop for the child.', show: { kmh: 50, wet: 'yes', react: 0.3 }, ok: s => s.kmh >= 50 && s.wet === 'yes' && halt1(s).all < 30, won: 'Only a very quick driver can do that. A careful one simply drives slower.' } },
+  ],
+  lab: {
+    html: `<div class="split"><div><h2>Be the planner</h2><p><b>Drag the points</b> so that the way to the flag is short, smooth and keeps away from the parked things. Then let the computer improve <b>your</b> way. It can only polish what you give it: if you go round the wrong side, it stays there.</p><p><button id="better14" class="solid">Let the computer improve it</button> <button id="street14" class="quiet">New street</button> <button id="line14" class="quiet">Straight line</button></p><div class="row"><span>Length</span><span></span><span id="len14"></span></div><div class="row"><span>Bends</span><span class="bar"><b id="rough14" style="left:0;width:0;background:var(--k)"></b></span><span id="bend14"></span></div><div class="row"><span>Closest</span><span></span><span id="near14"></span></div><p id="line2say14" aria-live="polite"></p></div>
+      <canvas id="town14" style="aspect-ratio:1.35;cursor:grab;touch-action:none" role="img" aria-label="A street from above with parked things and a way of draggable points"></canvas></div>`,
+    mount() {
+      const E = easel($('town14')), W = 6.6, H = 4.9, R = Math.random, A = [0.4, 2.45], Z = [6.2, 2.45], N = 9; let stones = [], X = [], held = -1, timer = 0, note = '';
+      const straight = () => { X = Sig.make(N, i => V.mix(A, Z, i / (N - 1))); }, street = () => { stones = [[2.6 + 1.4 * R(), 2.2 + 0.5 * R(), 0.5]]; for (let t = 0; t < 400 && stones.length < 5; t++) { const a = [1.2 + 4.2 * R(), 0.6 + 3.7 * R(), 0.32 + 0.22 * R()]; if (stones.every(b => Math.hypot(a[0] - b[0], a[1] - b[1]) > a[2] + b[2] + 0.75)) stones.push(a); } straight(); };
+      const fine = () => X.slice(1).flatMap((p, i) => span(0, 1, 8).map(t => V.mix(X[i], p, t))), state = () => ({ len: X.slice(1).reduce((s, p, i) => s + V.len(V.sub(p, X[i])), 0), rough: Motion.rough(X), gap: Motion.gap(fine(), stones) });
+      const draw = () => { const [w, h] = E.begin(); if (!w) return; const k = Math.min(w / W, h / H), at = p => [p[0] * k, h - p[1] * k], q = state(), col = E.hue(q.gap < 0 ? 'v' : 'q'); E.c.lineWidth = 1; E.c.strokeStyle = E.hue('line'); E.c.strokeRect(1, 1, W * k - 2, h - 2); stones.forEach(s => { E.c.globalAlpha = 0.55; E.dot(at(s), s[2] * k, E.hue('ink')); E.c.globalAlpha = 1; }); E.line(X.map(at), col, 4); X.forEach((p, i) => E.dot(at(p), i && i < N - 1 ? 8 : 6, i && i < N - 1 ? col : E.hue('ink'))); const [fx, fy] = at(Z); E.line([[fx, fy], [fx, fy - 34]], E.hue('ink'), 3); E.c.fillStyle = E.hue('k'); E.c.fillRect(fx - 22, fy - 34, 22, 14); };
+      const tell = () => { const q = state(); $('len14').textContent = `${n2(q.len * 5, 1)} m`; $('bend14').textContent = n2(q.rough); $('rough14').style.width = Math.min(100, q.rough * 40) + '%'; $('near14').textContent = q.gap < 0 ? 'touches something' : `${n2(q.gap * 5, 1)} m`; $('line2say14').textContent = note; draw(); };
+      const judge = () => { const q = state(); note = q.gap < 0 ? 'Pink: the way goes through something.' : q.gap < 0.15 ? 'Free, but very close.' : q.rough > 1 ? 'Free, but your passengers will feel sick.' : 'A good way!'; };
+      const spot = e => { const r = $('town14').getBoundingClientRect(), k = Math.min(r.width / W, r.height / H); return [within((e.clientX - r.left) / k, 0.1, W - 0.1), within((r.height - (e.clientY - r.top)) / k, 0.1, H - 0.1)]; };
+      $('town14').onpointerdown = e => { clearInterval(timer); const p = spot(e), D = X.map((x, i) => (i && i < N - 1 ? V.len(V.sub(x, p)) : 9)), i = D.indexOf(Math.min(...D)); if (D[i] > 0.6) { note = 'Take one of the points on the line.'; return tell(); } held = i; $('town14').setPointerCapture?.(e.pointerId); };
+      $('town14').onpointermove = e => { if (held < 0) return; X[held] = spot(e); judge(); tell(); };
+      $('town14').onpointerup = $('town14').onpointercancel = () => { if (held < 0) return; held = -1; judge(); tell(); };
+      $('better14').onclick = () => { clearInterval(timer); let n = 0; note = 'It pulls the band smooth and pushes it away from things.'; timer = setInterval(() => { if (!$('town14')) return clearInterval(timer); X = Motion.bend(X, stones, { rounds: 12, smooth: 5, keep: 60, rate: 0.005, room: 0.32 }); if (++n >= 70) { clearInterval(timer); judge(); if (state().gap < 0) note = 'It got stuck. Pull a point to the other side and try again.'; } tell(); }, 30); };
+      $('street14').onclick = () => { clearInterval(timer); street(); note = 'A new street.'; tell(); };
+      $('line14').onclick = () => { clearInterval(timer); straight(); judge(); tell(); };
+      street(); note = 'The straight line crashes. Pull the points around the things.'; tell(); return () => { if ($('town14')) draw(); };
+    } },
+  builder: {
+    inputs: { v: { name: 'Speed', cls: 'q', about: 'In metres per second.', get: s => s.vb }, r: { name: 'Rolls on', cls: 'v', about: 'Metres it rolls before the brakes bite: speed times reaction time.', get: s => s.tb }, b: { name: '2 × braking', cls: 'k', about: 'Twice the braking, in m/s².', get: s => s.bb }, p: { name: 'Place', cls: 'q', about: 'Where the cyclist is now.', get: s => s.p0 }, w: { name: 'Velocity', cls: 'k', about: 'Metres per second in both directions.', get: s => s.vv }, h: { name: 'Seconds', cls: 'v', about: 'How far ahead you look.', get: s => s.tt },
+      a: { name: 'Point 1', cls: 'q', about: 'A point of the way.', get: s => s.x0 }, m: { name: 'Point 2', cls: 'k', about: 'The next point.', get: s => s.x1 }, c: { name: 'Point 3', cls: 'v', about: 'The one after it.', get: s => s.x2 } },
+    vary: ['vb', 'tb', 'bb', 'p0', 'vv', 'tt', 'x0', 'x1', 'x2'], blocks: ['times', 'divide', 'add', 'sub', 'square', 'scale', 'length'],
+    tasks: [
+      { name: 'Metres until it stands', say: 'Divide the square of the speed by twice the braking, and add what it rolls on before.', goal: s => s.vb * s.vb / s.bb + s.tb, recipe: { q: ['square', 'v'], d: ['divide', 'q', 'b'], y: ['add', 'd', 'r'], o: ['out', 'y'] }, remove: ['d'], done: 'At 72 km/h that is almost 60 metres, more than half a football pitch.' },
+    ] },
+  code: s => `import numpy as np
+rng = np.random.default_rng(0)
+
+# 1. metres until the car stands
+def stop(kmh, react, brake):
+    v = kmh / 3.6
+    return v * react + v ** 2 / (2 * brake)
+for road, brake in (("dry", 7.0), ("wet", 4.0)):
+    print("%d km/h, %s road: %.0f m" % (${Math.round(within(s.kmh, 10, 130))}, road, stop(${Math.round(within(s.kmh, 10, 130))}, ${n2(within(s.react, 0.1, 2.5), 1)}, brake)))
+
+# 2. straight on or with the bend?
+w, v = np.radians(${Math.round(within(s.bend2, 0, 30))}) + 1e-9, 5.0
+for t in (1, 2, 4):
+    true = np.array([-v / w * (1 - np.cos(w * t)), v / w * np.sin(w * t)])
+    print("after %d s the straight guess is off by %.1f m" % (t, np.linalg.norm(true - [0, v * t])))
+
+# 3. a path like a rubber band
+stones = np.array([[-1.5, 2.95, 0.45], [2.0, 1.6, 0.45], [${+within(s.stone[0], -2.4, 2.4).toFixed(2)}, ${n2(within(s.stone[1], 0.7, 4))}, 0.4]])
+room = ${n2(within(s.room4, 0, 0.6))}
+X = np.stack([np.linspace(-3, 3, 25), 2.3 + 0.012 * np.sin(2.1 * np.arange(25))], axis=1)
+def gap(X):
+    return (np.linalg.norm(X[:, None] - stones[None, :, :2], axis=2) - stones[:, 2]).min()
+print("before: closest %.2f m" % gap(X))
+for _ in range(700):
+    G = np.zeros_like(X)
+    c = X[:-2] - 2 * X[1:-1] + X[2:]
+    G[:-2] += 20 * c; G[1:-1] -= 40 * c; G[2:] += 20 * c
+    for x, y, r in stones:
+        d = X - [x, y]
+        n = np.linalg.norm(d, axis=1, keepdims=True) + 1e-6
+        G -= 200 * np.maximum(0, r + room - n) * d / n
+    X[1:-1] -= 0.004 * G[1:-1]
+print("after:  closest %.2f m" % gap(X))
+
+# 4. two out of three
+p, common = ${n2(within(s.fail, 0.1, 5), 1)} / 100, ${n2(within(s.same9, 0, 1))} / 100
+fails = rng.random((1_000_000, 3)) < p
+both = (fails.sum(1) >= 2) | (rng.random(1_000_000) < common)
+print("three fail: %.4f%%, formula %.4f%%" % (100 * both.mean(), 100 * (common + (1 - common) * (3 * p ** 2 - 2 * p ** 3))))`,
+  about: '<p>The topics follow the original: forecasts for others and their errors, planners with costs, smooth paths by optimisation, end-to-end driving, tests in open and closed loop, safety by redundancy, and the levels of automation. The child on the road, the car in front, the two pupils, the million miles, the street planner and the block builder are additions.</p>',
+});
+}
