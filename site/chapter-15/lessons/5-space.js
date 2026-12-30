@@ -8,6 +8,8 @@ const KIND = [...'CCCCHHHHHHHHHH'], BONDS = [[0, 1], [1, 2], [2, 3], [1, 4], [1,
 const PAPER = [[-2.1, 0, 0], [-0.7, 0, 0], [0.7, 0, 0], [2.1, 0, 0], [-0.7, 0, 1.1], [-0.7, 0, -1.1], [0.7, 0, 1.1], [0.7, 0, -1.1], [-2.1, 0, 1.1], [-3.1, 0, 0], [-2.1, 0, -1.1], [2.1, 0, 1.1], [3.1, 0, 0], [2.1, 0, -1.1]], open1 = s => { const t = within(s.open1, 0, 1), B = BUTANE(65); return { t, P: PAPER.map((p, i) => V.mix(p, B[i], t)) }; };
 // Step 2: a water molecule that is turned and lifted.
 const WATER = [[0, 0, 0], ...[-52.25, 52.25].map(a => [0.96 * Math.sin(a * RAD), 0, -0.96 * Math.cos(a * RAD)])], w2 = s => { const T = Net.turn3([0.25, 1, 0.3], within(s.spin2, 0, 360) * RAD); return WATER.map(p => V.add(M.mul(T, p), [0, 0, within(s.lift2, -1, 1)])); };
+// Step 3: a cloud of 24 atoms. Everybody talks to all others that are close enough.
+const CLOUD = (() => { const r = Stat.rng(8), P = []; for (let t = 0; P.length < 24 && t < 9000; t++) { const p = Sig.make(3, () => 4.6 * r() - 2.3); if (V.len(p) < 2.4 && P.every(q => Net.gap(p, q) > 1)) P.push(p); } return P; })(), c3 = Stat.keep(cut => { const E = Net.near(CLOUD, cut); return { E, parts: Math.max(...Net.pieces(24, E)) + 1 }; }), cut3 = s => c3(+within(s.cut3, 0.8, 4).toFixed(2));
 
 Kit.add({
   id: 'space', tab: 'In space', title: 'Nets with a place in space',
@@ -28,6 +30,13 @@ Kit.add({
       more: 'The first well-known network of this kind is <b>SchNet</b> from 2017. Its messages depend only on what the neighbours are and how far away they are. So its answer, for example the energy, is the same for every turned copy, without any training for it.',
       controls: [{ key: 'spin2', label: 'Turn', min: 0, max: 360, step: 5, show: x => Math.round(x) + '°' }, { key: 'lift2', label: 'Lift', min: -1, max: 1, step: 0.1 }], sweep: { key: 'spin2', path: [30, 350], ms: 6000 },
       try: { say: 'turn it so that both H are higher than the O.', show: { spin2: 180 }, ok: s => { const P = w2(s); return P[1][2] > P[0][2] + 0.05 && P[2][2] > P[0][2] + 0.05; }, won: 'Upside down, and both distances are as before.' } },
+    { name: 'Who is near?', title: 'Draw the lines yourself', ...CAM, r: 2.7, c: [0, 0, 0],
+      text: 'In space atoms also feel each other <b>without a bond</b>. So we join all that are nearer than a <b>cutoff</b>. If it is too short, the net falls into pieces and no message gets through. If it is too long, nearly everybody is joined to everybody, and the work explodes.',
+      draw: s => { const q = cut3(s), G = Net.pieces(24, q.E); return [segs('e', q.E.flatMap(([a, b]) => [CLOUD[a], CLOUD[b]]), 'soft', { w: 1.6, alpha: 0.55 }), ...CLOUD.map((p, i) => dots('d' + i, [p], q.parts === 1 ? 'q' : ['q', 'k', 'v'][G[i] % 3], { size: 10 }))]; },
+      rows: s => { const q = cut3(s); return [['Pieces', q.parts, { max: 24, col: 'v' }], ['Lines', q.E.length, { max: 276, col: 'q' }]]; },
+      more: 'Typical cutoffs are 5 or 6 angstrom, about four bonds long. To stop an atom from appearing with a bang when it crosses the border, its message is faded out smoothly towards the cutoff. A sudden step in the energy would mean an endless force.',
+      controls: [{ key: 'cut3', label: 'Cutoff', min: 0.8, max: 4, step: 0.05 }], sweep: { key: 'cut3', path: [0.8, 3.6], ms: 5000 },
+      try: { say: 'join all into one piece with at most 60 lines.', show: { cut3: 1.6 }, ok: s => { const q = cut3(s); return q.parts === 1 && q.E.length <= 60; }, won: 'All are connected, and hardly any line is wasted.' } },
   ],
   about: '<p>The topics follow the original: nets with places, turning, distances with soft rulers, bends and twists, networks that move atoms, higher types, learned energies and docking. The shapes of water and butane use usual textbook values, the energy curve is a simple made-up one of the right kind. The shapes you can bend, the crumpled ring, the key in the pocket, the molecule table and the block builder are additions.</p>',
 });
