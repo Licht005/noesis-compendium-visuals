@@ -149,6 +149,12 @@
       return { items: [{ id: 'ring', type: 'path', pts: Array.from({ length: 73 }, (_, i) => [2.1 * Math.cos(i * Math.PI / 36), 2.1 * Math.sin(i * Math.PI / 36)]), col: 'soft', w: 1.4 }, ...cells.map((c, i) => ({ id: 'c' + i, type: 'segs', pts: [[c[0], c[1]], [c[2], c[3]]], col: c[4] > 0.9 ? 'k' : 'q', w: 5 })), { id: 'wish', type: 'dots', pts: [w], col: 'v', size: 9, grab: 'wish' }],
         view: { mode: '2d', bare: true, r: 2.5, c: [0, 0] }, text: `Drag the circled point. Together, sixteen cells say: move ${names[(Math.round(a / (Math.PI / 4)) + 8) % 8]}.` };
     }),
+    'chapter-13/': box => scene(box, { photo: [1.2, 1.5] }, ({ photo }) => {
+      // Words and photos live on one map. The nearer a word's direction is to the photo's, the larger its share.
+      const at = (d, r) => [r * Math.cos(d), r * Math.sin(d)], a = Math.atan2(photo[1], photo[0]), words = [['house', 0.35, 'q'], ['boat', 1.3, 'k'], ['fish', 2.35, 'v'], ['tree', 3.45, 'q'], ['cup', 4.45, 'k'], ['key', 5.4, 'v']], e = words.map(w => Math.exp(7 * Math.cos(w[1] - a))), all = e.reduce((x, y) => x + y, 0), p = e.map(v => v / all), i = p.indexOf(Math.max(...p));
+      return { items: [{ id: 'ring', type: 'path', pts: Array.from({ length: 73 }, (_, k) => at(k * Math.PI / 36, 1.7)), col: 'soft', w: 1.4 }, ...words.flatMap(([name, d, col], k) => [{ id: 'l' + k, type: 'segs', pts: [at(a, 1.7), at(d, 1.7)], col, w: 1 + 5 * p[k], alpha: 0.12 + 0.7 * p[k] }, { id: 'd' + k, type: 'dots', pts: [at(d, 1.7)], col, size: 5 + 9 * p[k] }, { id: 't' + k, type: 'text', pts: [[2.35 * Math.cos(d), 2.1 * Math.sin(d)]], text: name, col, size: 16 }]), { id: 'arrow', type: 'arrow', pts: [[0, 0], at(a, 1.7)], col: 'ink', label: '', w: 4 }, { id: 'photo', type: 'dots', pts: [at(a, 1.7)], col: 'ink', size: 8, grab: 'photo' }],
+        view: { mode: '2d', bare: true, r: 2.5, c: [0, 0] }, text: `Drag the photo's arrow. It fits the word "${words[i][0]}" with ${pct(p[i], 0)}.` };
+    }),
     'chapter-07/': box => {
       // King minus man plus woman: the same step, taken from another word.
       scene(box, { man: [-1.5, -1], king: [-1, 1], woman: [1, -1.5] }, ({ man, king, woman }) => {
