@@ -123,6 +123,7 @@ Kit.add({
     tasks: [
       { name: 'Only the edges', say: 'Weigh the light with the middle and with the ring, then take the second away from the first.', goal: s => s.light[1] - (0.25 * s.light[0] + 0.5 * s.light[1] + 0.25 * s.light[2]), recipe: { a: ['dot', 'm', 'x'], b2: ['dot', 'w', 'x'], y: ['sub', 'a', 'b2'], o: ['out', 'y'] }, remove: ['y'], done: 'If all three places are equally bright, the answer is 0.' },
       { name: 'A grid cell', say: 'Take the cosine of the three waves, add them up, and cut off everything below zero.', goal: s => Math.max(0, s.part.reduce((t, v) => t + Math.cos(v), 0)), recipe: { c: ['cos', 't'], u: ['sum', 'c'], y: ['relu', 'u'], o: ['out', 'y'] }, remove: ['u'], done: 'It fires most where all three waves have their top.' },
+      { name: 'Surprise', say: 'Add the reward to the hope for later, which counts only 90%. Then take away what you had hoped for before.', goal: s => s.gift + 0.9 * s.hope[1] - s.hope[0], recipe: { h: ['times', 'g', 'n'], a: ['add', 'r', 'h'], y: ['sub', 'a', 'b'], o: ['out', 'y'] }, remove: ['a'], done: 'Above 0: better than expected. Below 0: worse. Dopamine cells report this.' },
     ] },
   code: s => `import numpy as np
 
