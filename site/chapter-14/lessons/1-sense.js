@@ -114,6 +114,7 @@ Kit.add({
     vary: ['fz', 'bz', 'dz', 'R', 'pl', 'tl', 'old', 'ev'], blocks: ['times', 'divide', 'add', 'sub', 'matmul', 'sigmoid', 'over'],
     tasks: [
       { name: 'Depth from two eyes', say: 'Multiply focal length and distance of the eyes, and divide by the difference.', goal: s => s.fz * s.bz / s.dz, recipe: { m: ['times', 'f', 'b'], z: ['divide', 'm', 'd'], o: ['out', 'z'] }, remove: ['z'], done: '20 metres with the first numbers. Make the difference smaller, and the thing jumps away.' },
+      { name: 'From laser to camera', say: 'Turn the laser point, and then add the shift.', goal: s => V.add(M.mul(s.R, s.pl), s.tl), recipe: { m: ['matmul', 'R', 'p'], y: ['add', 'm', 't'], o: ['out', 'y'] }, remove: ['m'], done: 'Now both sensors speak about the same place.' },
     ] },
   code: s => `import numpy as np
 rng = np.random.default_rng(0)
