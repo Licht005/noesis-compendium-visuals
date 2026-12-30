@@ -17,6 +17,9 @@ const ROAD7 = t => 0.8 * Math.sin(t / 9) + 0.35 * Math.sin(t / 4.7 + 1), MOVE7 =
 const miles8 = s => { const c = within(s.fleet, 100, 10000), y = within(s.years, 0.5, 10), N = c * y * 0.06; return { N, rate: 3 / N * 100 }; };
 // Step 9: three computers vote. Sometimes one cause hits all three.
 const vote9 = s => { const p = within(s.fail, 0.1, 5) / 100, c = within(s.same9, 0, 1) / 100; return { p, c, one: c + (1 - c) * p, three: c + (1 - c) * Motion.two(p) }; };
+// Step 10: who does what on each level.
+const LEVEL10 = [['you', 'you', 'you'], ['both', 'you', 'you'], ['car', 'you', 'you'], ['car', 'car', 'you'], ['car', 'car', 'car'], ['car', 'car', 'car']], l10 = s => within(+s.level, 0, 5);
+
 Kit.add({
   id: 'drive', tab: 'Drive', title: 'Drive a car without a driver',
   intro: 'A car that drives itself asks the same questions ten times a second: What is around me? What will the others do? Where do I go? The sums behind the answers are not hard. Hard is that they must be right nearly always, also on the strangest day.',
@@ -85,6 +88,13 @@ Kit.add({
       more: 'If each fails with chance p, two of three fail together with <i>3p² − 2p³</i>. From 1% that makes 0.03%. A shared cause cannot be voted away. So engineers use different sensors, different chips and sometimes programs from different teams. Aeroplanes have worked like this for a long time.',
       controls: [{ key: 'fail', label: 'One fails, %', min: 0.1, max: 5, step: 0.1 }, { key: 'same9', label: 'Same cause for all, %', min: 0, max: 1, step: 0.01 }], sweep: { key: 'fail', path: [5, 0.1], ms: 4000 },
       try: { say: 'each computer fails in 1% or more. Bring the three below 0.05%.', show: { fail: 1, same9: 0 }, ok: s => s.fail >= 0.999 && vote9(s).three < 5e-4, won: 'Three weak ones make a strong one, if they are truly different.' } },
+    { name: 'Who is driving?', title: 'From level 0 to level 5', ...DESK,
+      text: 'People speak of six <b>levels</b>. The important question is not how clever the car is, but <b>who has to watch</b>. Up to level 2 that is always <b>you</b>, even if the car steers. On level 3 you may look away, but must take over when it calls. Go through the levels.',
+      draw: s => { const L = LEVEL10[l10(s)]; return ['Steers and brakes', 'Watches the road', 'Steps in if it gets hard'].flatMap((n, i) => { const y = 3.8 - i * 1.3, w = L[i]; return [tag('n' + i, -3, y + 0.45, n, { size: 15, align: 'left', col: 'ink' }), slab('y' + i, [-3, -0.05, y - 0.24, y + 0.24], w === 'car' ? 'soft' : 'k', { alpha: w === 'car' ? 0.6 : 4 }), slab('c' + i, [0.05, 3, y - 0.24, y + 0.24], w === 'you' ? 'soft' : 'q', { alpha: w === 'you' ? 0.6 : 4 }), tag('ty' + i, -1.52, y, 'you', { size: 14, col: w === 'car' ? 'soft' : 'white' }), tag('tc' + i, 1.52, y, 'the car', { size: 14, col: w === 'you' ? 'soft' : 'white' })]; }); },
+      rows: s => { const l = l10(s); return [['Level', `<b>${l}</b>`], ['May you sleep?', ['no', 'no', 'no', 'no, it may call you', 'yes, in its area', 'yes'][l]], ['Where', l < 3 ? 'it helps where it can' : l < 5 ? 'only in its area' : 'everywhere']]; },
+      more: 'The area where a system is allowed to drive is called its <b>operational design domain</b>: certain streets, certain weather, a top speed. A robot taxi without a driver is level 4: excellent in its city, helpless in the next. Level 5 would be everywhere and always. Nobody has built it so far.',
+      controls: [{ type: 'choice', key: 'level', label: 'Level', options: [['0', '0'], ['1', '1'], ['2', '2'], ['3', '3'], ['4', '4'], ['5', '5']] }],
+      try: { say: 'find the lowest level at which you may sleep.', show: { level: '4' }, ok: s => l10(s) === 4, won: 'Level 4, but only inside its area.' } },
   ],
   lab: {
     html: `<div class="split"><div><h2>Be the planner</h2><p><b>Drag the points</b> so that the way to the flag is short, smooth and keeps away from the parked things. Then let the computer improve <b>your</b> way. It can only polish what you give it: if you go round the wrong side, it stays there.</p><p><button id="better14" class="solid">Let the computer improve it</button> <button id="street14" class="quiet">New street</button> <button id="line14" class="quiet">Straight line</button></p><div class="row"><span>Length</span><span></span><span id="len14"></span></div><div class="row"><span>Bends</span><span class="bar"><b id="rough14" style="left:0;width:0;background:var(--k)"></b></span><span id="bend14"></span></div><div class="row"><span>Closest</span><span></span><span id="near14"></span></div><p id="line2say14" aria-live="polite"></p></div>
