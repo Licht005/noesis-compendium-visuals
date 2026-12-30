@@ -1,0 +1,79 @@
+{
+// A photo with two boats, used by several steps.
+const SEA = Vision.sea(48, { boats: [{ x: 0.36, y: 0.76, s: 0.62 }, { x: 0.82, y: 0.68, s: 0.2, col: [0.85, 0.2, 0.45] }], sun: [0.78, 0.2, 0.09] }).rgb;
+// Step 1: how many tokens a square photo gives.
+const PATCH1 = 14, side1 = s => Math.round(within(s.size, 8, 48)), lines1 = (put, n) => Sig.make(n + 1, i => [put([i / n, 0]), put([i / n, 1]), put([0, i / n]), put([1, i / n])]).flat();
+// Step 8: the big boat's box, written with a limited number of steps along each side.
+const BOX8 = Vision.hull({ x: 0.36, y: 0.76, s: 0.62 }).map(v => within(v, 0, 1)), snap8 = n => BOX8.map(v => Math.round(v * (n - 1)) / (n - 1));
+Kit.add({
+  id: 'look', tab: 'Look and answer', title: 'A model that looks and answers',
+  intro: 'A language model has read almost everything, but it has never seen anything. Now it gets eyes. The trick is surprisingly simple: turn the picture into something that looks like words, and slip it into the sentence. This lesson follows a photo on its way to the answer.',
+  state: { size: 8, eyes: 'shut', test: 'web', now: 0, cells: 24, gate: 0, link: 'trained', free: '111', cut: '1x1', bins: 5, eye: [0.2, 0.2], zoom: 'no', exams: '100', X: [[1, 0.5], [0, 1], [-1, 0.5]], W: [[1, -0.5], [0.5, 1]], a0: 0.5, h: [1, 2], w3: [0.5, -1], b4: [0.12, 0.46, 0.33, 0.22], sc: 10 },
+  steps: [
+    { name: 'Cut it up', title: 'A picture is worth 576 words', ...DESK,
+      text: 'The photo is cut into square <b>patches</b>. Each patch becomes a list of numbers, stands in line like a <b>word</b>, and the language model reads them all. More patches show finer details. But their number grows with the <b>square</b> of the side. Find the size that many models use.',
+      draw: s => { const n = side1(s), put = onPhoto(0, 2.35, 4); return [photo('p', 0, 2.35, 4, SEA), segs('g', lines1(put, n), 'white', { w: n > 30 ? 0.7 : 1.2, alpha: 0.75 }), frame('f', [Math.floor(n * 0.4) / n, Math.floor(n * 0.45) / n, (Math.floor(n * 0.4) + 1) / n, (Math.floor(n * 0.45) + 1) / n], put, 'v', { w: 3.5 }), tag('t', 0, 0, 'pink: one patch, one token', { size: 13 })]; },
+      rows: s => { const n = side1(s); return [['Photo', `${n * PATCH1} × ${n * PATCH1} pixels`], ['Patches', `${n} × ${n} = <b>${n * n}</b>`], ['As much as a text of', `about ${n2(n * n * 0.75, 0)} words`]]; }, worked: 'One patch is 14 × 14 pixels. Three words of English take about four tokens.',
+      more: 'You know patches from <a href="../chapter-08/">chapter 8</a>. A photo of 336 × 336 pixels gives 24 × 24 = 576 of them. They go through a network for pictures and then through a small <b>projection</b>, which gives them the same size as word vectors. In the text there is a placeholder, and the patches take its place.',
+      controls: [{ key: 'size', label: 'Patches along one side', min: 8, max: 48, step: 1 }], sweep: { key: 'size', path: [8, 20], ms: 4000 },
+      try: { say: 'choose the size with exactly 576 patches.', show: { size: 24 }, ok: s => side1(s) === 24, won: 'One photo now takes as much room as a page of text.' } },
+  ],
+  lab: {
+    html: `<div class="split"><div><h2>How few looks do you need?</h2><p>A picture hides behind 64 tiles. <b>Tap a tile</b> to pay one token and see it. When you think you know the picture, choose its name. How few tokens do you need, and which tiles tell you the most?</p><div class="pick"><span>It is a</span><div id="names13"></div></div><p><button id="new13" class="solid">New picture</button> <button id="hint13" class="quiet">Where would you look?</button></p><div id="state13" style="margin-top:14px"></div><p id="told13" aria-live="polite"></p></div>
+      <div><canvas id="tiles13" style="aspect-ratio:1;max-width:460px;margin:auto;cursor:pointer" role="img" aria-label="A picture behind 8 by 8 tiles. Tap a tile to uncover it"></canvas></div></div>`,
+    mount() {
+      const E = easel($('tiles13')), all = Object.keys(Multi.THINGS), N = 24; let me = all[Math.floor(Math.random() * all.length)], open = new Set(), done = false, tip = -1, games = 0, paid = 0, note = 'Tap a tile to begin.';
+      const cell = (k, t) => { const A = Multi.thing(k, N); return Sig.make(9, i => A[Math.floor(t / 8) * 3 + Math.floor(i / 3)][(t % 8) * 3 + i % 3] > 0.4 ? 1 : 0); }, still = () => all.filter(k => [...open].every(t => cell(k, t).join() === cell(me, t).join()));
+      function draw() { const [W, H] = E.begin(); if (!W) return; const c = E.c, w = W / 8; for (let t = 0; t < 64; t++) { const x = (t % 8) * w, y = Math.floor(t / 8) * w; if (open.has(t) || done) { cell(me, t).forEach((v, i) => { c.globalAlpha = open.has(t) ? 1 : 0.35; c.fillStyle = v ? E.hue('ink') : E.hue('soft'); if (!v) c.globalAlpha *= 0.12; c.fillRect(x + (i % 3) * w / 3, y + Math.floor(i / 3) * w / 3, w / 3 + 0.5, w / 3 + 0.5); }); c.globalAlpha = 1; } else { c.fillStyle = E.hue(t === tip ? 'k' : 'q'); c.globalAlpha = t === tip ? 0.8 : 0.28; c.fillRect(x + 1.5, y + 1.5, w - 3, w - 3); c.globalAlpha = 1; } } }
+      const tell = () => { $('names13').innerHTML = all.map(k => `<button data-k="${k}">${k}</button>`).join(''); $('state13').innerHTML = `<div class="row"><span>Tokens used</span><span class="bar"><b style="left:0;width:${open.size / 64 * 100}%;background:var(--k)"></b></span><span>${open.size} of 64</span></div>`; $('told13').textContent = note; draw(); };
+      $('tiles13').onpointerdown = e => { if (done) return; const [x, y] = E.at(e), t = within(Math.floor(y * 8), 0, 7) * 8 + within(Math.floor(x * 8), 0, 7); open.add(t); tip = -1; const n = still().length; note = n === 1 ? 'You have seen enough. Only one name still fits.' : `${n} of the ${all.length} names still fit what you have seen.`; tell(); };
+      $('names13').onclick = e => { const b = e.target.closest('button'); if (!b || done) return; if (b.dataset.k === me) { done = true; games++; paid += open.size; note = `Yes, a ${me}, with ${open.size} ${open.size === 1 ? 'token' : 'tokens'}. Your average over ${games} ${games === 1 ? 'picture' : 'pictures'}: ${n2(paid / games, 1)}. Seeing everything costs 64.`; } else { open.add([...Array(64).keys()].filter(t => !open.has(t))[Math.floor(Math.random() * (64 - open.size))] ?? 0); note = `No, it is not a ${b.dataset.k}. One more tile was opened for you.`; } tell(); };
+      $('new13').onclick = () => { me = all[Math.floor(Math.random() * all.length)]; open = new Set(); done = false; tip = -1; note = 'A new picture. Tap a tile.'; tell(); };
+      $('hint13').onclick = () => { if (done) return; const L = still(); if (L.length < 2) { note = 'No more looks needed. Only one name fits.'; return tell(); } let best = -1; for (let t = 0; t < 64; t++) if (!open.has(t)) { const c = {}; L.forEach(k => { const q = cell(k, t).join(); c[q] = (c[q] || 0) + 1; }); const h = -Object.values(c).reduce((a, v) => a + v / L.length * Math.log2(v / L.length), 0); if (h > best) { best = h; tip = t; } } note = `The orange tile splits the ${L.length} names that are left best. It is worth ${n2(best, 1)} bits.`; tell(); };
+      tell(); return () => { if ($('tiles13')) draw(); };
+    } },
+  builder: {
+    inputs: { X: { name: 'Patches', cls: 'q', about: 'Three patches, each described by two numbers.', get: s => s.X }, W: { name: 'Bridge', cls: 'k', about: 'The small table that turns picture vectors into word vectors.', get: s => s.W }, h: { name: 'Old thought', cls: 'v', about: 'What the language model thinks without the photo.', get: s => s.h }, p: { name: 'Seen', cls: 'q', about: 'What the new wires bring from the photo.', get: s => s.w3 }, g: { name: 'Gate', cls: 'k', about: 'How far the gate is open, a number.', get: s => s.a0 }, b: { name: 'Box', cls: 'q', about: 'Left, top, right and bottom, between 0 and 1.', get: s => s.b4 }, n: { name: 'Marks', about: 'How many marks the ruler has, minus one.', get: s => s.sc } },
+    vary: ['X', 'W', 'h', 'w3', 'a0', 'b4', 'sc'], blocks: ['matmul', 'scale', 'add', 'round', 'transpose', 'over'],
+    tasks: [
+      { name: 'Over the bridge', say: 'Send all three patches over the bridge.', goal: s => M.mul(s.X, s.W), recipe: { m: ['matmul', 'X', 'W'], o: ['out', 'm'] }, remove: ['m'], done: 'Three patches went in and three "words" came out. That is all that LLaVA adds between eye and language.' },
+    ] },
+  code: s => `import numpy as np
+rng = np.random.default_rng(0)
+
+# 1. a photo becomes a row of tokens
+side, patch = ${side1(s)} * 14, 14
+image = rng.random((side, side, 3))
+n = side // patch
+patches = image.reshape(n, patch, n, patch, 3).swapaxes(1, 2).reshape(n * n, -1)
+print("patches:", patches.shape)
+
+# 2. a bridge gives them the size of word vectors, and they take their place in the sentence
+d = 32
+bridge = 0.02 * rng.normal(size=(patches.shape[1], d))
+words = rng.normal(size=(6, d))                              # "what is in the picture ?"
+sentence = np.vstack([words[:2], patches @ bridge, words[2:]])
+print("tokens in the sentence:", len(sentence))
+
+# 3. a few learned questions summarise all patches
+def attend(q, kv):
+    z = q @ kv.T / np.sqrt(q.shape[1])
+    w = np.exp(z - z.max(1, keepdims=True))
+    return w / w.sum(1, keepdims=True) @ kv
+summary = attend(rng.normal(size=(64, d)), patches @ bridge)
+print("after the summary:", summary.shape, " looks saved: %.0f times" % (len(patches) ** 2 / 64 ** 2))
+
+# 4. a gate that starts closed changes nothing
+old = rng.normal(size=d)
+for alpha in sorted({0.0, ${n2(within(s.gate, 0, 3))}}):
+    new = old + np.tanh(alpha) * summary.mean(0)
+    print("alpha %.2f: changed by %.3f" % (alpha, np.linalg.norm(new - old)))
+
+# 5. a box, written with few or many marks
+box = np.array([${BOX8.map(v => n2(v, 4)).join(', ')}])
+for marks in sorted({5, ${Math.round(within(s.bins, 4, 60))}, 100, 1000}):
+    back = np.round(box * (marks - 1)) / (marks - 1)
+    print("%4d marks: at most %.4f off" % (marks, np.abs(back - box).max()))`,
+  about: '<p>The topics follow the original: visual question answering, captions with attention, tokens from patches, the Flamingo gate and its summary, LLaVA and its two stages, tiles for large pictures, boxes made of tokens, reading without a separate text reader, the three training losses, and thinking with pictures. The banana, the receipt, the sixteen arrows, the game with the tiles and the block builder are additions.</p>',
+});
+}
