@@ -13,6 +13,8 @@ const world6 = Stat.keep(n => { const r = Stat.rng(4), E = Sig.make(40, i => i).
 const P7 = [[-1.9, 2.9], [-3.1, 2.9], [-2.8, 3.9], [-1.9, 4.3], [-2.8, 1.9], [-1.9, 1.6], [1.4, 2.9], [2, 4], [3.1, 3.8], [3.1, 2.4], [2.1, 1.9], [-0.2, 2.6], [-0.1, 1.5], [0.6, 0.7]], E7 = [[0, 1], [0, 2], [0, 3], [0, 4], [0, 5], [0, 11], ...[6, 7, 8, 9, 10].flatMap((i, k, L) => L.slice(k + 1).map(j => [i, j])), [6, 11], [11, 12], [12, 13]], RANK7 = (() => { const A = Net.table(14, E7); return { count: Net.degrees(A), between: Net.between(14, E7), fame: Net.fame(A) }; })(), r7 = s => { const v = RANK7[s.by7] || RANK7.count, top = Math.max(...v); return { v: v.map(x => x / top), best: v.indexOf(top) }; };
 // Step 8: six heights on a net. A and F are held, the others can move.
 const P8 = [[-2, -0.6], [-1.1, 1.1], [-0.4, -1.2], [0.5, 0.4], [1.3, -1.1], [2, 0.9]], E8 = [[0, 1], [0, 2], [1, 3], [2, 3], [2, 4], [3, 5], [4, 5]], h8 = s => [2.4, ...[0, 1, 2, 3].map(i => within(s.free8[i], 0, 2.4)), 0], calm8 = h => { const F = Net.friends(6, E8); return h.map((v, i) => (i % 5 ? Stat.mean(F[i].map(j => h[j])) : v)); }, BEST8 = (() => { let h = [2.4, 1, 1, 1, 1, 0]; for (let i = 0; i < 300; i++) h = calm8(h); return Net.rough(E8, h); })();
+// Step 9: the waves of the town.
+const WAVES9 = Net.eig(Net.laplace(Net.table(TOWN.n, TOWN.E))), w9 = s => { const k = Math.round(within(s.wave9, 0, 21)), w = WAVES9[k], top = Math.max(...w.vec.map(Math.abs)); return { k, ...w, u: w.vec.map(v => v / top), flips: TOWN.E.filter(([i, j]) => w.vec[i] * w.vec[j] < -1e-9).length }; };
 
 Kit.add({
   id: 'net', tab: 'Dots and lines', title: 'A world of dots and lines',
@@ -77,6 +79,13 @@ Kit.add({
       more: 'The sum can be written as <i>xᵀLx</i>. L is the <b>graph Laplacian</b>: the number of friends on the diagonal, and −1 for every line. It is zero only if all numbers in a piece are the same. The button shows a nice fact: if every free dot again and again takes the <b>average</b> of its neighbours, the net finds the calmest state by itself.',
       controls: [{ type: 'button', label: 'Everyone takes the average of the neighbours', run: s => ({ free8: calm8(h8(s)).slice(1, 5).map(v => +v.toFixed(3)) }) }],
       try: { say: 'bring the roughness below 4.5.', show: { free8: [1.4, 1.4, 1, 0.7] }, ok: s => Net.rough(E8, h8(s)) < 4.5, won: 'Every dot lies between its neighbours. Remember the button. It comes back as a neural network.' } },
+    { name: 'The waves of a net', title: 'Pluck it like a string', ...DESK,
+      text: 'A guitar string has a low tone and higher ones. A net has <b>waves</b> too. Blue is up, orange is down. In a low wave neighbours nearly agree, and large areas have one colour. In a high wave the colour jumps from dot to dot. Go through them all.',
+      draw: s => { const q = w9(s); return web('w', TOWN.P, TOWN.E, { size: i => 4 + 11 * Math.abs(q.u[i]), tone: i => (q.u[i] < 0 ? 'k' : 'q') }); },
+      rows: s => { const q = w9(s); return [['Roughness', q.value, { max: 9, col: 'v' }], ['Lines with a change', `${q.flips} of ${TOWN.E.length}`]]; },
+      more: 'The waves are the <b>eigenvectors</b> of the Laplacian, from <a href="../chapter-02/#decompositions">chapter 2</a>, and the roughness of each is its eigenvalue. Any numbers on the net are a sum of such waves. This is the <b>Fourier transform</b> of <a href="../chapter-09/#fourier">chapter 9</a>, for nets. If you turn high waves down, you smooth the numbers. The first networks for graphs learned such filters.',
+      controls: [{ key: 'wave9', label: 'Wave', min: 0, max: 21, step: 1, show: x => String(Math.round(x) + 1) }], sweep: { key: 'wave9', path: [0, 21], ms: 9000, whole: true },
+      try: { say: 'find the lowest wave that is not simply flat.', show: { wave9: 1 }, ok: s => w9(s).k === 1, won: 'It splits the town into two halves. The next step uses exactly that.' } },
   ],
   about: '<p>The topics follow the original: nets and their tables, kinds of nets, degree, ways and importance, the Laplacian, waves of a net and groups. The knot, the table you can click, the walks, the ring with far friends, the heights you can pull, the cut you can move, your own net and the block builder are additions.</p>',
 });
