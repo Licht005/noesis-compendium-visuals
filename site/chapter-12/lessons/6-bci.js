@@ -124,6 +124,7 @@ Kit.add({
     vary: ['y3', 'x2', 'C', 'g', 'z7', 'rot', 'dec'], blocks: ['centre', 'matmul', 'sub', 'add'],
     tasks: [
       { name: 'Hum in every wire', say: 'All three needles pick up the same hum. Take their average away, then weigh them with the gain.', goal: s => M.mul(s.g, Stat.centre(s.y3)), recipe: { c: ['centre', 'y'], v: ['matmul', 'K', 'c'], o: ['out', 'v'] }, remove: ['c'], done: 'This is called common average referencing. What all share is gone.' },
+      { name: 'What was unexpected?', say: 'Work out what the needles should have heard, given the prediction, and take it from what they hear.', goal: s => V.sub(s.y3, M.mul(s.C, s.x2)), recipe: { p: ['matmul', 'C', 'x'], d: ['sub', 'y', 'p'], o: ['out', 'd'] }, remove: ['p'], done: 'Multiply this by the gain and add it to the prediction, and the Kalman step is complete.' },
     ] },
   code: s => `import numpy as np
 
