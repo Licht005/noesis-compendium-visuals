@@ -1,0 +1,86 @@
+{
+// Step 1: the photo, painted with only k colours.
+const SEA1 = Vision.sea(40, { boats: [{ x: 0.42, y: 0.76, s: 0.66 }] }).rgb, DOTS1 = SEA1[0].flatMap((r, i) => r.map((_, j) => [SEA1[0][i][j], SEA1[1][i][j], SEA1[2][i][j]])), few1 = Stat.keep(k => { const C = Multi.book(DOTS1.filter((_, i) => i % 3 === 0), k, 5, 14), g = DOTS1.map(x => Multi.near(C, x)); return { C, P: [0, 1, 2].map(c => Vision.make(40, (i, j) => C[g[i * 40 + j]][c])), off: Math.sqrt(Stat.mean(DOTS1.map((x, i) => V.len(V.sub(x, C[g[i]])) ** 2 / 3))) }; }, 40), pots1 = s => 2 ** Math.round(within(s.pots, 1, 6));
+// Step 9: tokens for a film of 256 by 256 pixels. The first frame stands alone, then every ft frames share one slice.
+const film9 = s => { const T = 1 + 8 * Math.round(within(s.film, 0, 12)), fs = 2 ** Math.round(within(s.room, 3, 5)), ft = 2 ** Math.round(within(s.time, 0, 3)); return { T, fs, ft, slices: 1 + (T - 1) / ft, side: 256 / fs, tokens: (1 + (T - 1) / ft) * (256 / fs) ** 2 }; };
+Kit.add({
+  id: 'tiles', tab: 'Picture tiles', title: 'Pictures from a box of tiles',
+  intro: 'A text is made of a limited set of signs. A photo is not: every pixel can have any colour. If a computer should write pictures the way it writes sentences, it needs an alphabet for them. This lesson builds one, like a mosaic with a box of numbered tiles.',
+  state: { pots: 1, me: [0.6, 3], pass: 'no', step3: 0, beta: 0, time4: 60, wake: 'no', rounds: 0, deep: 1, la: 3, lb: 3, dot7: [0.35, -0.55], critic: 0, film: 6, room: 4, time: 0, how: 'both', at: 7, path: 'raster', go: 0.3, x3: [0.5, 1.2, -0.4], b1: [0.4, 1, 0], b2: [0.2, 0.1, -0.5], ze: [1, 0.4], ek: [0.7, 0.9], bt: 0.25, f3: [0.4, -0.8, 0.1], half: 2 },
+  steps: [
+    { name: 'A few pots of paint', title: 'How many colours does a photo need?', ...DESK,
+      text: 'Painters mix endless colours, a mosaic artist has only a <b>box</b> of them. Here every pixel must take the most similar colour from the box. Then it is enough to write down a <b>number</b>: tile 5, tile 5, tile 2. Start with two colours and add more.',
+      draw: s => { const n = pots1(s), { C, P } = few1(n), c = Math.min(16, n), w = 3 / 8; return [photo('p', -1.1, 2.4, 4, P), ...C.slice(0, 64).map((q, i) => photo('c' + i, 1.45 + (i % 8) * w * 0.62, 4.2 - Math.floor(i / 8) * w * 0.62, 0.2, q.map(v => [[v]]))), tag('t', 2.27, 2.1, 'the box', { size: 13 })]; },
+      rows: s => { const n = pots1(s); return [['Colours in the box', String(n)], ['Bits for one pixel', `<b>${Math.log2(n)}</b> in place of 24`], ['Average mistake', few1(n).off, { max: 0.25, col: 'v' }]]; },
+      more: 'The box is called a <b>codebook</b>, and the numbers are the tokens. The colours were chosen by k-means from <a href="../chapter-06/">chapter 6</a>. Real systems do not store single pixels. A network turns each patch of 16 × 16 pixels into one vector, and the box holds typical vectors. So 256 × 256 pixels become 256 tokens.',
+      controls: [{ key: 'pots', label: 'Colours', min: 1, max: 6, step: 1, show: x => String(2 ** x) }], sweep: { key: 'pots', path: [1, 3], ms: 3500 },
+      try: { say: 'bring the average mistake below 0.03.', show: { pots: 5 }, ok: s => few1(pots1(s)).off < 0.03, won: 'Your eye hardly sees a difference, and each pixel costs a fifth of the space or less.' } },
+  ],
+  lab: {
+    html: `<div class="split"><div><h2>Mix your own box</h2><p>Your box holds only <b>five colours</b>. Tap a pot, then tap the photo to put that colour into it. The right picture is painted with your box alone. Can you beat the computer, which has tried thousands of times?</p><div class="pick"><span>Your pots</span><div id="pots13"></div></div><p><button id="auto13" class="quiet">Show the computer's box</button> <button id="wipe13" class="quiet">Start again</button></p><div id="mix13b" style="margin-top:14px"></div><p id="say13" aria-live="polite"></p></div>
+      <div class="pixels two"><div>Photo<canvas id="from13" style="cursor:crosshair" role="img" aria-label="A photo of a boat. Tap it to take a colour"></canvas></div><div>With your box<canvas id="to13" role="img" aria-label="The photo painted with the colours of your box"></canvas></div></div></div>`,
+    mount() {
+      const A = easel($('from13')), B = easel($('to13')), N = 40, first = [[0.5, 0.5, 0.5], [0.9, 0.9, 0.9], [0.1, 0.1, 0.1], [0.6, 0.6, 0.6], [0.3, 0.3, 0.3]], css = c => `rgb(${c.map(v => Math.round(255 * within(v, 0, 1))).join()})`; let C = first.map(c => c.slice()), pot = 0, note = 'Pot 1 is chosen. Tap a colour in the photo.';
+      const best = few1(5).off, off = () => Math.sqrt(Stat.mean(DOTS1.map(x => { const c = C[Multi.near(C, x)]; return ((x[0] - c[0]) ** 2 + (x[1] - c[1]) ** 2 + (x[2] - c[2]) ** 2) / 3; })));
+      const paint = (E, f) => { const [W] = E.begin(); if (!W) return; const w = W / N; for (let i = 0; i < N * N; i++) { E.c.fillStyle = css(f(DOTS1[i])); E.c.fillRect((i % N) * w, Math.floor(i / N) * w, w + 0.6, w + 0.6); } }, draw = () => { paint(A, x => x); paint(B, x => C[Multi.near(C, x)]); };
+      const tell = () => { const e = off(); $('pots13').innerHTML = C.map((c, i) => `<button data-i="${i}" aria-pressed="${i === pot}" aria-label="Pot ${i + 1}"><i style="display:inline-block;width:18px;height:18px;border-radius:9px;vertical-align:-4px;border:1px solid var(--line,#8886);background:${css(c)}"></i> ${i + 1}</button>`).join(''); $('mix13b').innerHTML = [['Your mistake', e, 'k'], ['The computer', best, 'q']].map(([t, v, c]) => `<div class="row"><span>${t}</span><span class="bar"><b style="left:0;width:${Math.min(100, v / 0.3 * 100)}%;background:var(--${c})"></b></span><span>${n2(v, 3)}</span></div>`).join(''); $('say13').textContent = note; draw(); };
+      $('pots13').onclick = e => { const b = e.target.closest('button'); if (b) { pot = +b.dataset.i; note = `Pot ${pot + 1} is chosen. Tap a colour in the photo.`; tell(); } };
+      $('from13').onpointerdown = e => { const [x, y] = A.at(e), i = within(Math.floor(y * N), 0, N - 1) * N + within(Math.floor(x * N), 0, N - 1); C[pot] = DOTS1[i].slice(); const q = off(); note = q < best * 1.15 ? 'Almost as good as the computer. Well mixed!' : `Pot ${pot + 1} has a new colour. ${pot < 4 ? 'Next pot.' : 'Try to improve one of them.'}`; pot = (pot + 1) % 5; tell(); };
+      $('auto13').onclick = () => { C = few1(5).C.map(c => c.slice()); note = 'These are averages of similar pixels, so none of them has to appear in the photo itself.'; tell(); };
+      $('wipe13').onclick = () => { C = first.map(c => c.slice()); pot = 0; note = 'Five greys. Pot 1 is chosen.'; tell(); };
+      tell(); return () => { if ($('from13')) draw(); };
+    } },
+  builder: {
+    inputs: { x: { name: 'Patch', cls: 'q', about: 'What the encoder made of a patch.', get: s => s.x3 }, a: { name: 'First tile', cls: 'k', about: 'The nearest tile of the first box.', get: s => s.b1 }, b: { name: 'Second tile', cls: 'v', about: 'The nearest tile of the second box.', get: s => s.b2 }, z: { name: 'Point', cls: 'q', about: 'A point from the encoder.', get: s => s.ze }, e: { name: 'Its tile', cls: 'k', about: 'The nearest tile.', get: s => s.ek }, w: { name: 'β', about: 'How strongly the point is held, a number.', get: s => s.bt },
+      f: { name: 'Numbers', cls: 'q', about: 'Three numbers between −1 and 1.', get: s => s.f3 }, h: { name: 'Steps', cls: 'k', about: 'Steps from the middle to the edge: 2 gives five levels.', get: s => s.half } },
+    vary: ['x3', 'b1', 'b2', 'ze', 'ek', 'bt', 'f3', 'half'], blocks: ['sub', 'add', 'dot', 'times', 'scale', 'round', 'over', 'length'],
+    tasks: [
+      { name: 'What is still missing?', say: 'Take the first tile from the patch, and then the second tile from what is left.', goal: s => V.sub(V.sub(s.x3, s.b1), s.b2), recipe: { r: ['sub', 'x', 'a'], q: ['sub', 'r', 'b'], o: ['out', 'q'] }, remove: ['q'], done: 'A third box would now look for this vector.' },
+    ] },
+  code: s => `import numpy as np
+rng = np.random.default_rng(1)
+
+def nearest(X, book):
+    d = (X ** 2).sum(1)[:, None] - 2 * X @ book.T + (book ** 2).sum(1)
+    return d.argmin(1)
+
+def learn(X, k, rounds=20, wake=True):
+    book = X[rng.choice(len(X), k, replace=False)].copy()
+    for _ in range(rounds):
+        g = nearest(X, book)
+        for j in range(k):
+            if (g == j).any():
+                book[j] = X[g == j].mean(0)
+            elif wake:
+                book[j] = X[rng.integers(len(X))]             # a dead tile gets a new chance
+    return book
+
+# patches of 16 numbers that really hang on only 3
+X = rng.normal(size=(2000, 3)) @ rng.normal(size=(3, 16)) + 0.1 * rng.normal(size=(2000, 16))
+
+# one box
+for k in (2, 8, 64):
+    book = learn(X, k)
+    g = nearest(X, book)
+    print("%2d tiles, %d in use: mistake %.2f" % (k, len(set(g)), np.sqrt(((X - book[g]) ** 2).mean())))
+
+# several small boxes, each for what is still missing
+rest = X.copy()
+for level in range(${Math.max(3, Math.round(within(s.deep, 1, 6)))}):
+    book = learn(rest, 8)
+    rest = rest - book[nearest(rest, book)]
+    print("level %d: mistake %.2f, %d possible patches" % (level + 1, np.sqrt((rest ** 2).mean()), 8 ** (level + 1)))
+
+# no box: round each number to a few levels
+levels = np.array([${Math.round(within(s.la, 2, 9))}, ${Math.round(within(s.lb, 2, 9))}])
+z = np.tanh(rng.normal(size=(1000, 2)))
+half = (levels - 1) / 2
+q = np.round((z + 1) * half) / half - 1
+print("rounding: %d of %d tokens in use" % (len(np.unique(q.round(6), axis=0)), levels.prod()))
+
+# tokens of a film: the first frame alone, then four frames share a slice
+frames, side, f_time = ${film9(s).T}, 256 // ${film9(s).fs}, ${film9(s).ft}
+print("film:", (1 + (frames - 1) // f_time) * side ** 2, "tokens")`,
+  about: '<p>The topics follow the original: codebooks and VQ-VAE, the straight-through estimator, the codebook and commitment losses, collapse, VQ-GAN, residual tiles, finite scalar quantisation, tokens for video, causal networks, and writing pictures from tokens. The pots of paint, the grass, the light that moves, the box you mix yourself and the block builder are additions.</p>',
+});
+}
