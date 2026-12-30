@@ -1,0 +1,95 @@
+{
+// Step 1: light covers 299,792 km in a second. A rover drives, sees a cliff 20 m ahead, and you say stop.
+const mars1 = s => { const d = within(s.dist, 55, 400), one = d * 1e6 / 299792.458, v = within(s.crawl, 1, 10) / 100; return { d, one, v, gone: v * 2 * one }; };
+Kit.add({
+  id: 'far', tab: 'Far away', title: 'Far away, and together',
+  intro: 'On Mars nobody can help. Under water no message gets through. In a collapsed house it is dark and every minute counts. And beside a person, a robot must behave so that people trust it. In these places machines have to decide by themselves, or decide together with others.',
+  state: { dist: 225, crawl: 4, cautious: 0, rays: 6, copies: '1', detail: 100, pane: [-1.2, 3.2], deep: 10, lamp: 'no', close6: 4, crew: 3, team7: 'no', time7: 10, pals: 1, rounds8: 0, apart: 1.2, same: 0, close: 0, alpha: 1, door: 'same', swing: 0, seen11: 0.4, al: 0.7, hu: [1, 0.2], re: 0.3, ro: [0.4, 0.9], n1: [0, 1], n2: [3, 1], n3: [0, 4], third: 0.3333, costs: [1.2, 0.3, 2], minus: -2 },
+  steps: [
+    { name: 'A message to Mars', title: 'Stop! ... Did you hear me?', ...DESK,
+      text: 'A rover on Mars drives towards a cliff. It sees the edge <b>20 metres</b> ahead and sends you a picture. You answer at once: "Stop!" But light needs <b>minutes</b> for each way. Depending on where the planets are, Mars is 55 to 400 million kilometres away. Does your word arrive in time?',
+      draw: s => { const q = mars1(s), X = d => -2.5 + 4.6 * (d - 55) / 345, r = -3 + 0.17 * Math.min(q.gone, 24), fall = q.gone > 20, E = -3 + 3.4; return [disc('earth', [-3, 3.9], 0.26, 'q', { alpha: 5 }), disc('mars', [X(q.d) + 0.45, 3.9], 0.18, 'k', { alpha: 5 }), segs('ray', [[-2.68, 3.9], [X(q.d) + 0.2, 3.9]], 'soft', { w: 2, dash: [5, 6] }), tag('te', -3, 3.35, 'Earth', { size: 13 }), tag('tm', X(q.d) + 0.45, 3.35, 'Mars', { size: 13 }), area('g', [[-3.3, 0.5], [E + 0.25, 0.5], [E + 0.25, 1.7], [-3.3, 1.7]], 'k', { alpha: 1.6 }), slab('g2', [E + 1.0, 3.3, 0.5, 0.75], 'k', { alpha: 1.6 }), ...(fall ? carTop('r', [E + 0.62, 1.05], -1.2, 'v', 0.7) : [...carTop('r', [r, 1.86], 0, 'ink', 0.7)]), segs('s', [[-3, 1.45], [Math.min(E + 0.2, r), 1.45]], fall ? 'v' : 'q', { w: 4 }), tag('d', -1.5, 2.35, `${n2(q.gone, 0)} m until "stop"`, { size: 14, col: 'ink' })]; },
+      rows: s => { const q = mars1(s); return [['One way', `<b>${n2(q.one / 60, 1)} minutes</b>`], ['There and back', `${n2(2 * q.one / 60, 1)} minutes`], ['The rover', q.gone > 20 ? '<b>falls</b>' : 'stops in time']]; },
+      more: 'So nobody drives a rover with a joystick. People send a <b>plan for the day</b>, and the rover finds its own way between the stones: it takes pictures with two eyes, builds a map of heights, and picks a safe arc. On the Moon it is easier: about 1.3 seconds each way. You can try that in the experiment below.',
+      controls: [{ key: 'dist', label: 'Distance, million km', min: 55, max: 400, step: 5 }, { key: 'crawl', label: 'Rover, cm per second', min: 1, max: 10, step: 0.5 }], sweep: { key: 'dist', path: [55, 400], ms: 4500 },
+      try: { say: 'let it drive 2 cm per second or more, and still stop in time.', show: { dist: 100, crawl: 2 }, ok: s => { const q = mars1(s); return s.crawl >= 2 && q.gone <= 20; }, won: 'Two centimetres a second. That is no way to explore a planet.' } },
+  ],
+  lab: {
+    html: `<div class="split"><div><h2>Land on the Moon</h2><p>Fuel is short, and the Moon pulls you down. <b>Hold the button to fire</b> the engine. Touch down slower than 3 metres per second. Then try it from Earth: your command arrives <b>2.6 seconds late</b>, there and back. At last let the lander do it alone.</p><p><button id="burn14" class="solid" style="touch-action:none;user-select:none;-webkit-user-select:none">Hold to fire</button> <button id="begin14" class="quiet">New flight</button></p><div class="pick"><span>Who flies?</span><div id="pilot14"><button data-k="near">You, on board</button><button data-k="earth">You, from Earth</button><button data-k="self">The lander</button></div></div><div class="row"><span>Height</span><span></span><span id="high14"></span></div><div class="row"><span>Falls with</span><span class="bar"><b id="fallbar14" style="left:0;width:0;background:var(--v)"></b></span><span id="fall14"></span></div><div class="row"><span>Fuel</span><span class="bar"><b id="fuelbar14" style="left:0;width:0;background:var(--q)"></b></span><span id="fuel14"></span></div><p id="radio14" aria-live="polite"></p></div>
+      <canvas id="moon14" style="aspect-ratio:1.15" role="img" aria-label="A lander over the ground of the Moon"></canvas></div>`,
+    mount() {
+      const E = easel($('moon14')), STARS = (() => { const r = Stat.rng(2); return Sig.make(50, () => [r(), 0.8 * r(), 0.6 + r()]); })(); let h = 80, v = 0, fuel = 1, fire = false, line = [], on = false, over = false, who = 'near', timer = 0, note = '', hot = false;
+      const draw = () => { const [w, H] = E.begin(); if (!w) return; const g = H * 0.88, y = g - 14 - (g - 44) * Math.min(1, h / 85), x = w / 2; E.c.fillStyle = '#12131a'; E.c.fillRect(0, 0, w, H); STARS.forEach(([a, b, r]) => E.dot([a * w, b * H], r, '#cfd2dd')); E.c.fillStyle = '#8b8d96'; E.c.fillRect(0, g, w, H - g); [[0.15, 26], [0.8, 34], [0.55, 14]].forEach(([a, r]) => { E.c.fillStyle = '#6f717a'; E.c.beginPath(); E.c.ellipse(a * w, g + (H - g) * 0.5, r, r * 0.25, 0, 0, TAU); E.c.fill(); }); if (hot) { E.c.fillStyle = '#ff9b61'; E.c.beginPath(); E.c.moveTo(x - 6, y + 6); E.c.lineTo(x + 6, y + 6); E.c.lineTo(x, y + 30); E.c.fill(); } const wreck = over && Math.abs(v) > 3; E.c.fillStyle = wreck ? '#ff7ab8' : '#f4f1ea'; E.c.fillRect(x - 13, y - 12, 26, 18); [[-1, 0], [1, 0]].forEach(([d]) => E.line([[x + 10 * d, y + 4], [x + (wreck ? 24 : 18) * d, y + (wreck ? 6 : 14)]], wreck ? '#ff7ab8' : '#f4f1ea', 3)); };
+      const tell = () => { $('high14').textContent = `${n2(Math.max(0, h), 0)} m`; $('fall14').textContent = `${n2(Math.max(0, -v), 1)} m/s`; $('fallbar14').style.width = within(-v * 5, 0, 100) + '%'; $('fuel14').textContent = pct(fuel, 0); $('fuelbar14').style.width = fuel * 100 + '%'; $('radio14').textContent = note; [...$('pilot14').children].forEach(b => b.setAttribute('aria-pressed', b.dataset.k === who)); draw(); };
+      const begin = () => { clearInterval(timer); h = 80; v = -4; fuel = 1; line = []; fire = false; hot = false; over = false; on = true; note = who === 'self' ? 'It works out the last moment to brake.' : who === 'earth' ? 'Think 2.6 seconds ahead.' : 'Down you go.'; timer = setInterval(step, 40); tell(); };
+      // Gravity 1.62 m/s², the engine gives 4.5 m/s². Commands wait in a line of 65 ticks when you fly from Earth.
+      const step = () => { if (!$('moon14')) return clearInterval(timer); const dt = 0.04; line.push(fire); const late = who === 'earth' ? 65 : 0, cmd = line.length > late ? line[line.length - 1 - late] : false; hot = fuel > 0 && (who === 'self' ? -v > Math.sqrt(2 * 2.3 * Math.max(0, h - 1)) + 1 : cmd); if (hot) fuel = Math.max(0, fuel - dt / 9); v += (-1.62 + (hot ? 4.5 : 0)) * dt; h += v * dt; if (h > 120) { h = 120; v = Math.min(0, v); } if (h <= 0) { h = 0; over = true; on = false; hot = false; clearInterval(timer); note = -v <= 3 ? `Landed with ${n2(-v, 1)} m/s. ${who === 'self' ? 'It had no need to ask anybody.' : 'Well done!'}` : `Crashed with ${n2(-v, 1)} m/s. ${who === 'earth' ? 'By the time you braked, it was too late.' : 'Brake earlier, in short bursts.'}`; } tell(); };
+      const press = d => { if (d && !on && !over) begin(); fire = d; };
+      $('burn14').onpointerdown = e => { e.preventDefault(); $('burn14').setPointerCapture?.(e.pointerId); if (who === 'self') { note = 'The lander flies alone. Just watch.'; tell(); return; } if (over) begin(); press(true); };
+      $('burn14').onpointerup = $('burn14').onpointercancel = () => press(false);
+      $('burn14').onkeydown = e => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat && who !== 'self') { e.preventDefault(); if (over) begin(); press(true); } };
+      $('burn14').onkeyup = $('burn14').onblur = () => press(false);
+      $('begin14').onclick = begin;
+      $('pilot14').onclick = e => { const b = e.target.closest('button'); if (b) { who = b.dataset.k; begin(); } };
+      note = 'Press "New flight" or hold the button.'; tell(); return () => { if ($('moon14')) draw(); };
+    } },
+  builder: {
+    inputs: { a: { name: 'Your share', cls: 'q', about: 'How much the person decides, from 0 to 1.', get: s => s.al }, h: { name: 'Person', cls: 'q', about: 'Where the person steers.', get: s => s.hu }, b: { name: 'The rest', cls: 'k', about: 'One minus your share.', get: s => s.re }, r: { name: 'Computer', cls: 'k', about: 'Where the computer steers.', get: s => s.ro }, x: { name: 'You', cls: 'q', about: 'Where one robot is.', get: s => s.n1 }, y: { name: 'Friend 1', cls: 'k', about: 'Where its first friend is.', get: s => s.n2 }, z: { name: 'Friend 2', cls: 'v', about: 'Where its second friend is.', get: s => s.n3 }, t: { name: 'One third', cls: 'q', about: 'One divided by the number of robots.', get: s => s.third },
+      c: { name: 'Detours', cls: 'q', about: 'How long a detour this way would be for each of three goals.', get: s => s.costs }, m: { name: 'Minus 2', cls: 'k', about: 'Long detours make a goal unlikely, so the sign is negative.', get: s => s.minus } },
+    vary: ['al', 'hu', 're', 'ro', 'n1', 'n2', 'n3', 'third', 'costs', 'minus'], blocks: ['scale', 'add', 'sub', 'softmax', 'times', 'mean'],
+    tasks: [
+      { name: 'Steer together', say: 'Scale the person with your share, the computer with the rest, and add them.', goal: s => V.add(V.scale(s.al, s.hu), V.scale(s.re, s.ro)), recipe: { p: ['scale', 'a', 'h'], q: ['scale', 'b', 'r'], y: ['add', 'p', 'q'], o: ['out', 'y'] }, remove: ['q'], done: 'Two wishes, one movement.' },
+    ] },
+  code: s => `import heapq
+import numpy as np
+rng = np.random.default_rng(0)
+
+# 1. a message to Mars
+d = ${n2(within(s.dist, 55, 400), 0)}e6 * 1000
+one = d / 299_792_458
+print("one way: %.1f minutes, the rover drives %.0f m until 'stop' arrives" % (one / 60, ${n2(within(s.crawl, 1, 10), 1)} / 100 * 2 * one))
+
+# 2. the cheapest way over hills (Dijkstra)
+yy, xx = np.mgrid[0:16, 0:30]
+height = 20 * np.exp(-((xx - 14) ** 2 + (yy - 8) ** 2) / 18)
+gy, gx = np.gradient(height, 5.0)
+steep = np.degrees(np.arctan(np.hypot(gx, gy)))
+def way(care, a=(8, 0), b=(8, 29)):
+    cost = 1 + care * (steep / 10) ** 2
+    best, back, heap = {a: 0.0}, {}, [(0.0, a)]
+    while heap:
+        c, p = heapq.heappop(heap)
+        if p == b:
+            break
+        if c > best[p]:
+            continue
+        for di in (-1, 0, 1):
+            for dj in (-1, 0, 1):
+                q = (p[0] + di, p[1] + dj)
+                if (di or dj) and 0 <= q[0] < 16 and 0 <= q[1] < 30:
+                    n = c + np.hypot(di, dj) * (cost[p] + cost[q]) / 2
+                    if n < best.get(q, np.inf):
+                        best[q], back[q] = n, p
+                        heapq.heappush(heap, (n, q))
+    path = [b]
+    while path[-1] != a:
+        path.append(back[path[-1]])
+    return path
+for care in (0, ${n2(within(s.cautious, 0, 5), 1)}, 3):
+    p = way(care)
+    print("care %.1f: %d squares, steepest %.0f degrees" % (care, len(p), max(steep[q] for q in p)))
+
+# 3. copies that vote
+bits = rng.integers(0, 2, 100_000)
+for copies in (1, 3, 5):
+    votes = sum(bits ^ (rng.random(bits.size) < ${n2(within(s.rays, 0, 20) / 100, 3)}) for _ in range(copies))
+    print("%d copies: %.3f%% wrong" % (copies, 100 * np.mean((votes > copies / 2) != bits)))
+
+# 4. meet without a boss: everyone goes to the middle of its two neighbours in a ring
+X = rng.uniform(-3, 3, (12, 2))
+for _ in range(100):
+    X = (X + np.roll(X, 1, 0) + np.roll(X, -1, 0)) / 3
+print("furthest from the middle after 100 rounds: %.4f" % np.linalg.norm(X - X.mean(0), axis=1).max())`,
+  about: '<p>The topics follow the original: delay and planning on Mars, slopes and routes, radiation and voting, thin lines home, landing by map, robots under water, searching ruins with a team, consensus and flocks, shared control and movements that people understand. The cliff, the photo through a straw, the frame on the map, the wheelchair, the Moon lander and the block builder are additions.</p>',
+});
+}
