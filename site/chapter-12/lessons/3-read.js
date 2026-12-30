@@ -9,6 +9,8 @@ const fit3 = Stat.keep(e => { const { X, Y } = DATA3, x = X.slice(0, 60), y = Y.
 const RANK5 = (() => { let c = null; return () => (c ||= (() => { const { X, Y } = DATA3, W = Neuro.ridge(X.slice(0, 130), Y.slice(0, 130), 10), P = M.mul(X.slice(0, 130), W), S = M.svd(P), T = X.slice(130); return Sig.make(24, i => { const v = S.slice(0, i + 1).map(q => q.v), w = M.mul(M.mul(W, M.T(v)), v); return Neuro.match(M.mul(T, w), Y.slice(130)); }); })()); })();
 // Step 4: how well can anything predict a noisy brain? The average of n looks, each with the same noise.
 const top4 = s => { const n = Math.round(within(s.looks, 1, 20)), e = within(s.rough, 0, 3); return Math.sqrt(n / (n + e * e)); }, raw4 = s => within(s.good, 0, 1) * top4(s);
+// Step 6: a map of things, by how alive and how large they are.
+const THINGS6 = [['mouse', 2.4, -1.3], ['cat', 2.5, -0.3], ['horse', 2.3, 1.2], ['tree', 0.7, 1.5], ['flower', 0.4, -0.9], ['key', -2.3, -1.5], ['chair', -2.2, 0.1], ['house', -2.5, 1.6], ['car', -1, 1]], near6 = (p, L = THINGS6) => L.map(t => [t[0], V.len(V.sub(p, [t[1], t[2]]))]).sort((a, b) => a[1] - b[1]);
 Kit.add({
   id: 'read', tab: 'Reading', title: 'Reading a brain',
   intro: 'Can you tell what somebody sees by looking at their brain? A little, yes. It takes a good tool, a careful model, and honesty about noise. In this lesson you predict a brain, guess pictures from it, and learn how easily one can fool oneself.',
@@ -50,6 +52,13 @@ Kit.add({
       more: 'In formulas, Y = X · U · Vᵀ, where U and V have only k columns. This is called <b>reduced rank regression</b>. The place where the curve stops rising tells how many separate things this part of the brain cares about. The channels can also be looked at one by one. Often they mean something, such as "alive or not".',
       controls: [{ key: 'waist', label: 'Channels', min: 1, max: 24, step: 1, drag: p => (p[0] + 3.1) / 6.2 * 24 + 0.5 }], sweep: { key: 'waist', path: [24, 9], ms: 4000, whole: true },
       try: { say: 'find the smallest waist that still scores within 0.01 of the best.', show: { waist: 5 }, ok: s => { const R = RANK5(), b = Math.max(...R), first = R.findIndex(v => v > b - 0.01) + 1; return Math.round(s.waist) === first; }, won: 'Five. That is how these made-up recordings were built.' } },
+    { name: 'Guess what they see', title: 'From brain to picture', ...DESK, hint: 'Drag the pink point.',
+      text: 'Now go the other way. A simple model turns the brain’s activity into a <b>place on a map</b> of things: living to the right, large at the top. The pink point is what it read. The guess is simply the <b>nearest</b> thing. That works even for things it was never trained on.',
+      drag: (s, key, p) => (key === 'seen' ? { seen: [within(p[0], -3.2, 3.2), within(p[1] - 2.4, -2, 2)].map(v => +v.toFixed(2)) } : null),
+      draw: s => { const p = [within(s.seen[0], -3.2, 3.2), within(s.seen[1], -2, 2)], b = near6(p)[0][0], at = ([x, y]) => [x, y + 2.4], t = THINGS6.find(q => q[0] === b); return [segs('l', [at(p), at([t[1], t[2]])], 'v', { w: 2.4 }), ...THINGS6.flatMap(([n, x, y]) => [dots('d' + n, [at([x, y])], n === b ? 'k' : 'q', { size: n === b ? 9 : 6 }), word('t' + n, x, y + 2.75, n, n === b ? 'k' : 'ink', { size: 14 })]), dots('p', [at(p)], 'v', { size: 9, grab: 'seen' }), tag('ax', 3.4, 0.05, 'alive →', { size: 13, align: 'right' }), tag('ay', -3.4, 4.75, '↑ large', { size: 13, align: 'left' })]; },
+      rows: s => { const L = near6([within(s.seen[0], -3.2, 3.2), within(s.seen[1], -2, 2)]); return [['First guess', `<b>${L[0][0]}</b>`], ['Second guess', L[1][0]]]; },
+      more: 'Real systems use a map with hundreds of directions, for example that of CLIP, which you will meet in chapter 13. Reading a brain well also needs hours of training data from <b>that one person</b> in a scanner. A model for one person hardly works for another without new training.',
+      try: { say: 'move the point so that the first guess is a tree and the second a car.', show: { seen: [-0.05, 1.3] }, ok: s => { const L = near6(s.seen); return L[0][0] === 'tree' && L[1][0] === 'car'; }, won: 'On such a map, a wrong guess is often at least a near one.' } },
   ],
   lab: {
     html: `<div class="split"><div><h2>Face or house?</h2><p>These 36 squares are places in somebody’s brain. Orange means active, blue means calm. The person looks at a <b>face</b> or at a <b>house</b>. Can you tell which? You get the answer each time, so you can learn. A small program learns from the very same examples.</p>
