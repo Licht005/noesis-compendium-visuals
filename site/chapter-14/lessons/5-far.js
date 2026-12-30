@@ -134,6 +134,7 @@ Kit.add({
     vary: ['al', 'hu', 're', 'ro', 'n1', 'n2', 'n3', 'third', 'costs', 'minus'], blocks: ['scale', 'add', 'sub', 'softmax', 'times', 'mean'],
     tasks: [
       { name: 'Steer together', say: 'Scale the person with your share, the computer with the rest, and add them.', goal: s => V.add(V.scale(s.al, s.hu), V.scale(s.re, s.ro)), recipe: { p: ['scale', 'a', 'h'], q: ['scale', 'b', 'r'], y: ['add', 'p', 'q'], o: ['out', 'y'] }, remove: ['q'], done: 'Two wishes, one movement.' },
+      { name: 'Meet in the middle', say: 'Add the places of all three robots, and take a third.', goal: s => V.scale(s.third, V.add(V.add(s.n1, s.n2), s.n3)), recipe: { p: ['add', 'x', 'y'], q: ['add', 'p', 'z'], s: ['scale', 't', 'q'], o: ['out', 's'] }, remove: ['q'], done: 'If all do this again and again, they meet, without a boss.' },
     ] },
   code: s => `import heapq
 import numpy as np
