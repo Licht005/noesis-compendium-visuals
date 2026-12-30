@@ -5,6 +5,8 @@ const SEA = Vision.sea(48, { boats: [{ x: 0.36, y: 0.76, s: 0.62 }, { x: 0.82, y
 const PATCH1 = 14, side1 = s => Math.round(within(s.size, 8, 48)), lines1 = (put, n) => Sig.make(n + 1, i => [put([i / n, 0]), put([i / n, 1]), put([0, i / n]), put([1, i / n])]).flat();
 // Step 2: a hundred questions about fruit. Most bananas are yellow, so a lazy model answers without looking.
 const ask2 = s => { const y = s.test === 'web' ? 0.9 : 0.5; return s.eyes === 'shut' ? y : 0.94; };
+// Step 3: while it writes a word, the model looks at one part of the photo.
+const WORDS3 = [['a', 0.5, 0.5, 0.6], ['boat', 0.39, 0.6, 0.17], ['with', 0.5, 0.55, 0.45], ['an', 0.47, 0.42, 0.25], ['orange', 0.47, 0.42, 0.12], ['sail', 0.45, 0.45, 0.13], ['on', 0.4, 0.8, 0.25], ['the', 0.5, 0.88, 0.35], ['sea', 0.55, 0.9, 0.2], ['under', 0.7, 0.45, 0.3], ['the', 0.75, 0.25, 0.22], ['sun', 0.78, 0.2, 0.09]], look3 = i => { const [, x, y, d] = WORDS3[i]; return Vision.make(16, (a, b) => Math.exp(-(((b + 0.5) / 16 - x) ** 2 + ((a + 0.5) / 16 - y) ** 2) / (2 * d * d))); };
 // Step 8: the big boat's box, written with a limited number of steps along each side.
 const BOX8 = Vision.hull({ x: 0.36, y: 0.76, s: 0.62 }).map(v => within(v, 0, 1)), snap8 = n => BOX8.map(v => Math.round(v * (n - 1)) / (n - 1));
 Kit.add({
@@ -26,6 +28,13 @@ Kit.add({
       more: 'The task is called <b>visual question answering</b>. The first big test had 614,000 questions. The second version, VQA v2, balanced the pairs in this way. The trap is an old one: a model learns whatever is enough for the grade. So always ask how well a model does that does not get to see the picture at all.',
       controls: [{ type: 'choice', key: 'test', label: 'Test', options: [['web', 'From the web'], ['fair', 'Balanced pairs']] }, { type: 'choice', key: 'eyes', label: 'Eyes', options: [['shut', 'Shut'], ['open', 'Open']] }],
       try: { say: 'choose the test on which guessing does not help, and pass it.', show: { test: 'fair', eyes: 'open' }, ok: s => s.test === 'fair' && s.eyes === 'open', won: 'Now a good grade really means that somebody looked.' } },
+    { name: 'Word by word', title: 'It looks where it speaks', ...DESK,
+      text: 'The model writes a sentence about the photo. Before <b>every word</b> it looks at the photo again and decides which patches matter now. The bright part is where it looks. Go through the sentence. Small words such as "the" have no place of their own.',
+      draw: s => { const n = Math.round(within(s.now, 0, 11)), L = look3(n), k = [0, 6].flatMap(a => places(WORDS3.slice(a, a + 6).map(w => w[0]), 4.4, 1.6)); return [photo('p', 0, 2.75, 3.5, SEA), { ...heat('d', L.map(r => r.map(v => 0.72 * (1 - v))), [-1.75, 1.75, 1, 4.5], 'black') }, ...WORDS3.map(([t], i) => tag('w' + i, k[i].x, i < 6 ? 0.62 : 0.2, i <= n ? t : '…', { size: i === n ? 17 : 14, col: i === n ? 'k' : i < n ? 'ink' : 'soft' }))]; },
+      rows: s => { const n = Math.round(within(s.now, 0, 11)); return [['Writes', `<b>${WORDS3[n][0]}</b>`]]; }, worked: 'Drawn by hand to show the idea.',
+      more: 'Early models pressed the whole photo into <b>one</b> vector and then never looked again. In 2015, "Show, Attend and Tell" let the writer look back at a grid of 14 × 14 places. This is the attention you know from <a href="../attention/">transformers</a>: the word asks, the patches answer. The maps also help people to see why a model said something, although they are not a proof.',
+      controls: [{ key: 'now', label: 'Word', min: 0, max: 11, step: 1, show: x => String(x + 1) }], sweep: { key: 'now', path: [0, 8], ms: 6500 },
+      try: { say: 'find the word for which it looks up at the sun.', show: { now: 11 }, ok: s => Math.round(s.now) === 11, won: 'The last word. The eyes moved up just in time.' } },
   ],
   lab: {
     html: `<div class="split"><div><h2>How few looks do you need?</h2><p>A picture hides behind 64 tiles. <b>Tap a tile</b> to pay one token and see it. When you think you know the picture, choose its name. How few tokens do you need, and which tiles tell you the most?</p><div class="pick"><span>It is a</span><div id="names13"></div></div><p><button id="new13" class="solid">New picture</button> <button id="hint13" class="quiet">Where would you look?</button></p><div id="state13" style="margin-top:14px"></div><p id="told13" aria-live="polite"></p></div>
