@@ -3,6 +3,8 @@
 const AROUND1 = [[-2.3, 3.9], [2.3, 3.9], [2.3, 1], [-2.3, 1]], SAY1 = [8, 2, 6, 4], q1 = s => { const own = within(s.own1, 0, 10), t = within(s.phase1, 0, 3), mean = Stat.mean(SAY1); return { own, t, mean, now: (own + mean) / 2 }; };
 // Step 2: news starts at one dot of the town and travels one line per round.
 const TOWN = Net.TOWN, news2 = s => { const a = Math.round(within(s.first2, 0, 21)), k = Math.round(within(s.rounds2, 0, 10)), D = Net.far(22, TOWN.E, a); return { a, k, D, got: D.filter(d => d <= k).length }; };
+// Step 3: a hub with six neighbours and a short tail. The same start, three ways to count what friends say.
+const P3 = [[-0.6, 2.6], [-2.4, 3.6], [-2.6, 2.3], [-1.9, 1.1], [-0.4, 0.8], [-0.7, 4.4], [1, 2.6], [2.2, 3.4], [3, 2.3]], E3 = [[0, 1], [0, 2], [0, 3], [0, 4], [0, 5], [0, 6], [6, 7], [7, 8]], loud3 = s => { const S = Net.mix(Net.table(9, E3), ['sum', 'mean', 'fair'].includes(s.how3) ? s.how3 : 'sum'), k = Math.round(within(s.rounds3, 0, 8)); let x = Array(9).fill(1); for (let i = 0; i < k; i++) x = M.mul(S, x); return { x, k, top: Math.max(...x) }; };
 
 Kit.add({
   id: 'pass', tab: 'Pass it on', title: 'Pass it on',
@@ -23,6 +25,13 @@ Kit.add({
       more: 'In networks for pictures the visible area also grows from layer to layer, but there it is always a square. Here it has a different shape for every dot. A hub sees a lot after one round, a dot at the end of a street very little.',
       controls: [{ key: 'rounds2', label: 'Rounds', min: 0, max: 10, step: 1 }, { key: 'first2', label: 'News starts at dot', min: 0, max: 21, step: 1, show: x => String(Math.round(x) + 1) }], sweep: { key: 'rounds2', path: [0, 6], ms: 4500, whole: true },
       try: { say: 'let the news start at dot 1 and reach everybody.', show: { first2: 0, rounds2: 10 }, ok: s => { const q = news2(s); return q.a === 0 && q.got === 22; }, won: 'Ten rounds. You will soon see why ten layers are a problem.' } },
+    { name: 'Do not shout', title: 'The hub gets too loud', ...DESK,
+      text: 'Everybody starts with a 1. If each dot simply <b>adds up</b> what it hears, the numbers explode, and the hub with its many friends is the loudest. Take the <b>average</b>, or the <b>fair</b> rule that divides by the friends on both ends of a line. Go through some rounds.',
+      draw: s => { const q = loud3(s); return [...web('w', P3, E3, { size: i => within(5 + 7 * Math.log10(1 + 4 * q.x[i]), 6, 30), w: 2.4, tone: i => (i === 0 ? 'k' : 'q') }), ...P3.map((p, i) => tag('n' + i, p[0] + (i === 0 ? 0.5 : 0), p[1] + (i === 0 || i === 4 ? -0.42 : 0.42), n2(q.x[i], q.x[i] < 10 ? 1 : 0), { size: 14, col: 'ink' }))]; },
+      rows: s => { const q = loud3(s); return [['Largest', q.top < 1e4 ? `<b>${n2(q.top, 2)}</b>` : `<b>${many(q.top)}</b>`], ['Smallest', n2(Math.min(...q.x), 2)]]; }, worked: 'Every dot also hears itself.',
+      more: 'The fair rule gives a message from j to i the weight <i>1 ÷ √(dᵢ · dⱼ)</i>, where d counts the friends and oneself. It belongs to the <b>graph convolutional network</b>, GCN for short. It comes from the waves of the last lesson: it turns the high waves down and keeps the low ones.',
+      controls: [{ key: 'rounds3', label: 'Rounds', min: 0, max: 8, step: 1 }, { type: 'choice', key: 'how3', label: 'What you hear is', options: [['sum', 'Added up'], ['mean', 'Averaged'], ['fair', 'Divided fairly']] }], sweep: { key: 'rounds3', path: [0, 8], ms: 4500, whole: true },
+      try: { say: 'after 8 rounds, keep everybody below 3 without making all numbers the same.', show: { rounds3: 8, how3: 'fair' }, ok: s => { const q = loud3(s); return q.k === 8 && q.top < 3 && q.top - Math.min(...q.x) > 0.01; }, won: 'Calm numbers, and the hub still stands out a little.' } },
   ],
   about: '<p>The topics follow the original: message passing, graph convolution, asking a few friends, what sums and averages can tell apart, over-smoothing, shrinking a net, several kinds of lines and missing lines. The round you can stop, the hub that shouts, the training from two names, the bags, the pairs of nets, the map of capitals, the net you teach with taps and the block builder are additions.</p>',
 });
