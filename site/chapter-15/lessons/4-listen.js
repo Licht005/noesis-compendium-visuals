@@ -3,6 +3,8 @@
 const TEMP1 = [20, 21, 19, 20, 45], w1 = s => { const t = within(s.trust1, 0, 1), sum = 4 + t; return { t, sum, now: (80 + 45 * t) / sum }; };
 // Step 2: everybody has an arrow that says what it likes. The score of a neighbour is the dot product, sharpened and turned into shares.
 const LIKES2 = [[0.9, 0.7], [-0.8, 0.9], [1.1, -0.5], [-0.6, -0.9]], a2 = s => { const h = [within(s.ask2[0], -1.6, 1.6), within(s.ask2[1], -1.6, 1.6)], k = within(s.sharp2, 0, 6), z = LIKES2.map(n => V.dot(h, n)); return { h, z, p: Learn.softmax(z.map(v => k * v)) }; };
+// Step 3: six neighbours as points: topic from left to right, age from bottom to top. Each head has an arrow of its own.
+const PLACES3 = [[-2, 3.7], [0.3, 4], [2, 3.2], [1.7, 1.2], [-0.4, 0.9], [-2.2, 1.7]], MID3 = [0, 2.4], heads3 = s => { const one = h => Learn.softmax(PLACES3.map(p => 1.1 * V.dot(V.sub([within(h[0], -2.6, 2.6), within(h[1], 0.3, 4.5)], MID3), V.sub(p, MID3)))), a = one(s.head1), b = one(s.head2); return { a, b, both: a.map((v, i) => (v + b[i]) / 2) }; };
 
 Kit.add({
   id: 'listen', tab: 'Whom to hear', title: 'Whom should I listen to?',
@@ -24,6 +26,13 @@ Kit.add({
       more: 'Here the score is a dot product, as in a transformer. The first graph attention network, <b>GAT</b>, uses a tiny network instead: it puts both arrows into one list, multiplies by learned weights and bends the result. In both cases a dot only looks at its <b>own neighbours</b>, so the work grows with the number of lines.',
       controls: [{ key: 'sharp2', label: 'Sharpness', min: 0, max: 6, step: 0.5 }], sweep: { key: 'sharp2', path: [0, 6], ms: 4000 },
       try: { say: 'give D at least 90% of your attention.', show: { ask2: [-0.9, -1.2], sharp2: 4 }, ok: s => a2(s).p[3] >= 0.9, won: 'You turned towards D, and D got your ear.' } },
+    { name: 'Two pairs of ears', title: 'Listen for two things at once', ...DESK, hint: 'Drag the two ringed dots.',
+      text: 'One question is often not enough. So use several <b>heads</b>. Each head has its own question and its own shares. Pull the <b>orange</b> and the <b>pink</b> head in different directions. Their lines show whom each one hears. At the end the answers are put side by side.',
+      draw: s => { const q = heads3(s), c = h => [within(h[0], -2.6, 2.6), within(h[1], 0.3, 4.5)], off = 0.09; return [...PLACES3.flatMap((p, i) => { const d = V.unit(V.sub(p, MID3)), n = [-d[1] * off, d[0] * off]; return [segs('a' + i, [V.add(MID3, n), V.add(p, n)], 'k', { w: 0.6 + 12 * q.a[i], alpha: 0.75 }), segs('b' + i, [V.sub(MID3, n), V.sub(p, n)], 'v', { w: 0.6 + 12 * q.b[i], alpha: 0.75 })]; }), ...PLACES3.flatMap((p, i) => [dots('d' + i, [p], 'q', { size: 15 }), tag('t' + i, p[0], p[1], LETTERS[i], { col: 'card', size: 15 })]), dots('c', [MID3], 'ink', { size: 15 }), dots('h1', [c(s.head1)], 'k', { size: 8, grab: 'head1' }), dots('h2', [c(s.head2)], 'v', { size: 8, grab: 'head2' })]; },
+      drag: (s, key, p) => ({ [key]: [within(p[0], -2.6, 2.6), within(p[1], 0.3, 4.5)].map(v => +v.toFixed(2)) }),
+      rows: s => { const q = heads3(s), top = p => { const m = Math.max(...p); return `${LETTERS[p.indexOf(m)]}, ${pct(m, 0)}`; }; return [['Orange hears most', top(q.a)], ['Pink hears most', top(q.b)]]; },
+      more: 'In the middle layers the results of the heads are written one after the other, in the last layer they are averaged. If two heads ask the same question, one of them is wasted. In training they start at random and usually find different things to look for.',
+      try: { say: 'let orange hear mostly A and pink mostly D, each with 60% or more.', show: { head1: [-1.6, 3.4], head2: [1.4, 1.4] }, ok: s => { const q = heads3(s); return q.a[0] >= 0.6 && q.b[3] >= 0.6; }, won: 'Two opinions in one round.' } },
   ],
   about: '<p>The topics follow the original: weights that depend on what is said, several heads, the repaired version, attention between all dots, distances and addresses, nets that are too big or change over time, and nets of facts. The thermometer, the two ears you can drag, the chain, the heap, the walk home, the thief, the question about the baker, the ring of thieves and the block builder are additions.</p>',
 });
