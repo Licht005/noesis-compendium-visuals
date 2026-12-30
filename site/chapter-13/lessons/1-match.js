@@ -16,6 +16,8 @@ const PHOTO6 = Vision.sea(30, { boats: [{ x: 0.4, y: 0.76, s: 0.6 }] }).rgb, SAY
 const YES7 = [-1.6, 2.6], NO7 = [1.7, 1.7], sad7 = s => Math.max(0, V.len(V.sub(s.me, YES7)) ** 2 - V.len(V.sub(s.me, NO7)) ** 2 + within(s.gap, 0, 6));
 // Step 8: photos of building cranes and trucks as angles, and where different wordings of a label land.
 const SHOTS8 = (() => { const r = Stat.rng(12); return Sig.make(60, i => [i % 2 ? 62 + 9 * Stat.gauss(r) : 22 + 7 * Stat.gauss(r), i % 2]); })(), SAY8 = { bare: ['crane', 118], photo: ['a photo of a crane', 100], full: ['a photo of a crane, a machine', 66] }, ok8 = s => { const c = SAY8[s.label][1]; return Stat.mean(SHOTS8.map(([a, k]) => +((Math.abs(a - c) < Math.abs(a - 20)) === !!k))); };
+// Step 9: three hundred searches. Each has one right photo among 200. How far down the list is it?
+const ranks9 = Stat.keep(noise => { const r = Stat.rng(77); return Sig.make(300, () => { const me = 1 + noise * Stat.gauss(r); let n = 1; for (let i = 0; i < 199; i++) if (0.28 * Stat.gauss(r) > me) n++; return n; }); }), rank9 = s => ranks9(+within(s.blur, 0, 1).toFixed(2)), within9 = (s, k) => Stat.mean(rank9(s).map(v => +(v <= k)));
 Kit.add({
   id: 'match', tab: 'One map', title: 'One map for words and pictures',
   intro: 'You see a cup, you hear the word "cup", and you think of the same thing. How can a computer do that? It draws one big map and puts pictures and words that belong together at the same place. Then a word can find a photo, even one that nobody has ever labelled.',
@@ -79,6 +81,14 @@ Kit.add({
       more: 'Sorting into classes that were never trained is called <b>zero-shot</b>. The wording really matters. For CLIP on the ImageNet test, "a photo of a …" gave more than one per cent over the bare word, and averaging 80 different sentences gave several per cent more. The labels are sentences, so everybody can build a new classifier in a minute.',
       controls: [{ type: 'choice', key: 'label', label: 'Label', options: Object.entries(SAY8).map(([k, v]) => [k, v[0]]) }],
       try: { say: 'sort more than 95% of the photos right.', show: { label: 'full' }, ok: s => ok8(s) > 0.95, won: 'Not one weight was changed. You only asked better.' } },
+    { name: 'On the first page', title: 'How good is a search?', ...DESK,
+      text: 'You type a sentence and want one certain photo out of 200. Nobody expects it to be first every time. The usual test is: is it among the first <b>K</b>? The curve shows this share for every K. Drag the point. Then make the arrows less <b>blurred</b>.',
+      draw: s => { const P = [-3.2, 3.2, 0.7, 3.5], k = Math.round(within(s.top, 1, 50)); return [zero('z', P), path('f', [inPane(P, 0, 1), inPane(P, 1, 1)], 'soft', { w: 1, dash: [4, 5] }), path('c', Sig.make(50, i => inPane(P, i / 49, within9(s, i + 1))), 'q', { w: 4 }), dots('d', [inPane(P, (k - 1) / 49, within9(s, k))], 'k', { size: 9, grab: 'top' }), ...marks('m', P, 0.35, 1, 50, [1, 10, 20, 30, 40, 50]), tag('t', 0, -0.1, 'K, how far down you look', { size: 13 })]; },
+      drag: (s, k, p) => ({ top: Math.round(within((p[0] + 3.2) / 6.4 * 49 + 1, 1, 50)) }),
+      rows: s => [[`Among the first ${Math.round(within(s.top, 1, 50))}`, within9(s, Math.round(within(s.top, 1, 50))) * 100, { max: 100, col: 'k' }], ['Usual place on the list', String(Stat.quant(rank9(s), 0.5))]],
+      more: 'The share is called <b>Recall@K</b>, and the usual place is the <b>median rank</b>. Common tests are Flickr30K with 31,000 photos and COCO with 123,000, each with five captions. To search millions of photos quickly, all their arrows are worked out once and stored. Only your sentence is new.',
+      controls: [{ key: 'top', label: 'K', min: 1, max: 50, step: 1 }, { key: 'blur', label: 'Blur of the arrows', min: 0, max: 1, step: 0.05 }], sweep: { key: 'top', path: [1, 25], ms: 4000 },
+      try: { say: 'get at least 95% with K of 5 or less.', show: { top: 5, blur: 0.2 }, ok: s => s.top <= 5 && within9(s, Math.round(within(s.top, 1, 50))) >= 0.95, won: 'Better arrows beat scrolling.' } },
   ],
   lab: {
     html: `<div class="split"><div><h2>Be the training</h2><p>Five pictures and five words lie on a round map. <b>Drag</b> them so that each picture lies on its word, with the pairs as far from each other as possible. The mistake is the same one that CLIP uses. How low can you get?</p><p><button id="nudge13" class="solid">Let the computer go on</button> <button id="mix13" class="quiet">Shuffle</button></p><div id="score13" style="margin-top:14px"></div><p id="tell13" aria-live="polite"></p></div>
