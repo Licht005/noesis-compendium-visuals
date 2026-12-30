@@ -1,0 +1,87 @@
+{
+// Step 1: four things on a table. Each word of the order that fits a thing gives it 3 points.
+const THINGS1 = [['blue', 'cup', -2, 3.5], ['orange', 'cup', 1.7, 3.7], ['blue', 'ball', 2.1, 1.7], ['orange', 'ball', -1.6, 1.6]], sure1 = s => Learn.softmax(THINGS1.map(t => 3 * (t[0] === s.colour) + 3 * (t[1] === s.shape)));
+// Step 2: a hand draws a circle in 60 small steps. Every step is rounded to one of n values between −5 and 5 cm.
+const draw2 = Stat.keep(n => { const w = 10 / n, r = v => -5 + w * (Math.floor(within((v + 5) / w, 0, n - 1e-9)) + 0.5), X = [[0, 0]], T = [[0, 0]]; let miss = 0; for (let i = 0; i < 60; i++) { const a = TAU * (i + 0.5) / 60, d = [-2.1 * Math.sin(a), 2.1 * Math.cos(a)], q = d.map(r); miss = Math.max(miss, ...d.map((v, k) => Math.abs(v - q[k]))); X.push(V.add(X[i], q)); T.push(V.add(T[i], d)); } return { X, T, w, miss }; }), bins2 = s => 2 ** Math.round(within(s.bits, 2, 8));
+Kit.add({
+  id: 'words', tab: 'Follow words', title: 'Do what I say',
+  intro: 'In the last chapter one model learned to read and to see. Now it gets hands. You say "put the cup away", it looks at the table, and out comes movement. Such models are called vision-language-action models. The surprise: they are mostly the language models you know, with movements as one more kind of word.',
+  state: { colour: 'any', shape: 'cup', bits: 3, chunk: 1, way4: 'mean', done4: 1, duo: 'no', hz: 50, webpart: 0, pick7: 'rows', shown: 9, slots: 14, tries: 20, how10: 'one', ahead: 10, bin: 200, wid: 0.04, low: -5, xf: [0.6, -0.2], vf: [1, -1.5], dt: 0.1, noise: [0.5, -1], act: [1, 0.4], pred: [0.2, 1.1] },
+  steps: [
+    { name: 'From a sentence to a hand', title: 'Which one do you mean?', ...DESK,
+      text: 'Tell the robot what to fetch. Each word of your order is compared with each thing it <b>sees</b>. The better the fit, the larger the circle. If you only say "cup", there are two that fit. The hand then goes to a place it is <b>half sure</b> about. Be clearer.',
+      draw: s => { const p = sure1(s), best = p.indexOf(Math.max(...p)), H = [0, 0.9], t = THINGS1[best], sharp = p[best] > 0.6; return [slab('table', [-3, 3, 0.4, 4.6], 'soft', { alpha: 0.5 }), ...THINGS1.flatMap((q, i) => { const c = q[0] === 'blue' ? 'q' : 'k', [x, y] = [q[2], q[3]]; return [path('r' + i, span(0, TAU, 40).map(a => [x + (0.38 + 0.35 * p[i]) * Math.cos(a), y + (0.38 + 0.35 * p[i]) * Math.sin(a)]), 'ink', { w: 1 + 5 * p[i], alpha: 0.25 + 0.75 * p[i] }), ...(q[1] === 'ball' ? [disc('b' + i, [x, y], 0.25, c, { alpha: 5 })] : [area('b' + i, [[x - 0.2, y - 0.24], [x + 0.2, y - 0.24], [x + 0.26, y + 0.24], [x - 0.26, y + 0.24]], c, { alpha: 5 }), path('h' + i, span(-1.3, 1.3, 12).map(a => [x + 0.22 + 0.17 * Math.cos(a), y + 0.02 + 0.14 * Math.sin(a)]), c, { w: 4 })]), tag('p' + i, x, y - 0.98, pct(p[i], 0), { size: 14, col: 'ink' })]; }), segs('arm', [H, V.mix(H, [t[2], t[3]], sharp ? 0.72 : 0.35)], 'v', { w: 6 }), dots('hand', [V.mix(H, [t[2], t[3]], sharp ? 0.72 : 0.35)], 'v', { size: 11 })]; },
+      rows: s => { const p = sure1(s); return [['Your order', `"Bring me the ${[s.colour === 'any' ? '' : s.colour, s.shape === 'any' ? 'thing' : s.shape].join(' ').trim()}."`], ['Surest guess', Math.max(...p) * 100, { max: 100, col: 'v' }]]; },
+      more: 'In a real model nobody writes down the points. Picture patches and words are tokens in one transformer, and <b>attention</b> finds what belongs together, as in <a href="../chapter-13/">chapter 13</a>. A well-trained robot can also ask back: "The blue or the orange one?" That is often cheaper than a wrong cup.',
+      controls: [{ type: 'choice', key: 'colour', label: 'Colour', options: [['any', 'Not said'], ['blue', 'Blue'], ['orange', 'Orange']] }, { type: 'choice', key: 'shape', label: 'Thing', options: [['any', 'Not said'], ['cup', 'Cup'], ['ball', 'Ball']] }],
+      try: { say: 'make the robot at least 80% sure.', show: { colour: 'orange', shape: 'ball' }, ok: s => Math.max(...sure1(s)) >= 0.8, won: 'One more word, and the hand knows where to go.' } },
+  ],
+  lab: {
+    html: `<div class="split"><div><h2>Be the teacher</h2><p>The robot sees the table through a bent lens, so it does not know where things really are. <b>Drag the grey gripper to the star</b> to show it. After each showing the star moves. Then test it with 40 new places. Where does it fail, and what would you show it next?</p><div class="pick"><span>For a new place it</span><div id="mind14"><button data-k="copy">copies the nearest</button><button data-k="blend">fills in between</button></div></div><p><button id="exam14" class="solid">Test 40 places</button> <button id="auto14" class="quiet">Show 5 for me</button> <button id="zero14" class="quiet">Forget all</button></p><div class="row"><span>Shown</span><span></span><span id="shown14"></span></div><div class="row"><span>Test passed</span><span class="bar"><b id="passbar14" style="left:0;width:0;background:var(--q)"></b></span><span id="pass14"></span></div><p id="note14" aria-live="polite"></p></div>
+      <canvas id="desk14" style="aspect-ratio:1.3;cursor:grab;touch-action:none" role="img" aria-label="A table with a gripper and a star. Drag the gripper to the star"></canvas></div>`,
+    mount() {
+      const E = easel($('desk14')), W = 6.5, H = 5, R = Math.random, HOME = [3.25, 0.45]; let demos = [], star = [2, 3.4], grip = HOME, drag = null, mind = 'copy', test = null, note = '';
+      // What the camera reports for a true place: bent, turned and squeezed.
+      const eye = ([x, y]) => { const u = (x - 3.2) / 3, v = (y - 2.6) / 2.4, r = 1 - 0.22 * (u * u + v * v); return [0.8 * u * r - 0.5 * v * r, 0.6 * u * r + 0.7 * v * r]; };
+      const place = () => [0.5 + R() * (W - 1), 1.1 + R() * (H - 1.6)];
+      const guess = f => { if (!demos.length) return null; const D = demos.map(d => V.len(V.sub(d.f, f))), near = D.indexOf(Math.min(...D)); if (mind === 'copy' || demos.length < 4) return demos[near].p; const w = D.map(d => Math.exp(-d * d / 0.32) + 1e-4), A = [[1e-4, 0, 0], [0, 1e-4, 0], [0, 0, 1e-6]], B = [[0, 0], [0, 0], [0, 0]]; demos.forEach((d, i) => { const z = [d.f[0] - f[0], d.f[1] - f[1], 1]; z.forEach((a, r) => { z.forEach((b, c) => { A[r][c] += w[i] * a * b; }); d.p.forEach((v, c) => { B[r][c] += w[i] * a * v; }); }); }); const S = M.mul(M.inv(A), B); return S[2]; };
+      const size = () => { const r = $('desk14').getBoundingClientRect(); return Math.min(r.width / W, r.height / H); };
+      const draw = () => { const [w, h] = E.begin(); if (!w) return; const k = Math.min(w / W, h / H), at = p => [p[0] * k, h - p[1] * k], q = E.hue('q'), or = E.hue('k'), pi = E.hue('v'), ink = E.hue('ink'); E.c.lineWidth = 1; E.c.strokeStyle = E.hue('line'); E.c.strokeRect(1, 1, W * k - 2, h - 2); demos.forEach(d => { E.c.globalAlpha = 0.45; E.dot(at(d.p), 5, ink); E.c.globalAlpha = 1; }); if (test) test.forEach(t => { if (!t.ok) E.line([at(t.p), at(t.g)], pi, 1.4); E.dot(at(t.p), 5, t.ok ? q : pi); }); const [sx, sy] = at(star); E.c.fillStyle = or; E.c.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 7 : 16; E.c.lineTo(sx + r * Math.cos(a), sy + r * Math.sin(a)); } E.c.fill(); const [gx, gy] = at(grip); E.c.strokeStyle = E.hue('soft'); E.c.lineWidth = 6; E.c.beginPath(); E.c.arc(gx, gy, 17, -Math.PI * 0.25, Math.PI * 1.25); E.c.stroke(); };
+      const tell = () => { $('shown14').textContent = demos.length === 1 ? 'once' : `${demos.length} times`; const n = test ? test.filter(t => t.ok).length : 0; $('pass14').textContent = test ? `${n} of 40` : 'not yet'; $('passbar14').style.width = (test ? n / 40 * 100 : 0) + '%'; $('note14').textContent = note; [...$('mind14').children].forEach(b => b.setAttribute('aria-pressed', b.dataset.k === mind)); draw(); };
+      const exam = () => { if (!demos.length) { note = 'It has seen nothing yet. Show it one place first.'; test = null; return tell(); } test = Sig.make(40, () => { const p = place(), g = guess(eye(p)); return { p, g, ok: V.len(V.sub(p, g)) < 0.45 }; }); const n = test.filter(t => t.ok).length; note = n > 35 ? 'A good pupil!' : mind === 'blend' && demos.length < 4 ? 'To fill in between, it needs at least 4 showings.' : 'Blue: it would grip the thing. Pink: it misses, and the line ends where it would go.'; tell(); };
+      const spot = e => { const r = $('desk14').getBoundingClientRect(), k = size(); return [within((e.clientX - r.left) / k, 0.1, W - 0.1), within((r.height - (e.clientY - r.top)) / k, 0.1, H - 0.1)]; };
+      $('desk14').onpointerdown = e => { const p = spot(e); if (V.len(V.sub(p, grip)) > 0.8) { note = 'Take the grey gripper and drag it.'; return tell(); } drag = V.sub(grip, p); $('desk14').setPointerCapture?.(e.pointerId); test = null; };
+      $('desk14').onpointermove = e => { if (!drag) return; grip = V.add(spot(e), drag); draw(); };
+      $('desk14').onpointerup = $('desk14').onpointercancel = () => { if (!drag) return; drag = null; if (V.len(V.sub(grip, star)) < 0.5) { demos.push({ f: eye(star), p: grip.slice() }); star = place(); note = 'Thank you. Show another one, or test it.'; } else note = 'That was not the star. Try again.'; grip = HOME; tell(); };
+      $('mind14').onclick = e => { const b = e.target.closest('button'); if (b) { mind = b.dataset.k; if (demos.length) exam(); else { note = 'First show it a few places.'; tell(); } } };
+      $('exam14').onclick = exam;
+      $('auto14').onclick = () => { for (let i = 0; i < 5; i++) { const p = i ? place() : star; demos.push({ f: eye(p), p: p.map(v => v + 0.08 * (R() - 0.5)) }); } demos = demos.slice(-80); star = place(); test = null; note = 'Five more places. Test it now.'; tell(); };
+      $('zero14').onclick = () => { demos = []; test = null; note = 'It knows nothing again.'; tell(); };
+      note = 'Drag the gripper to the star.'; tell(); return () => { if ($('desk14')) draw(); };
+    } },
+  builder: {
+    inputs: { b: { name: 'Bin', cls: 'k', about: 'The "word" the model said, a number from 0 to 255.', get: s => s.bin }, w: { name: 'Width', cls: 'q', about: 'The width of one bin, in centimetres.', get: s => s.wid }, l: { name: 'Lowest', cls: 'q', about: 'Where the first bin starts.', get: s => s.low }, x: { name: 'Plan so far', cls: 'q', about: 'Something between noise and a movement.', get: s => s.xf }, v: { name: 'Direction', cls: 'k', about: 'Where the model wants to push the plan.', get: s => s.vf }, h: { name: 'Step', cls: 'k', about: 'A tenth of the way.', get: s => s.dt },
+      z: { name: 'Noise', cls: 'q', about: 'The random start.', get: s => s.noise }, a: { name: 'Teacher', cls: 'k', about: 'The movement the teacher made.', get: s => s.act }, p: { name: 'Model says', cls: 'v', about: 'The direction the model gave.', get: s => s.pred } },
+    vary: ['bin', 'wid', 'low', 'xf', 'vf', 'dt', 'noise', 'act', 'pred'], blocks: ['times', 'add', 'sub', 'scale', 'square', 'mean', 'dot'],
+    tasks: [
+      { name: 'From a word to a movement', say: 'Multiply the bin by the width and add the lowest value.', goal: s => s.bin * s.wid + s.low, recipe: { m: ['times', 'b', 'w'], y: ['add', 'm', 'l'], o: ['out', 'y'] }, remove: ['m'], done: 'Bin 200 means three centimetres forward. The model said a word, and the hand moves.' },
+    ] },
+  code: s => `import numpy as np
+rng = np.random.default_rng(0)
+
+# 1. a movement as words: 7 numbers, each in one of n bins
+n, lo, hi = ${bins2(s)}, -5.0, 5.0
+act = rng.uniform(-3, 3, 7)
+words = np.clip(((act - lo) / (hi - lo) * n).astype(int), 0, n - 1)
+back = lo + (words + 0.5) * (hi - lo) / n
+print("words:", words)
+print("largest rounding error: %.2f mm" % (10 * np.abs(back - act).max()))
+
+# 2. moves per thought: total time and reaction time
+for k in (1, 10, ${Math.round(within(s.chunk, 1, 100))}, 100):
+    print("%3d per thought: done after %5.1f s, blind for up to %.1f s" % (k, 4 + 0.2 * np.ceil(200 / k), 0.2 + 0.02 * k))
+
+# 3. left or right: a flow with the exact direction for two groups of teachers
+def direction(x, t, sd=0.1):
+    var = (1 - t) ** 2 + (sd * t) ** 2
+    m = np.array([-1.0, 1.0])
+    w = np.exp(-(x[:, None] - t * m) ** 2 / (2 * var)); w /= w.sum(1, keepdims=True)
+    return (w * (m + (sd ** 2 * t - (1 - t)) / var * (x[:, None] - t * m))).sum(1)
+x = rng.normal(size=1000)
+for i in range(60):
+    x = x + direction(x, i / 60) / 60
+print("average of the teachers: 0.0 (into the vase)")
+print("flow: left %d, right %d, in the middle %d" % ((x < -0.5).sum(), (x > 0.5).sum(), (abs(x) <= 0.5).sum()))
+
+# 4. did it really work?
+def trust(k, n, z=1.96):
+    p, d = k / n, 1 + z * z / n
+    mid, half = (p + z * z / (2 * n)) / d, z / d * np.sqrt(p * (1 - p) / n + z * z / (4 * n * n))
+    return mid - half, mid + half
+tries = ${Math.round(within(s.tries, 5, 400))}
+for name, share in (("A", 0.8), ("B", 0.65)):
+    k = round(share * tries)
+    print("robot %s: %d of %d, true share between %.0f%% and %.0f%%" % (name, k, tries, *(100 * v for v in trust(k, tries))))`,
+  about: '<p>The topics follow the original: movements as tokens, action chunks, diffusion and flow policies, RT-2, π0 and systems with a slow and a fast part, co-training, generalisation, many robot bodies, tests with honest numbers. The table with four things, the two valleys, the grid of verbs, the pupil with the bent lens and the block builder are additions.</p>',
+});
+}
