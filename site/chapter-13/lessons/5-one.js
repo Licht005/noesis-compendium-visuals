@@ -118,6 +118,7 @@ Kit.add({
     vary: ['la', 'lw', 'lb', 'lp', 'G', 'gx', 'Az', 'zz', 'Ba', 'aa'], blocks: ['times', 'add', 'sub', 'matmul', 'softmax', 'scale'],
     tasks: [
       { name: 'A fair total', say: 'Weigh each loss with its own λ, and add the two.', goal: s => s.la * s.lw + s.lb * s.lp, recipe: { p: ['times', 'a', 'L'], q: ['times', 'b', 'K'], y: ['add', 'p', 'q'], o: ['out', 'y'] }, remove: ['q'], done: 'One number for the whole training, and both tasks are heard.' },
+      { name: 'Which helper takes it?', say: 'Send the token past the doorman, and turn the three scores into shares.', goal: s => BLOCKS.softmax.run([M.mul(s.G, s.gx)]), recipe: { m: ['matmul', 'G', 'x'], p: ['softmax', 'm'], o: ['out', 'p'] }, remove: ['p'], done: 'This is the doorman of a mixture of experts. Often words and patches end up with different helpers, though nobody told them to.' },
     ] },
   code: s => `import numpy as np
 from math import comb
