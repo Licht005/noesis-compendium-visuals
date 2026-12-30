@@ -123,6 +123,14 @@ Kit.add({
       $('case15').onclick = () => { seed++; fresh(); };
       fresh(); return () => { if ($('bank15')) draw(); };
     } },
+  builder: {
+    inputs: { e: { name: 'Scores', cls: 'q', about: 'One score for each of three neighbours.', get: s => s.sc }, H: { name: 'Neighbours', cls: 'k', about: 'Each column holds the two numbers of one neighbour.', get: s => s.Hs }, d: { name: 'Steps away', cls: 'k', about: 'How far each of the three is away.', get: s => s.di }, m: { name: 'Price', cls: 'v', about: 'Points for every step. It is negative.', get: s => s.mi }, a: { name: 'Age', cls: 'q', about: 'How long ago each piece of news came.', get: s => s.age }, f: { name: 'Fading', cls: 'v', about: 'How fast news fades. It is negative.', get: s => s.ha }, v: { name: 'News', cls: 'k', about: 'How important each piece of news was.', get: s => s.va } },
+    vary: ['sc', 'Hs', 'di', 'mi', 'age', 'ha', 'va'], blocks: ['softmax', 'matmul', 'scale', 'add', 'exp', 'dot', 'mean', 'sum'],
+    tasks: [
+      { name: 'Listen by share', say: 'Turn the scores into shares, then mix the neighbours with them.', goal: s => M.mul(s.Hs, Learn.softmax(s.sc)), recipe: { p: ['softmax', 'e'], x: ['matmul', 'H', 'p'], o: ['out', 'x'] }, remove: ['p'], done: 'That is attention between neighbours.' },
+      { name: 'Keep the map', say: 'Multiply the steps by the price, add the scores, and turn the result into shares.', goal: s => Learn.softmax(V.add(V.scale(s.mi, s.di), s.sc)), recipe: { b: ['scale', 'm', 'd'], z: ['add', 'b', 'e'], p: ['softmax', 'z'], o: ['out', 'p'] }, remove: ['z'], done: 'The third neighbour scored well, but it lives too far away.' },
+      { name: 'A memory that fades', say: 'Multiply age by fading, take e to that power, and take the dot product with the news.', goal: s => V.dot(s.age.map(x => Math.exp(s.ha * x)), s.va), recipe: { g: ['scale', 'f', 'a'], w: ['exp', 'g'], y: ['dot', 'w', 'v'], o: ['out', 'y'] }, remove: ['w'], done: 'What happened just now counts in full, older news less and less.' },
+    ] },
   about: '<p>The topics follow the original: weights that depend on what is said, several heads, the repaired version, attention between all dots, distances and addresses, nets that are too big or change over time, and nets of facts. The thermometer, the two ears you can drag, the chain, the heap, the walk home, the thief, the question about the baker, the ring of thieves and the block builder are additions.</p>',
 });
 }
