@@ -1,0 +1,80 @@
+{
+const COLD = -80, volt = v => 0.8 + 3.2 * (v - COLD) / 45; // height of a voltage in the picture
+const TIME = 200, X1 = (t, ms = TIME) => -3.3 + 6.6 * t / ms, clock = (id, ms, list, y = 0.45) => list.map((t, i) => tag(id + i, X1(t, ms), y, `${t} ms`, { size: 12 }));
+const trace = (id, V, ms, col = 'q') => path(id, V.map((v, i) => [X1(i * 0.5, ms), volt(v)]), col, { w: 3 }), sticks = (id, T, ms, y0, y1, col, more) => segs(id, T.flatMap(t => [[X1(t, ms), y0], [X1(t, ms), y1]]), col, { w: 3, ...more });
+const run1 = Stat.keep(I => Neuro.fire(() => I, TIME)), amp = s => within(s.cur, 0, 4);
+Kit.add({
+  id: 'spikes', tab: 'Neurons', title: 'How a neuron talks',
+  intro: 'A cell in your brain has only one word: a short electric click, called a spike. No loud ones, no quiet ones. In this lesson you make a cell fire, find out how clicks can still say a lot, and see what happens when many cells speak at once.',
+  state: { cur: 1, wait: 2, gap: 40, leak: 15, hold: 2, push: 2.5, view: 120, look: 60, cells: 8, noise: 8, wobble: 0.1, price: 0.05, bump: [1, 2], out: [2, -1, 0.5, 1], zs: [2, -1, 0.5] },
+  steps: [
+    { name: 'A leaky bucket', title: 'Fill it, and it clicks', ...DESK,
+      text: 'Think of a cell as a <b>bucket with a hole</b>. Current pours in, and the voltage (blue) rises. At the same time it leaks out. If it reaches the dashed line, the cell sends a <b>spike</b> (orange), empties itself, and starts again. Turn up the current and see when it begins to click.',
+      draw: s => { const { V: v, spikes } = run1(amp(s)); return [path('top', [[-3.3, volt(-55)], [3.3, volt(-55)]], 'ink', { w: 1.8, dash: [6, 6] }), path('rest', [[-3.3, volt(-70)], [3.3, volt(-70)]], 'soft', { w: 1.2 }), trace('v', v, TIME), sticks('s', spikes, TIME, volt(-55), 4.2, 'k'), tag('t1', -3.3, 4.45, 'dashed: the limit, −55 mV', { size: 12, align: 'left' }), tag('t2', 3.3, 4.45, 'grey: at rest, −70 mV', { size: 12, align: 'right' }), ...clock('c', TIME, [0, 50, 100, 150, 200])]; },
+      rows: s => [['Spikes in 200 ms', String(run1(amp(s)).spikes.length)]],
+      more: 'This model is called <b>leaky integrate and fire</b>: τ · dV/dt = −(V − rest) + R · I. Here τ is 15 ms and R is 10 megaohms. In a real cell, a spike is made by channels that let in sodium and then let out potassium. Hodgkin and Huxley worked that out in 1952 on a giant nerve of the squid.',
+      controls: [{ key: 'cur', label: 'Current', min: 0, max: 4, step: 0.1, show: x => `${n2(x, 1)} nA` }], sweep: { key: 'cur', path: [0, 1.4], ms: 4000 },
+      try: { say: 'make the cell fire at least five times.', show: { cur: 2.2 }, ok: s => run1(amp(s)).spikes.length >= 5, won: 'Below 1.5 nA nothing ever comes out, however long you wait. The leak wins.' } },
+  ],
+  lab: {
+    html: `<div class="split"><div><h2>What does this cell like?</h2><p>You are listening to one cell in the visual cortex. Move the bar over the screen and turn it. The cell fires when the bar lies at the <b>right place</b> with the <b>right tilt</b>. When you think you have found its favourite, press the button.</p>
+      <label>Tilt of the bar <output id="tiltout"></output><input id="tilt12" type="range" min="0" max="175" step="5" value="0" style="width:100%"></label>
+      <p><button id="here12" class="solid">This is it</button> <button id="next12" class="quiet">Another cell</button></p><p id="note12" aria-live="polite"></p></div>
+      <div><canvas id="screen12" style="aspect-ratio:1.35;cursor:crosshair" role="img" aria-label="A screen with a bar that you can move"></canvas><canvas id="spikes12" style="aspect-ratio:7;margin-top:10px" role="img" aria-label="Spikes of the cell over the last five seconds"></canvas></div></div>`,
+    mount() {
+      const A = easel($('screen12')), B = easel($('spikes12')); let at = [0.3, 0.4], cell, told = false, note = '', log = [], timer = 0, hue = {};
+      const deal = () => { const r = Math.random; cell = { x: 0.2 + 0.6 * r(), y: 0.2 + 0.6 * r(), t: Math.round(r() * 35) * 5 }; told = false; log = []; note = 'Watch the clicks below while you move the bar.'; };
+      const tilt = () => +$('tilt12').value, off = () => { const d = Math.abs(tilt() - cell.t) % 180; return Math.min(d, 180 - d); }, rate = () => 2 + 70 * Math.exp(-(((at[0] - cell.x) * 1.35) ** 2 + (at[1] - cell.y) ** 2) / (2 * 0.13 ** 2)) * (0.12 + 0.88 * Math.exp(-(off() ** 2) / (2 * 20 ** 2)));
+      const colours = () => { hue = Object.fromEntries(['q', 'k', 'v', 'soft', 'ink'].map(n => [n, A.hue(n)])); };
+      const bar = (W, H, x, y, t, col, w) => { const a = t * Math.PI / 180, l = H * 0.13; A.line([[x * W - l * Math.cos(a), y * H + l * Math.sin(a)], [x * W + l * Math.cos(a), y * H - l * Math.sin(a)]], col, w); };
+      function draw() {
+        const [W, H] = A.begin(); if (!W) return; A.c.globalAlpha = 0.12; A.c.fillStyle = hue.soft; A.c.fillRect(0, 0, W, H); A.c.globalAlpha = 1; if (told) { A.c.globalAlpha = 0.35; A.dot([cell.x * W, cell.y * H], H * 0.17, hue.v); A.c.globalAlpha = 1; bar(W, H, cell.x, cell.y, cell.t, hue.v, 4); } bar(W, H, at[0], at[1], tilt(), hue.ink, 9);
+        const [w, h] = B.begin(), now = performance.now(); if (!w) return; B.line([[0, h - 3], [w, h - 3]], hue.soft, 1); for (const t of log) { const x = w - (now - t) / 5000 * w; B.line([[x, h - 3], [x, 8]], hue.k, 2.5); }
+      }
+      const tell = () => { $('note12').textContent = note; $('tiltout').textContent = `${tilt()}°`; };
+      const tick = () => { if (!$('screen12')) return clearInterval(timer); const now = performance.now(); if (Math.random() < rate() * 0.03) log.push(now); log = log.filter(t => now - t < 5000); draw(); };
+      const move = e => { at = A.at(e); draw(); }; $('screen12').onpointerdown = e => { $('screen12').setPointerCapture(e.pointerId); move(e); }; $('screen12').onpointermove = e => { if (e.pointerType === 'mouse' || e.buttons) move(e); };
+      $('tilt12').oninput = () => { tell(); draw(); };
+      $('here12').onclick = () => { const d = Math.hypot((at[0] - cell.x) * 1.35, at[1] - cell.y); told = true; note = `${d < 0.1 ? 'The place is right' : `The place is off by ${Math.round(d * 100)}% of the screen height`}, and the tilt is ${off() <= 10 ? 'right' : `off by ${off()} degrees`}. The favourite is shown in pink.${d < 0.1 && off() <= 10 ? ' Well heard!' : ''}`; tell(); draw(); };
+      $('next12').onclick = () => { deal(); tell(); draw(); }; colours(); deal(); tell(); draw(); clearInterval(window.cell12); timer = window.cell12 = setInterval(tick, 30); return () => { colours(); draw(); };
+    } },
+  builder: {
+    inputs: { v: { name: 'Voltage', cls: 'q', about: 'How full two buckets are, above their resting level.', get: s => s.bump }, l: { name: 'Leak', about: 'The share that is kept in one step.', get: () => 0.9 }, i: { name: 'Current', cls: 'k', about: 'What flows into each of them.', get: s => s.zs.slice(0, 2) }, r: { name: 'Rates', cls: 'q', about: 'How often four cells fire above their base rate.', get: s => s.out }, U: { name: 'Favourites', cls: 'k', about: 'The favourite directions of the four cells: right, up, left and down, one in each column.', get: () => [[1, 0, -1, 0], [0, 1, 0, -1]] },
+      z: { name: 'Guess', cls: 'v', about: 'How much of three stripes seems to be in a picture.', get: s => s.zs }, p: { name: 'Price', about: 'What using a stripe costs.', get: () => [0.8, 0.8, 0.8] } },
+    vary: ['bump', 'out', 'zs'], blocks: ['scale', 'add', 'matmul', 'abs', 'sub', 'relu', 'length'],
+    tasks: [
+      { name: 'One step of the bucket', say: 'Keep 90% of the voltage and pour in the current.', goal: s => s.bump.map((v, k) => 0.9 * v + s.zs[k]), recipe: { k: ['scale', 'l', 'v'], y: ['add', 'k', 'i'], o: ['out', 'y'] }, remove: ['k'], done: 'Repeat this and check for the limit after every step, and you have a spiking neuron.' },
+    ] },
+  code: s => `import numpy as np
+
+# a leaky bucket that fires
+def fire(current, ms=200, dt=0.5, tau=15.0, R=10.0, rest=-70.0, limit=-55.0, reset=-75.0, pause=2.0):
+    v, wait, spikes = rest, 0.0, []
+    for i in range(int(ms / dt)):
+        if wait > 0:
+            wait -= dt
+            continue
+        v += dt / tau * (rest - v + R * current)
+        if v >= limit:
+            spikes.append(i * dt)
+            v, wait = reset, pause
+    return spikes
+
+for current in sorted({1.4, ${n2(amp(s), 1)}, 3.0, 4.0}):
+    print("%.1f nA: %d spikes in 200 ms" % (current, len(fire(current))))
+
+# noisy cells vote on a direction
+rng = np.random.default_rng(3)
+def mistake(n, noise, tries=2000):
+    fav = 2 * np.pi * np.arange(n) / n
+    true = rng.uniform(0, 2 * np.pi, (tries, 1))
+    rate = np.maximum(0, 20 + 15 * np.cos(true - fav) + noise * rng.normal(size=(tries, n)))
+    x, y = (rate - 20) @ np.cos(fav), (rate - 20) @ np.sin(fav)
+    off = np.angle(np.exp(1j * (np.arctan2(y, x) - true[:, 0])))
+    return np.degrees(np.abs(off).mean())
+
+for n in (8, 32, 128):
+    print("%3d cells: off by %.1f degrees" % (n, mistake(n, ${n2(within(s.noise, 4, 12))})))`,
+  about: '<p>The topics follow the original: the leaky integrate and fire model, the rate curve, Dale’s law and balance, rate and timing codes, tuning curves and population vectors, neural manifolds and sparse coding. The two knocks, the comparison of counting and clocking, the hunt for a cell’s favourite and the block builder are additions. The cells here are models with typical textbook values, not recordings.</p>',
+});
+}
