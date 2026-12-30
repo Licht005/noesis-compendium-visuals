@@ -143,6 +143,12 @@
       return { items: [...places.flatMap(([name, x, y, col], k) => [{ id: 'l' + k, type: 'segs', pts: [w, [x, y]], col, w: 1 + 4 * p[k], alpha: 0.15 + 0.6 * p[k] }, { id: 'd' + k, type: 'dots', pts: [[x, y]], col, size: 6 + 12 * p[k] }, { id: 't' + k, type: 'text', pts: [[x, y + 0.45]], text: name, col, size: 16 }]), { id: 'way', type: 'segs', pts: [home, w], col: 'ink', w: 2.5 }, { id: 'home', type: 'dots', pts: [home], col: 'soft', size: 6 }, { id: 'walker', type: 'dots', pts: [w], col: 'ink', size: 9, grab: 'walker' }],
         view: { mode: '2d', bare: true, r: 2.5, c: [0, 1.3] }, text: `Drag the person. ${p[i] > 0.85 ? 'Surely' : p[i] > 0.55 ? 'Probably' : 'Perhaps'} on the way to the ${places[i][0]}.` };
     }),
+    'chapter-12/': box => scene(box, { wish: [1.3, 1.1] }, ({ wish }) => {
+      // Sixteen cells, each with a favourite direction. The closer the movement, the longer the cell's line. Added up, they point the right way.
+      const a = Math.atan2(wish[1], wish[0]), w = [2.1 * Math.cos(a), 2.1 * Math.sin(a)], cells = Array.from({ length: 16 }, (_, i) => { const b = i * Math.PI / 8, v = 0.25 + 1.3 * Math.exp(2.2 * (Math.cos(b - a) - 1)); return [0.35 * Math.cos(b), 0.35 * Math.sin(b), (0.35 + v) * Math.cos(b), (0.35 + v) * Math.sin(b), v]; }), names = ['right', 'up and right', 'up', 'up and left', 'left', 'down and left', 'down', 'down and right'];
+      return { items: [{ id: 'ring', type: 'path', pts: Array.from({ length: 73 }, (_, i) => [2.1 * Math.cos(i * Math.PI / 36), 2.1 * Math.sin(i * Math.PI / 36)]), col: 'soft', w: 1.4 }, ...cells.map((c, i) => ({ id: 'c' + i, type: 'segs', pts: [[c[0], c[1]], [c[2], c[3]]], col: c[4] > 0.9 ? 'k' : 'q', w: 5 })), { id: 'wish', type: 'dots', pts: [w], col: 'v', size: 9, grab: 'wish' }],
+        view: { mode: '2d', bare: true, r: 2.5, c: [0, 0] }, text: `Drag the circled point. Together, sixteen cells say: move ${names[(Math.round(a / (Math.PI / 4)) + 8) % 8]}.` };
+    }),
     'chapter-07/': box => {
       // King minus man plus woman: the same step, taken from another word.
       scene(box, { man: [-1.5, -1], king: [-1, 1], woman: [1, -1.5] }, ({ man, king, woman }) => {
@@ -161,7 +167,7 @@
   $('ready').innerHTML = [...ready, ...partly].sort((a, b) => number(a) - number(b)).map(c => {
     const url = c.url || c.part[1];
     return `<article class="chapter">${PICTURES[url] ? `<div class="picture" data-url="${url}"></div>` : ''}<div class="about"><h3>${number(c)}. ${c.name}</h3><p>${c.url ? c.about : `One lesson is ready so far: ${c.part[0].toLowerCase()}.`}</p>${
-      c.lessons ? `<ul>${c.lessons.map(([id, title]) => `<li><a href="${url}#${id}">${title}</a></li>`).join('')}${c.url && c.part ? `<li><a href="${c.part[1]}">${c.part[0]}</a></li>` : ''}</ul>` : ''}<a class="button" href="${url}">${c.url ? `Open ${c.name.toLowerCase()}` : 'Open the lesson'}</a></div></article>`;
+      c.lessons ? `<ul>${c.lessons.map(([id, title]) => `<li><a href="${url}#${id}">${title}</a></li>`).join('')}${c.url && c.part ? `<li><a href="${c.part[1]}">${c.part[0]}</a></li>` : ''}</ul>` : ''}<a class="button" href="${url}">${c.url ? `Open ${c.name.replace(/\b[A-Z][a-z]+\b/g, w => w.toLowerCase())}` : 'Open the lesson'}</a></div></article>`;
   }).join('');
   $('later').innerHTML = later.map(c => `<li><i>${number(c)}</i><b>${c.name}</b><span>${c.about}</span></li>`).join('');
   document.querySelectorAll('.picture').forEach(e => PICTURES[e.dataset.url](e));
