@@ -9,6 +9,8 @@ const PLACES3 = [[-2, 3.7], [0.3, 4], [2, 3.2], [1.7, 1.2], [-0.4, 0.9], [-2.2, 
 const table4 = s => { const late = s.net4 !== 'v2', t = within(s.taste4, -1, 1), W = late ? [[0.5, t]] : [[1, -1], [-1, 1]], a = late ? [1] : [-2, -2]; return [1, 2, 3, 4].map(h => Learn.softmax(Net.score([h], [[1], [2], [3], [4]], W, a, late))); };
 // Step 5: a chain of n dots. How much of the last dot's news arrives at the first one, if everybody averages?
 const chain5 = Stat.keep(n => { let x = Array(n).fill(0); x[n - 1] = 1; for (let t = 1; t < n; t++) x = x.map((v, i) => { const L = [v, x[i - 1], x[i + 1]].filter(u => u !== undefined); return Stat.mean(L); }); return x[0]; }), c5 = s => { const n = Math.round(within(s.long5, 3, 40)), all = s.how5 === 'all'; return { n, all, rounds: all ? 1 : n - 1, left: all ? 1 / n : chain5(n), lines: all ? n * (n - 1) / 2 : n - 1 }; };
+// Step 6: one dot of the town listens to all others, but every step of distance costs some points.
+const TOWN = Net.TOWN, WISH6 = (() => { const r = Stat.rng(12); return Sig.make(22, () => 0.9 * Stat.gauss(r)); })(), D6 = Net.far(22, TOWN.E, 10), m6 = s => { const b = within(s.cost6, 0, 3), p = Learn.softmax(WISH6.map((w, i) => w - b * D6[i])), sum = f => p.reduce((q, v, i) => q + (f(D6[i]) ? v : 0), 0); return { p, near: sum(d => d <= 1), far: sum(d => d >= 4) }; };
 
 Kit.add({
   id: 'listen', tab: 'Whom to hear', title: 'Whom should I listen to?',
@@ -51,6 +53,13 @@ Kit.add({
       more: 'If all listen to all, we have a <b>graph transformer</b>. Many use both in every layer: messages along the lines for what is near, attention for what is far. For a molecule with 30 atoms that is no problem. For a net with a million people it is, since a million times a million pairs is too many.',
       controls: [{ key: 'long5', label: 'Dots', min: 3, max: 40, step: 1 }, { type: 'choice', key: 'how5', label: 'Listen', options: [['lines', 'Along the lines'], ['all', 'All to all']] }], sweep: { key: 'long5', path: [3, 30], ms: 4500, whole: true },
       try: { say: 'with 30 dots or more, let at least 1% of the news arrive.', show: { long5: 30, how5: 'all' }, ok: s => { const q = c5(s); return q.n >= 30 && q.left >= 0.01; }, won: 'One round and 435 lines, instead of 29 rounds and a whisper.' } },
+    { name: 'Do not forget the map', title: 'Near ones still count more', ...DESK,
+      text: 'When all listen to all, the net itself is <b>lost</b>: nobody knows any more who is joined to whom. The cure: take some points off for every <b>step of distance</b>. The ringed dot listens to the whole town. The larger a dot, the larger its share. Turn up the price.',
+      draw: s => { const q = m6(s), top = Math.max(...q.p); return [...web('w', TOWN.P, TOWN.E, { size: i => 4 + 14 * Math.sqrt(q.p[i] / top), tone: i => (D6[i] <= 1 ? 'k' : D6[i] >= 4 ? 'v' : 'q'), w: 1.8 }), dots('s', [TOWN.P[10]], 'ink', { size: 22, hollow: true })]; },
+      rows: s => { const q = m6(s); return [['Me and my friends', q.near * 100, { max: 100, col: 'k' }], ['4 steps or more', q.far * 100, { max: 100, col: 'v' }]]; }, worked: 'Shares in percent.',
+      more: 'This trick made the network <b>Graphormer</b> strong. There the price of each distance is <b>learned</b>, and may even be a bonus. Without a price it is a plain transformer. With a very high price only the friends are left, and we are back at messages.',
+      controls: [{ key: 'cost6', label: 'Price for each step', min: 0, max: 3, step: 0.1 }], sweep: { key: 'cost6', path: [0, 3], ms: 4000 },
+      try: { say: 'give friends at least 40%, and still leave 4% or more for those 4 steps away.', show: { cost6: 0.8 }, ok: s => { const q = m6(s); return q.near >= 0.4 && q.far >= 0.04; }, won: 'Mostly the neighbourhood, with one ear for the world.' } },
   ],
   about: '<p>The topics follow the original: weights that depend on what is said, several heads, the repaired version, attention between all dots, distances and addresses, nets that are too big or change over time, and nets of facts. The thermometer, the two ears you can drag, the chain, the heap, the walk home, the thief, the question about the baker, the ring of thieves and the block builder are additions.</p>',
 });
