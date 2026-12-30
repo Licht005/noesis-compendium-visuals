@@ -2,6 +2,8 @@
 const SIX = ['house', 'boat', 'tree', 'fish', 'cup', 'key'];
 // Step 1: how wide a mouth is open and how loud it is. Two questions about both.
 const CLIPS1 = (() => { const r = Stat.rng(6); return Sig.make(70, () => { let x, y; do { x = r() * 3.6 - 1.8; y = r() * 3.6 - 1.8; } while (Math.abs(x) < 0.25 || Math.abs(y) < 0.25 || Math.abs(x + y) < 0.3); return [x, y]; }); })(), truth1 = (q, [x, y]) => +(q === 'any' ? x + y > 0 : x * y > 0), guess1 = s => ([x, y]) => (s.ask === 'any' ? Learn.sigmoid(4 * (x + y)) : s.fuse === 'late' ? 0.5 : Learn.sigmoid(5 * x * y)), right1 = s => { const f = guess1(s), v = CLIPS1.map(p => f(p)); return s.ask === 'pair' && s.fuse === 'late' ? 0.5 : Stat.mean(CLIPS1.map((p, i) => +((v[i] > 0.5) === !!truth1(s.ask, p)))); };
+// Step 2: words as directions, and a photo that can be turned.
+const WORDS2 = { house: 20, boat: 78, fish: 112, tree: 178, cup: 246, key: 304 }, sims2 = a => Object.entries(WORDS2).map(([k, d]) => [k, Math.cos((d - a) * Math.PI / 180)]).sort((p, q) => q[1] - p[1]), dir2 = (d, r = 1) => [r * Math.cos(d * Math.PI / 180), r * Math.sin(d * Math.PI / 180)];
 Kit.add({
   id: 'match', tab: 'One map', title: 'One map for words and pictures',
   intro: 'You see a cup, you hear the word "cup", and you think of the same thing. How can a computer do that? It draws one big map and puts pictures and words that belong together at the same place. Then a word can find a photo, even one that nobody has ever labelled.',
@@ -14,6 +16,14 @@ Kit.add({
       more: 'Joining the raw signals is called <b>early fusion</b>, joining the finished answers <b>late fusion</b>. Late fusion is cheap, and you can use two models that exist already. But an open mouth alone says nothing about whose voice it is, and neither does a loud sound. Most models today meet in the <b>middle</b>: each sense has its own network first, and then they look at each other through attention.',
       controls: [{ type: 'choice', key: 'ask', label: 'Question', options: [['any', 'Is somebody talking?'], ['pair', 'Is it this voice?']] }, { type: 'choice', key: 'fuse', label: 'Join them', options: [['late', 'At the end'], ['early', 'Early']] }],
       try: { say: 'answer the harder question, "Is it this voice?", for all films.', show: { ask: 'pair', fuse: 'early' }, ok: s => s.ask === 'pair' && right1(s) > 0.99, won: 'Joined at the end, you could only toss a coin.' } },
+    { name: 'The same place', title: 'A photo looks for its word', mode: '2d', r: 1.75, bare: true,
+      text: 'Every word is an <b>arrow</b> (orange). A second network turns a <b>photo</b> into an arrow as well (blue). If both networks did their job, the photo points where its word points. The smaller the angle, the more alike they are. Turn the photo and see which word it finds.',
+      draw: s => { const L = sims2(s.turn), best = L[0][0]; return [path('o', span(0, TAU, 72).map(t => [Math.cos(t), Math.sin(t)]), 'soft', { w: 1.2 }), ...Object.entries(WORDS2).flatMap(([k, d]) => [arrow('a' + k, [0, 0], dir2(d), 'k', '', { alpha: k === best ? 1 : 0.35, w: k === best ? 5 : 3 }), tag('t' + k, ...dir2(d, 1.26), k, { size: 15, col: k === best ? 'k' : 'soft' })]), arrow('me', [0, 0], dir2(s.turn), 'q', '', { w: 5, grab: 'turn' })]; },
+      drag: (s, k, p) => ({ turn: (Math.round(Math.atan2(p[1], p[0]) * 180 / Math.PI) + 360) % 360 }),
+      rows: s => { const L = sims2(s.turn); return [['Nearest word', `<b>${L[0][0]}</b>`], ['How alike', L[0][1], { max: 1, col: 'q' }], ['Second: ' + L[1][0], Math.max(0, L[1][1]), { max: 1, col: 'k' }]]; },
+      more: 'The measure is the <b>cosine</b> of the angle, from <a href="../chapter-01/">chapter 1</a>. In a real model the arrows have 512 or 768 numbers and not two. The two networks can be built quite differently, one for pixels and one for words. Only the last layer must have the same size.',
+      controls: [{ key: 'turn', label: 'Turn the photo', min: 0, max: 360, step: 1, show: x => `${n2(x, 0)}°` }], sweep: { key: 'turn', path: [50, 200], ms: 4500 },
+      try: { say: 'make the photo find "cup" with a likeness above 0.99.', show: { turn: 246 }, ok: s => { const L = sims2(s.turn); return L[0][0] === 'cup' && L[0][1] > 0.99; }, won: 'You just searched photos with a word.' } },
   ],
   lab: {
     html: `<div class="split"><div><h2>Be the training</h2><p>Five pictures and five words lie on a round map. <b>Drag</b> them so that each picture lies on its word, with the pairs as far from each other as possible. The mistake is the same one that CLIP uses. How low can you get?</p><p><button id="nudge13" class="solid">Let the computer go on</button> <button id="mix13" class="quiet">Shuffle</button></p><div id="score13" style="margin-top:14px"></div><p id="tell13" aria-live="polite"></p></div>
