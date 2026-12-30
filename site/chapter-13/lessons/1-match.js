@@ -1,0 +1,83 @@
+{
+const SIX = ['house', 'boat', 'tree', 'fish', 'cup', 'key'];
+// Step 1: how wide a mouth is open and how loud it is. Two questions about both.
+const CLIPS1 = (() => { const r = Stat.rng(6); return Sig.make(70, () => { let x, y; do { x = r() * 3.6 - 1.8; y = r() * 3.6 - 1.8; } while (Math.abs(x) < 0.25 || Math.abs(y) < 0.25 || Math.abs(x + y) < 0.3); return [x, y]; }); })(), truth1 = (q, [x, y]) => +(q === 'any' ? x + y > 0 : x * y > 0), guess1 = s => ([x, y]) => (s.ask === 'any' ? Learn.sigmoid(4 * (x + y)) : s.fuse === 'late' ? 0.5 : Learn.sigmoid(5 * x * y)), right1 = s => { const f = guess1(s), v = CLIPS1.map(p => f(p)); return s.ask === 'pair' && s.fuse === 'late' ? 0.5 : Stat.mean(CLIPS1.map((p, i) => +((v[i] > 0.5) === !!truth1(s.ask, p)))); };
+Kit.add({
+  id: 'match', tab: 'One map', title: 'One map for words and pictures',
+  intro: 'You see a cup, you hear the word "cup", and you think of the same thing. How can a computer do that? It draws one big map and puts pictures and words that belong together at the same place. Then a word can find a photo, even one that nobody has ever labelled.',
+  state: { ask: 'any', fuse: 'late', turn: 50, steps: 0, heat: 0, lead: 2, crowd: 1, exam: 'one', me: [0.5, 1], gap: 1, label: 'bare', blur: 0.8, top: 1, sloppy: 6, sees: 'bag', T: [[1, 0.5], [-0.5, 1], [0.2, -1]], i2: [1, 0.4], cold: 3, p2: [0.5, 1], n2: [1.5, -1], m: 1, l1: [1, 0.5], l2: [0.5, 1.5] },
+  steps: [
+    { name: 'Eyes and ears', title: 'When should they talk to each other?', mode: '2d', r: 2.3, c: [0, 0.1], bare: true,
+      text: 'Each dot is a short film. To the right the <b>mouth</b> is open wide, at the top the <b>sound</b> is loud. "Is somebody talking?" is easy: eyes and ears can answer on their own, and you take the average at the end. Now ask: "Does this voice <b>belong</b> to these lips?" For that they must be compared <b>early</b>.',
+      draw: s => { const f = guess1(s); return [field('f', p => f(p), { r: 2.3, c: [0, 0.1] }), ...['q', 'k'].map((c, k) => dots('d' + k, CLIPS1.filter(p => truth1(s.ask, p) === k), c, { size: 5 })), path('x', [[-2, 0], [2, 0]], 'soft', { w: 1.2 }), path('y', [[0, -2], [0, 2]], 'soft', { w: 1.2 }), tag('tx', 2.05, -0.2, 'mouth open', { size: 13, align: 'right' }), tag('ty', 0.1, 2.1, 'loud', { size: 13, align: 'left' })]; },
+      rows: s => [['Films judged right', right1(s) * 100, { max: 100, col: 'k' }]], worked: s => (s.ask === 'any' ? 'Orange dots: somebody talks.' : 'Orange dots: voice and lips belong together.'),
+      more: 'Joining the raw signals is called <b>early fusion</b>, joining the finished answers <b>late fusion</b>. Late fusion is cheap, and you can use two models that exist already. But an open mouth alone says nothing about whose voice it is, and neither does a loud sound. Most models today meet in the <b>middle</b>: each sense has its own network first, and then they look at each other through attention.',
+      controls: [{ type: 'choice', key: 'ask', label: 'Question', options: [['any', 'Is somebody talking?'], ['pair', 'Is it this voice?']] }, { type: 'choice', key: 'fuse', label: 'Join them', options: [['late', 'At the end'], ['early', 'Early']] }],
+      try: { say: 'answer the harder question, "Is it this voice?", for all films.', show: { ask: 'pair', fuse: 'early' }, ok: s => s.ask === 'pair' && right1(s) > 0.99, won: 'Joined at the end, you could only toss a coin.' } },
+  ],
+  lab: {
+    html: `<div class="split"><div><h2>Be the training</h2><p>Five pictures and five words lie on a round map. <b>Drag</b> them so that each picture lies on its word, with the pairs as far from each other as possible. The mistake is the same one that CLIP uses. How low can you get?</p><p><button id="nudge13" class="solid">Let the computer go on</button> <button id="mix13" class="quiet">Shuffle</button></p><div id="score13" style="margin-top:14px"></div><p id="tell13" aria-live="polite"></p></div>
+      <div><canvas id="ring13" style="aspect-ratio:1;max-width:520px;margin:auto;cursor:grab" role="img" aria-label="A ring with five pictures and five words that you can drag"></canvas></div></div>`,
+    mount() {
+      const E = easel($('ring13')), names = SIX.slice(0, 5), start = [20, 300, 160, 95, 230, 200, 60, 330, 130, 270].map(d => d * Math.PI / 180); let at = start.slice(), held = -1, timer = 0, W = 0, H = 0;
+      const pt = i => { const r = i < 5 ? 0.4 : 0.27; return [0.5 + r * Math.cos(at[i]), 0.5 - r * Math.sin(at[i])]; }, arrows = k => names.map((_, i) => [Math.cos(at[k + i]), Math.sin(at[k + i])]), loss = () => Multi.pairLoss(Multi.table(arrows(0), arrows(5)), 0.2);
+      function draw() { [W, H] = E.begin(); if (!W) return; const R = r => { E.c.beginPath(); E.c.arc(W / 2, H / 2, r * W, 0, 7); E.c.strokeStyle = E.hue('soft'); E.c.globalAlpha = 0.4; E.c.lineWidth = 1; E.c.stroke(); E.c.globalAlpha = 1; }; R(0.4); R(0.27);
+        names.forEach((k, i) => { const a = pt(i), b = pt(i + 5); E.line([[a[0] * W, a[1] * H], [b[0] * W, b[1] * H]], E.hue('v'), 1.5, [4, 5]); });
+        names.forEach((k, i) => { const [x, y] = pt(i), A = Multi.thing(k), s = W * 0.1 / A.length; E.c.fillStyle = E.hue(held === i ? 'k' : 'ink'); A.forEach((r, p) => r.forEach((v, q) => { if (v > 0.4) E.c.fillRect(x * W - W * 0.05 + q * s, y * H - W * 0.05 + p * s, s + 0.4, s + 0.4); })); const [u, w] = pt(i + 5); E.text(k, u * W, w * H, E.hue(held === i + 5 ? 'k' : 'q'), 'center'); }); }
+      const tell = note => { const l = loss(), S = Multi.table(arrows(0), arrows(5)), n = S.filter((q, i) => Learn.best(q) === i).length; $('score13').innerHTML = `<div class="row"><span>Mistake</span><span class="bar"><b style="left:0;width:${Math.min(100, l / 6 * 100)}%;background:var(--v)"></b></span><span>${n2(l)}</span></div><div class="row"><span>Pictures matched</span><span></span><span>${n} of 5</span></div>`; $('tell13').textContent = note || (l < 0.1 ? 'Excellent. Every pair together, and all of them spread evenly.' : l < 0.35 ? 'Very good. Spread the pairs a little more evenly.' : n === 5 ? 'All matched. Now move the pairs further apart.' : 'Bring a picture and its word to the same direction.'); };
+      const all = note => { draw(); tell(note); }, stop = () => { clearInterval(timer); timer = 0; };
+      const go = () => { if (!$('ring13')) return stop(); const G = at.map((a, i) => { const h = 1e-4; at[i] = a + h; const u = loss(); at[i] = a - h; const d = loss(); at[i] = a; return (u - d) / (2 * h); }); const l = V.len(G); if (l < 0.004) { stop(); return all(); } at = at.map((a, i) => a - Math.min(0.06, 0.12 * l) / Math.max(l, 1e-9) * G[i]); all('Every point feels a pull from its partner and a push from the others.'); };
+      $('nudge13').onclick = () => { stop(); window.clearInterval(window.ring13t); let n = 0; timer = window.ring13t = setInterval(() => { if (++n > 260) { stop(); return all(); } go(); }, 30); };
+      $('mix13').onclick = () => { stop(); at = at.map(() => Math.random() * TAU); all(); };
+      const cv = $('ring13'); cv.onpointerdown = e => { stop(); const p = E.at(e); let d = 0.11; held = -1; at.forEach((_, i) => { const q = V.len(V.sub(pt(i), p)); if (q < d) { d = q; held = i; } }); if (held >= 0) cv.setPointerCapture(e.pointerId); all(); }; cv.onpointermove = e => { if (held < 0) return; const [x, y] = E.at(e); at[held] = Math.atan2(0.5 - y, x - 0.5); all(); }; cv.onpointerup = cv.onpointercancel = () => { held = -1; draw(); };
+      all(); return () => { if ($('ring13')) draw(); };
+    } },
+  builder: {
+    inputs: { T: { name: 'Captions', cls: 'k', about: 'Three captions as arrows, one in each row.', get: s => s.T }, i: { name: 'Photo', cls: 'q', about: 'One photo as an arrow.', get: s => s.i2 }, c: { name: 'Sharpness', about: 'One divided by the temperature.', get: s => s.cold }, p: { name: 'To the right one', cls: 'q', about: 'The way from the photo to its own caption.', get: s => s.p2 }, n: { name: 'To the wrong one', cls: 'k', about: 'The way from the photo to a wrong caption.', get: s => s.n2 }, m: { name: 'Margin', cls: 'v', about: 'By how much the right one has to be nearer.', get: s => s.m },
+      a: { name: 'Label one', cls: 'k', about: '"a photo of a crane" as an arrow.', get: s => s.l1 }, b: { name: 'Label two', cls: 'v', about: '"a drawing of a crane" as an arrow.', get: s => s.l2 }, h: { name: 'One half', about: 'The number 0.5.', get: () => 0.5 } },
+    vary: ['T', 'i2', 'cold', 'p2', 'n2', 'm', 'l1', 'l2'], blocks: ['matmul', 'scale', 'softmax', 'dot', 'sub', 'add', 'relu'],
+    tasks: [
+      { name: 'Which caption fits?', say: 'Compare the photo with all captions, sharpen the result, and turn it into shares.', goal: s => Learn.softmax(M.mul(s.T, s.i2).map(v => s.cold * v)), recipe: { d: ['matmul', 'T', 'i'], z: ['scale', 'c', 'd'], p: ['softmax', 'z'], o: ['out', 'p'] }, remove: ['z'], done: 'One row of the big table. CLIP does this for every photo and every caption of the pile.' },
+    ] },
+  code: s => `import numpy as np
+rng = np.random.default_rng(3)
+
+# six things, seen by a "camera" (10 numbers) and by a "writer" (7 numbers)
+n, heat, rate = 6, 0.1, 0.12
+things = rng.normal(size=(n, 4)); things /= np.linalg.norm(things, axis=1, keepdims=True)
+P, Q = rng.normal(size=(4, 10)), rng.normal(size=(4, 7))
+look = lambda R: things @ R + 0.35 * rng.normal(size=(n, R.shape[1]))
+unit = lambda v: v / np.linalg.norm(v, axis=1, keepdims=True)
+
+def softmax(z):
+    e = np.exp(z - z.max(1, keepdims=True))
+    return e / e.sum(1, keepdims=True)
+
+def loss(S):
+    row, col = softmax(S / heat), softmax(S.T / heat)
+    return -(np.log(np.diag(row)).mean() + np.log(np.diag(col)).mean()) / 2
+
+A, B = 0.15 * rng.normal(size=(10, 4)), 0.15 * rng.normal(size=(7, 4))
+test_x, test_y = look(P), look(Q)
+for step in range(${Math.max(40, Math.round(within(s.steps, 0, 120)))} + 1):
+    if step % 20 == 0:
+        S = unit(test_x @ A) @ unit(test_y @ B).T
+        print("step %3d: loss %.2f, %d of 6 photos matched" % (step, loss(S), (S.argmax(1) == np.arange(n)).sum()))
+    x, y = look(P), look(Q)
+    a, b = x @ A, y @ B
+    u, v = unit(a), unit(b)
+    S = u @ v.T
+    G = (softmax(S / heat) + softmax(S.T / heat).T - 2 * np.eye(n)) / (2 * n * heat)
+    gu, gv = G @ v, G.T @ u                                    # slopes for the unit arrows
+    ga = (gu - (gu * u).sum(1, keepdims=True) * u) / np.linalg.norm(a, axis=1, keepdims=True)
+    gb = (gv - (gv * v).sum(1, keepdims=True) * v) / np.linalg.norm(b, axis=1, keepdims=True)
+    A -= rate * x.T @ ga
+    B -= rate * y.T @ gb
+
+# the temperature decides how much a small lead counts
+alike = np.array([[0.31, 0.27, 0.23, 0.12, 0.06, 0.02]])
+for heat_ in sorted({1.0, 0.07, ${n2(10 ** within(s.heat, -2, 0), 3)}}):
+    print("temperature %.3f: the right caption gets %.0f%%" % (heat_, 100 * softmax(alike / heat_)[0, 0]))`,
+  about: '<p>The topics follow the original: early, late and middle fusion, one shared map, contrastive learning with CLIP and SigLIP, the temperature, the triplet loss, zero-shot sorting, search with Recall@K, sound and picture, and word order. The lips and the voice, the crane, the fish in the cup, the ring you can arrange and the block builder are additions.</p>',
+});
+}
