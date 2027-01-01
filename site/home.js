@@ -169,6 +169,12 @@
       return { items: [{ id: 'lines', type: 'segs', pts: E.flatMap(([a, b]) => [P[a], P[b]]), col: 'soft', w: 2.5 }, { id: 'mine', type: 'segs', pts: mine.flatMap(([a, b]) => [P[a], P[b]]), col: 'k', w: 4 }, ...P.slice(1).map((p, i) => ({ id: 'd' + i, type: 'dots', pts: [p], col: D[i + 1] === 1 ? 'k' : D[i + 1] === 2 ? 'v' : 'q', size: Math.max(6, 14 - 2 * D[i + 1]) })), { id: 'me', type: 'dots', pts: [w], col: 'ink', size: 11, grab: 'me' }],
         view: { mode: '2d', bare: true, r: 2.5, c: [0, 0] }, text: `Drag yourself. You know ${mine.length}, and your news reaches all in ${far} ${far === 1 ? 'round' : 'rounds'}.` };
     }),
+    'chapter-16/': box => scene(box, { at: [0.55, -1.2] }, ({ at }) => {
+      // Eight lamps, each worth twice as much as the next one, write the number under the point.
+      const x = Math.max(-2.55, Math.min(2.55, at[0])), n = Math.round((x + 2.55) / 5.1 * 255), lamps = Array.from({ length: 8 }, (_, i) => ({ p: [-2.45 + 0.7 * i, 0.75], worth: 2 ** (7 - i), on: Math.floor(n / 2 ** (7 - i)) % 2 }));
+      return { items: [...lamps.flatMap(({ p, worth, on }, i) => [{ id: 'l' + i, type: 'dots', pts: [p], col: on ? 'k' : 'soft', size: on ? 15 : 11, alpha: on ? 1 : 0.35 }, { id: 'b' + i, type: 'text', pts: [p], text: String(on), col: on ? 'card' : 'ink', size: 15 }, { id: 'w' + i, type: 'text', pts: [[p[0], 1.45]], text: String(worth), col: 'soft', size: 13 }]), { id: 'line', type: 'path', pts: [[-2.55, -1.2], [2.55, -1.2]], col: 'soft', w: 2.5 }, { id: 'n', type: 'text', pts: [[x, -0.55]], text: String(n), col: 'ink', size: 24 }, { id: 'at', type: 'dots', pts: [[x, -1.2]], col: 'q', size: 10, grab: 'at' }],
+        view: { mode: '2d', bare: true, r: 2.5, c: [0, 0] }, text: `Drag the point. ${n} is ${lamps.filter(l => l.on).map(l => l.worth).join(' + ') || 'no lamp at all'}.` };
+    }),
     'chapter-07/': box => {
       // King minus man plus woman: the same step, taken from another word.
       scene(box, { man: [-1.5, -1], king: [-1, 1], woman: [1, -1.5] }, ({ man, king, woman }) => {
