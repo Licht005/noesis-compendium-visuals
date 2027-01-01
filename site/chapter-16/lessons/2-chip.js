@@ -14,6 +14,8 @@ const code7 = n => [['set', 'A', 0], ['set', 'B', n], ['add', 'A', 'B'], ['sub',
 const l8 = s => { const T = Chip.line(6, { together: s.how8 === 'belt', hand: s.hand8 === 'hand' }); return { T, all: T[5][4] + 1 }; }, STAGE8 = [['fetch', 'q'], ['decode', 'soft'], ['work', 'k'], ['memory', 'v'], ['write', 'ink']];
 // Step 9: does the program jump back (1) or not (0)?
 const WAY9 = { loop: Sig.make(30, i => +(i % 5 < 4)), flip: Sig.make(30, i => +(i % 2 === 0)), dice: (() => { const r = Stat.rng(12); return Sig.make(30, () => +(r() < 0.5)); })() }, g9 = s => { const L = WAY9[s.way9] || WAY9.loop, H = Chip.guess(L, s.rule9), ok = H.reduce((a, b) => a + b, 0); return { L, H, ok, miss: 30 - ok }; };
+// Step 10: the same small job, "add 5 to a number in memory", in three languages of chips.
+const CHIP10 = { x86: ['x86', ['add dword ptr [rdi], 5'], 3, 'Intel and AMD', 'PCs and most servers'], arm: ['ARM', ['ldr w1, [x0]', 'add w1, w1, #5', 'str w1, [x0]'], 12, 'Arm, for a licence fee', 'phones, Macs, some servers'], risc: ['RISC-V', ['lw a1, 0(a0)', 'addi a1, a1, 5', 'sw a1, 0(a0)'], 12, 'nobody, it is open', 'small devices, AI chips'] }, c10 = s => CHIP10[s.chip10] || CHIP10.x86;
 
 Kit.add({
   id: 'chip', tab: 'The chip', title: 'From a switch to a processor',
@@ -84,6 +86,13 @@ Kit.add({
       more: 'This is <b>branch prediction</b>. "Stubborn" changes its mind only after two surprises in a row, so one odd case does not confuse it. "Remembers the pattern" looks up what came last time after the same two steps. Good chips are right in more than 95 of 100 cases. Against pure chance nothing helps.',
       controls: [{ type: 'choice', key: 'way9', label: 'The program', options: [['loop', 'Repeats five times'], ['flip', 'Every other time'], ['dice', 'By chance']] }, { type: 'choice', key: 'rule9', label: 'The guess', options: [['yes', 'Always jump'], ['last', 'Same as last time'], ['two', 'Stubborn'], ['past', 'Remembers the pattern']] }],
       try: { say: 'take the program that jumps every other time, and guess right in more than 90 of 100 cases.', show: { way9: 'flip', rule9: 'past' }, ok: s => s.way9 === 'flip' && g9(s).ok > 27, won: 'The simple rules fail at the simplest pattern. "Same as last time" is wrong nearly always.' } },
+    { name: 'Three languages of chips', title: 'One big word or three small ones', mode: 'grid',
+      text: 'Every family of chips has its own list of commands. The job here: <b>add 5 to a number in memory</b>. One family has a clever command that does it all. The others first <b>load</b> the number, then add, then <b>store</b> it. Small steps of equal length are easier for an assembly line.',
+      table: s => { const q = c10(s); return { w: 8.6, h: 5.2, items: [note('t', 0, 0.1, 'The program for ' + q[0], { w: 8.6 }), ...[0, 1, 2].map(i => cell('l' + i, 0.6, 1.1 + 1.25 * i, q[1][i] || '', { w: 7.4, h: 1.1, tone: q[1][i] ? 'k' : undefined, dim: !q[1][i] }))] }; },
+      rows: s => { const q = c10(s); return [['Length', `${q[2]} bytes`], ['Owned by', `<b>${q[3]}</b>`], ['Found in', q[4]]]; },
+      more: 'The list of commands is called the <b>instruction set</b>. Many clever commands: <b>CISC</b>. Few simple ones: <b>RISC</b>. Today the border is blurred, because x86 chips cut their long commands into small ones inside. RISC-V also has short forms for common commands, and with them this program needs only 6 bytes.',
+      controls: [{ type: 'choice', key: 'chip10', label: 'Chip', options: Object.entries(CHIP10).map(([k, v]) => [k, v[0]]) }],
+      try: { say: 'you want to build your own chip without asking anybody. Which one do you take?', show: { chip10: 'risc' }, ok: s => s.chip10 === 'risc', won: 'Its rules are free for everybody, like Linux. Many makers of AI chips use it for the control part.' } },
   ],
   lab: {
     html: `<div class="split"><div><h2>Write a program</h2><p>Your processor can only add, subtract 1 and jump. Put lines together so that <b>C</b> ends with the right number for <b>every</b> A and B. C starts at 0.</p><div class="pick"><span>Task</span><div id="task16"><button data-k="0">A plus B</button><button data-k="1">A times B</button><button data-k="2">A times B, plus B</button></div></div><div class="pick"><span>Add a line</span><div id="lines16"></div></div><p id="say16" aria-live="polite"></p><p><button id="less16" class="quiet">Remove the last line</button> <button id="step16" class="quiet">One step</button> <button id="test16" class="solid">Test it</button></p></div>
