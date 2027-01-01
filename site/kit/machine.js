@@ -44,6 +44,20 @@ const Chip = {
     return { c, ram, n, talk };
   },
 
+  // Who gets the processor in every tick. jobs: [arrives at, length]. rule: 'first', 'short', 'left' (least work left, may interrupt) or 'turns' with a slice of q ticks.
+  plan(jobs, rule, q = 1) {
+    const left = jobs.map(j => j[1]), end = jobs.map(() => 0), first = jobs.map(() => -1), run = [], line = []; let now = -1, used = 0;
+    for (let t = 0; left.some(v => v > 0) && t < 999; t++) {
+      jobs.forEach((j, i) => { if (j[0] === t) line.push(i); });
+      if (now >= 0 && (left[now] === 0 || (rule === 'turns' && used >= q) || rule === 'left')) { if (left[now] > 0) line.push(now); now = -1; }
+      if (now < 0 && line.length) { const key = i => (rule === 'short' ? jobs[i][1] : rule === 'left' ? left[i] : 0), k = line.reduce((b, i, n) => (key(i) < key(line[b]) ? n : b), 0); now = line.splice(k, 1)[0]; used = 0; }
+      run.push(now); if (now >= 0) { if (first[now] < 0) first[now] = t; left[now]--; used++; end[now] = t + 1; }
+    }
+    const wait = jobs.map((j, i) => end[i] - j[0] - j[1]); return { run, end, wait, first: first.map((f, i) => f - jobs[i][0]), mean: wait.reduce((a, b) => a + b, 0) / jobs.length };
+  },
+  // The fair way of Linux: whoever has the least weighted time goes next.
+  fair(weights, ticks) { const v = weights.map(() => 0), got = weights.map(() => 0), run = []; for (let t = 0; t < ticks; t++) { const i = v.reduce((b, x, k) => (x < v[b] - 1e-9 ? k : b), 0); v[i] += 1 / weights[i]; got[i]++; run.push(i); } return { v, got, run }; },
+
   // The shortest round trip through up to eleven places (Held and Karp).
   tour(P) {
     const n = P.length, d = P.map(p => P.map(q => Math.hypot(p[0] - q[0], p[1] - q[1]))); if (n < 3) return { way: P.map((_, i) => i), long: n === 2 ? 2 * d[0][1] : 0 };
