@@ -6,6 +6,8 @@ const JOIN1 = { and: ['and', (p, q) => p && q], or: ['or', (p, q) => p || q], xo
 const mine2 = s => CASES.map(([p, q]) => { const a = s.left2 === 'not' ? !p : !!p, b = s.right2 === 'not' ? !q : !!q; return +(s.join2 === 'and' ? a && b : a || b); }), goal2 = CASES.map(([p, q]) => +!(p && q)), off2 = s => mine2(s).filter((v, i) => v !== goal2[i]).length;
 // Step 3: who likes whom. Row likes column.
 const NAMES3 = ['Ama', 'Ben', 'Cem', 'Dia', 'Eli'], likes3 = s => s.like3.map(r => r.map(Chip.bit)), each3 = A => A.every(r => r.some(v => v)), star3 = A => A[0].some((_, j) => A.every(r => r[j]));
+// Step 4: ten dominoes with one wider gap after the fifth.
+const fall4 = s => { const g = within(s.gap4, 0.3, 1.5), X = Sig.make(10, i => -2.6 + 0.42 * i + (i > 4 ? g - 0.42 : 0)); return { g, X, n: s.push4 !== 'yes' ? 0 : g < 0.9 ? 10 : 5 }; };
 // Step 6: birthdays by month.
 const group6 = Stat.keep((n, k) => { const r = Stat.rng(40 + k), C = Array(12).fill(0), M = Sig.make(n, () => { const m = Math.floor(12 * r()); return [m, C[m]++]; }); return { M, top: Math.max(...C) }; }), g6 = s => group6(whole(s.people6, 2, 24), whole(s.mix6, 0, 9));
 // Step 7: the house that you draw without lifting the pen. The walk is kept as letters.
@@ -48,6 +50,13 @@ Kit.add({
       rows: s => { const A = likes3(s); return [['Everybody likes somebody', `<b>${yes(each3(A))}</b>`], ['Somebody is liked by all', `<b>${yes(star3(A))}</b>`]]; },
       more: 'In books "for all" is written ∀ and "there is" is written ∃. The first sentence is ∀x ∃y, the second ∃y ∀x. To say that one of them is wrong, swap the word: "not everybody passed" means "there is somebody who failed".',
       try: { say: 'make the first sentence true and keep the second one false.', show: { like3: [[1, 0, 0, 0, 0], [0, 1, 0, 0, 0], [0, 0, 1, 0, 0], [0, 0, 0, 1, 0], [0, 0, 0, 0, 1]] }, ok: s => { const A = likes3(s); return each3(A) && !star3(A); }, won: 'Everybody has a favourite, but there is no star.' } },
+    { name: 'Dominoes', title: 'Prove it for all at once', ...DESK,
+      text: 'How can you be sure of something for <b>endlessly many</b> numbers? You cannot check them all. Think of dominoes. If the <b>first</b> one falls, and <b>each one</b> knocks over the next, then all of them fall. You need both. Push, and close the gap.',
+      draw: s => { const q = fall4(s); return [segs('f', [[-3.1, 1.5], [3.1, 1.5]], 'soft', { w: 3 }), ...q.X.map((x, i) => { const last = i === q.n - 1, lean = i < q.n ? (last ? 1.52 : i === 4 && q.g > 0.5 ? Math.PI / 2 - Math.acos(Math.min(1, q.g / 1.05)) * 0.9 : 1.0) : 0; return segs('d' + i, [[x, 1.56], [x + Math.sin(lean), 1.56 + Math.cos(lean)]], i < q.n ? 'k' : 'q', { w: 9 }); }), tag('t', q.X[0], 1.15, '1', { size: 15 }), tag('u', q.X[9], 1.15, '10', { size: 15 })]; },
+      rows: s => [['First one falls', yes(s.push4 === 'yes')], ['Each knocks over the next', yes(fall4(s).g < 0.9)], ['Fallen', fall4(s).n, { max: 10, col: 'k' }]],
+      more: 'This way to prove things is called <b>induction</b>. First: it holds for 1. Second: <i>if</i> it holds for some number k, then it also holds for k + 1. A program that calls itself works the same way. The simplest case is the first domino, the call is the push to the next.',
+      controls: [{ type: 'choice', key: 'push4', label: 'Push the first one', options: [['no', 'No'], ['yes', 'Yes']] }, { key: 'gap4', label: 'Gap in the middle', min: 0.3, max: 1.5, step: 0.1 }],
+      try: { say: 'make all ten fall.', show: { push4: 'yes', gap4: 0.5 }, ok: s => fall4(s).n === 10, won: 'With ten thousand dominoes you would have to do exactly the same two things.' } },
   ],
   lab: {
     html: `<div class="split"><div><h2>The shortest round trip</h2><p>A parcel has to go to every place and back home. <b>Tap the dots</b> in the order you want to travel. For nine places there are 20,160 different round trips. Can you find the best one by eye?</p><div class="row pair"><span>Your trip</span><span class="n" id="mine16"></span></div><div class="row pair"><span>Best trip</span><span class="n" id="best16"></span></div><p id="note16" aria-live="polite"></p><p><button id="undo16" class="quiet">One back</button> <button id="greedy16" class="quiet">Always to the nearest</button> <button id="show16" class="quiet">Show the best</button> <button id="new16" class="solid">New map</button></p></div>
