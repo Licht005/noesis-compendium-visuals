@@ -114,6 +114,7 @@ Kit.add({
     tasks: [
       { name: 'Not', say: 'Build Not from one Nand: give it the same wire twice.', goal: () => [1, 1, 0, 0], recipe: { n: ['nand', 'a', 'a'], o: ['out', 'n'] }, remove: ['n'], done: 'If both inputs are the same wire, "not both" is simply "not".' },
       { name: 'And', say: 'Build And. A Nand is already "not and", so turn it around once more.', goal: () => [0, 0, 0, 1], recipe: { m: ['nand', 'a', 'b'], n: ['nand', 'm', 'm'], o: ['out', 'n'] }, remove: ['n'], done: 'Two times not is nothing.' },
+      { name: 'Or', say: 'Build Or from three Nands. First turn A and B around.', goal: () => [0, 1, 1, 1], recipe: { x: ['nand', 'a', 'a'], y: ['nand', 'b', 'b'], z: ['nand', 'x', 'y'], o: ['out', 'z'] }, remove: ['y', 'z'], done: 'De Morgan again: not both off means at least one on.' },
     ] },
   code: s => `import numpy as np
 
