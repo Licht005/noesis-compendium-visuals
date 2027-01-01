@@ -1,0 +1,98 @@
+{
+// Steps 1 and 2: a few sums, their pieces, their tree and their steps.
+const SUM1 = { a: '3 + y * 2', b: '(3 + y) * 2', c: '9 - y - 1', d: '9 - (y - 1)' }, calc1 = Object.fromEntries(Object.entries(SUM1).map(([k, t]) => { const list = Chip.pieces(t), tree = Chip.tree(list); return [k, { t, list, tree, steps: Chip.steps(tree) }]; })), g1 = s => calc1[s.sum1] || calc1.a, worth = (e, y) => ('num' in e ? e.num : e.name ? y : Chip.DO[e.op](worth(e.a, y), worth(e.b, y)));
+// Draws a tree: signs above, numbers below. f gives the value of every node, in the same order as layout().
+const values1 = (e, y) => { const out = [], go = e => { if (e.op) { go(e.a); out.push(worth(e, y)); go(e.b); } else out.push(worth(e, y)); }; go(e); return out; };
+const t2 = s => { const q = g1(s), y = whole(s.y1, 0, 9), R = Chip.exec(q.steps, { y }), t = whole(s.tick2, 0, 5); return { ...q, y, t, pile: t ? R.log[t - 1] : [], out: R.out }; };
+// Step 3: what the translator may tidy up.
+const tidy3 = s => { const [a, b, c] = s.tidy3.map(Chip.bit), L = a && b && c ? ['return n + 86400'] : [a ? 'day = 86400' : 'day = 60 * 60 * 24', ...(b ? [] : ['if 1 > 2: print("never")']), c ? 'x = n' : 'x = n * 1', 'return x + day']; return { a, b, c, L, ops: 1 + 2 * (1 - a) + (1 - b) + (1 - c) }; };
+// Step 4: nanoseconds until n rounds are done.
+const WAY4 = { read: ['the reader', 'q', n => 100 * n], mix: ['the watcher', 'k', n => (n <= 100 ? 100 * n : 15000 + 1.5 * (n - 100))], all: ['the translator', 'v', n => 20000 + n] }, t4 = s => { const k = within(s.runs4, 0, 6), n = Math.round(10 ** k), T = Object.values(WAY4).map(w => w[2](n)), low = Math.min(...T), best = T.filter(v => v === low).length > 1 ? 'tie' : Object.keys(WAY4)[T.indexOf(low)]; return { k, n, T, best }; }, long4 = t => (t < 1000 ? `${n2(t)} nanoseconds` : t < 1e6 ? `${n2(t / 1000, 1)} microseconds` : `${n2(t / 1e6, 1)} milliseconds`);
+// Step 5: "3" + 5 in three languages.
+const SAY5 = { py: ['Python', 'result = "3" + 5', r => (r ? ['', 'stops with an error', 'v'] : ['', 'nobody notices', undefined])], js: ['JavaScript', 'let result = "3" + 5;', r => (r ? ['', 'gives "35"', 'k'] : ['', 'nobody notices', undefined])], rs: ['Rust', 'let result = "3" + 5;', () => ['refuses to start', '', 'v']] }, l5 = s => { const k = SAY5[s.lang5] ? s.lang5 : 'py', r = s.reach5 !== 'no', [before, during, tone] = SAY5[k][2](r); return { k, r, before, during, tone }; };
+// Step 6: f(n) = n × f(n − 1), one plate for every call.
+const pile6 = s => { const n = whole(s.fac6, 1, 7), t = Math.min(whole(s.tick6, 0, 14), 2 * n), up = t <= n, high = up ? t : 2 * n - t, fac = k => (k < 2 ? 1 : k * fac(k - 1)), back = up ? null : fac(t - n); return { n, t, up, high, back, out: fac(n), end: t === 2 * n }; };
+// Step 7: two names hold things, and things hold things.
+const PLACE7 = [[-0.5, 3.7], [1.2, 3.7], [-0.5, 1.9], [1.1, 1.2], [1.6, 2.5]], HOLD7 = [[0, 1], [2, 3], [3, 4], [4, 2]], m7 = s => { const roots = [...(s.x7 === 'off' ? [] : [0]), ...(s.z7 === 'off' ? [] : [2])], live = Chip.reach(5, HOLD7, roots), c = Chip.counted(5, HOLD7, roots), left = s.clean7 === 'walk' ? live : c.left; return { roots, live, left, count: c.count, lost: left.filter((v, i) => v && !live[i]).length }; };
+// Step 8: one list, two names.
+const SECOND8 = { move: 'let b = a;', look: 'let b = &a;', copy: 'let b = a.clone();' }, THIRD8 = { a: ['println!("{:?}", a);'], b: ['println!("{:?}", b);'], push: ['a.push(4);', 'println!("{:?}", b);'] }, o8 = s => { const x = SECOND8[s.take8] ? s.take8 : 'move', y = THIRD8[s.use8] ? s.use8 : 'a', bad = x === 'move' && y !== 'b' ? 'a is empty, b took the list' : x === 'look' && y === 'push' ? 'a may not change while b looks at it' : ''; return { x, y, bad, lists: x === 'copy' ? 2 : 1 }; };
+const LANE9 = { 1: 'one by one', 4: 'NEON in phones', 8: 'AVX2 in PCs', 16: 'AVX-512 in servers' }, w9 = s => { const n = whole(s.many9, 1, 32), w = LANE9[s.wide9] ? +s.wide9 : 1, full = Math.floor(n / w), rest = n - full * w, mask = s.rest9 === 'mask'; return { n, w, full, rest, mask, all: full + (mask ? +(rest > 0) : rest), at: i => (i < full * w ? Math.floor(i / w) : mask ? full : full + i - full * w) }; };
+// Step 10: 24 additions, each needs four ticks, and one can start in every tick.
+const add10 = s => { const k = whole(s.sums10, 1, 8), end = Array(k).fill(0), L = []; let t = 0; for (let i = 0; i < 24; i++) { const a = Math.max(t, end[i % k]); L.push([i % k, a]); end[i % k] = a + 4; t = a + 1; } return { k, L, all: Math.max(...end) }; };
+const A11 = [[1, 2, 0, 1], [0, 1, 3, 0], [2, 0, 1, 1], [1, 1, 0, 2]], B11 = [[2, 1, 0, 1], [1, 0, 2, 0], [0, 3, 1, 1], [1, 1, 0, 2]], t11 = s => { const per = { one: 1, row: 4, tile: 16 }[s.tool11] || 1, t = Math.min(whole(s.go11, 0, 64), 64 / per), done = t * per, C = A11.map((r, i) => B11[0].map((_, j) => r.reduce((v, x, k) => v + (k * 16 + i * 4 + j < done ? x * B11[k][j] : 0), 0))); return { per, t, done, C, k: Math.min(3, Math.floor(Math.max(0, done - 1) / 16)) }; };
+const c12 = s => { const n = within(s.params12, 0.1, 4), b = [32, 16, 8, 4].includes(+s.bits12) ? +s.bits12 : 32, mb = n * b / 8; return { n, b, mb, fits: mb <= 1 + 1e-9 }; };
+const plain = text => text.replace('*', '×').replace(' - ', ' − ').replace(' - ', ' − ');
+
+Kit.add({
+  id: 'speak', tab: 'Your words', title: 'From your words to the chip',
+  intro: 'You write "3 + y * 2". The chip only knows switches. What happens in between? Here you follow one line of code all the way down: through the translator, the types and the memory, into wide chips that do sixteen sums at once, and into a brain the size of a coin.',
+  state: { sum1: 'a', y1: 5, tick2: 0, tidy3: [0, 0, 0], runs4: 1, lang5: 'py', reach5: 'yes', fac6: 4, tick6: 0, x7: 'on', z7: 'on', clean7: 'count', take8: 'move', use8: 'a', wide9: '1', rest9: 'one', many9: 19, sums10: 1, tool11: 'one', go11: 8, params12: 2, bits12: '32', av: [1, 2, 3, 4], bv: [2, 0, 1, 1], cv: [1, 1, 1, 1] },
+  steps: [
+    { name: 'Words become a tree', title: 'What belongs together?', ...DESK,
+      text: 'The translator first cuts your line into <b>pieces</b>. Then it asks what belongs <b>together</b>. Times comes before plus, brackets come before everything. The answer is a <b>tree</b>: the numbers hang at the bottom, and every sign waits for its two children. The brackets are gone. They are in the shape now.',
+      draw: s => { const q = g1(s), y = whole(s.y1, 0, 9), L = Chip.layout(q.tree), val = values1(q.tree, y), X = n => (n.x - (L.wide - 1) / 2) * 1.5, Y = n => 3.25 - 1.15 * n.d, W = q.list.length * 0.62; return [...q.list.flatMap((p, i) => { const x = -W / 2 + 0.62 * (i + 0.5); return [slab('p' + i, [x - 0.27, x + 0.27, 4.1, 4.62], p.t === 'sign' ? 'k' : p.t === 'bracket' ? 'v' : 'q', { alpha: 1.8 }), tag('pt' + i, x, 4.35, plain(p.s).replace('-', '−'), { col: 'ink', size: 17 })]; }), ...L.N.flatMap((n, i) => (n.kids || []).map((c, k) => segs(`l${i}${k}`, [[X(n), Y(n)], [X(c), Y(c)]], 'soft', { w: 3 }))), ...L.N.flatMap((n, i) => [dots('d' + i, [[X(n), Y(n)]], n.op ? 'k' : 'q', { size: 21 }), tag('t' + i, X(n), Y(n), n.text.replace('*', '×').replace('-', '−'), { col: 'card', size: 19 }), ...(n.op ? [tag('v' + i, X(n) + 0.52, Y(n) + 0.2, '= ' + n2(val[i]), { align: 'left', col: 'ink', size: 15 })] : [])])]; },
+      rows: s => { const q = g1(s); return [['Pieces', q.list.length], ['Result', `<b>${n2(worth(q.tree, whole(s.y1, 0, 9)))}</b>`]]; },
+      more: 'Cutting into pieces is called <b>lexing</b>, building the tree is <b>parsing</b>. This is where you get the message about a missing bracket. The tree is not only a drawing, the translator really keeps it in memory. After that come the checks of the types, then the tidying up, then the commands for the chip.',
+      controls: [{ type: 'choice', key: 'sum1', label: 'You write', options: Object.entries(SUM1).map(([k, t]) => [k, plain(t)]) }, { key: 'y1', label: 'y', min: 0, max: 9, step: 1 }],
+      try: { say: 'keep y at 5 and find the line that gives 16.', show: { sum1: 'b', y1: 5 }, ok: s => whole(s.y1, 0, 9) === 5 && worth(g1(s).tree, 5) === 16, won: 'The brackets moved the plus to the bottom, so it is done first.' } },
+  ],
+  lab: {
+    html: `<div class="split"><div><h2>Your own compiler</h2><p>Type a sum with numbers, brackets, + − * / and <b>x</b>. Your compiler cuts it, builds the tree and writes the steps, while you type. Make a mistake on purpose and read what it says.</p><label>Your line <input id="line16" type="text" value="(x + 2) * 3 - 8 / 4" maxlength="40" spellcheck="false" autocomplete="off" style="display:block;width:100%;font:500 20px 'DM Mono',monospace;height:48px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:inherit;padding:0 14px;margin-top:6px"></label><label>x <input type="range" id="x16" min="-10" max="10" step="1" value="4"> <output id="xsay16"></output></label><div class="pick"><span>Tidy up first</span><div id="fold16"><button data-k="0">No</button><button data-k="1">Yes</button></div></div><div class="row pair"><span>Result</span><span class="n" id="out16"></span></div><div class="row pair"><span>Steps</span><span class="n" id="count16"></span></div><p id="oops16" aria-live="polite"></p></div>
+      <div><canvas id="tree16" style="aspect-ratio:1.45;background:var(--card);border:1px solid var(--line)" role="img" aria-label="The tree of your line"></canvas><p id="code16" style="font:15px/1.7 'DM Mono',monospace;margin-top:12px"></p></div></div>`,
+    mount() {
+      const E = easel($('tree16')); let fold = 0, tree = null;
+      const draw = () => { const [w, h] = E.begin(); if (!w) return; if (!tree) { E.text('No tree yet.', w / 2, h / 2, E.hue('soft'), 'center'); return; } const L = Chip.layout(tree), sx = Math.min(74, (w - 50) / Math.max(1, L.wide - 1)), sy = Math.min(70, (h - 60) / Math.max(1, L.deep)), at = n => [w / 2 + (n.x - (L.wide - 1) / 2) * sx, 30 + n.d * sy], r = Math.max(10, Math.min(19, sx * 0.45, sy * 0.42)); L.N.forEach(n => (n.kids || []).forEach(c => E.line([at(n), at(c)], E.hue('soft'), 2.5))); L.N.forEach(n => { const p = at(n); E.dot(p, r, E.hue(n.op ? 'k' : 'q')); E.c.font = `600 ${n.text.length > 3 ? 11 : 15}px "Hanken Grotesk",sans-serif`; E.text(n.text.replace('*', '×').replace('-', '−'), p[0], p[1] + 1, E.hue('card'), 'center'); }); };
+      const tell = () => { const x = +$('x16').value; $('xsay16').textContent = n2(x); [...$('fold16').children].forEach((b, i) => b.setAttribute('aria-pressed', i === fold)); tree = null; $('code16').textContent = ''; $('count16').textContent = '0'; $('out16').textContent = 'none yet'; try { tree = Chip.tree(Chip.pieces($('line16').value)); if (fold) tree = Chip.fold(tree); const S = Chip.steps(tree); $('count16').textContent = S.length; $('code16').innerHTML = S.map(([a, b]) => `<span style="display:inline-block;margin:0 6px 6px 0;padding:1px 9px;border-radius:8px;border:1px solid var(--line)">${a === 'push' || a === 'load' ? `${a} ${esc(typeof b === 'number' ? n2(b) : b)}` : a}</span>`).join(''); const v = Chip.exec(S, { x }).out; $('out16').innerHTML = `<b>${Math.abs(v) >= 1e9 ? v.toExponential(3) : n2(v, 4)}</b>`; $('oops16').textContent = 'It works. Change something!'; } catch (e) { $('oops16').textContent = e.message; } draw(); };
+      $('line16').oninput = tell; $('x16').oninput = tell; $('fold16').onclick = e => { const b = e.target.closest('button'); if (b) { fold = +b.dataset.k; tell(); } };
+      tell(); return () => { if ($('tree16')) draw(); };
+    } },
+  builder: {
+    inputs: { a: { name: 'a', cls: 'q', about: 'Four numbers in one wide register.', get: s => s.av }, b: { name: 'b', cls: 'k', about: 'Four more numbers.', get: s => s.bv }, c: { name: 'c', cls: 'v', about: 'Four running sums.', get: s => s.cv } },
+    vary: ['av', 'bv', 'cv'], blocks: ['entries', 'add', 'sum', 'sub', 'relu'],
+    tasks: [
+      { name: 'Multiply and add', say: 'Multiply a and b number by number, and add c. All four places at once.', goal: s => s.av.map((v, i) => v * s.bv[i] + s.cv[i]), recipe: { m: ['entries', 'a', 'b'], p: ['add', 'm', 'c'], o: ['out', 'p'] }, remove: ['p'], done: 'Chips have one command for this, FMA. It is the work horse of every neural network.' },
+    ] },
+  code: s => `import ast, dis, numpy as np, time
+
+# 1. the tree and the steps that Python makes of your line
+line = "${g1(s).t}"
+print(ast.dump(ast.parse(line, mode="eval").body))
+dis.dis(compile(line, "", "eval"))
+print(line, "=", eval(line, {"y": ${whole(s.y1, 0, 9)}}))
+
+# 2. a word and a number
+try:
+    print("3" + 5)
+except TypeError as e:
+    print("Python says:", e)
+
+# 3. a circle that counting cannot clean up
+import gc, weakref
+class Thing: pass
+a, b = Thing(), Thing()
+a.friend, b.friend = b, a
+watch = weakref.ref(a)
+gc.disable()
+del a, b
+print("still there:", watch() is not None)
+gc.collect()
+print("after the walk:", watch() is not None)
+gc.enable()
+
+# 4. one by one, or with wide commands
+x = np.random.default_rng(0).random(300_000)
+t = time.perf_counter(); slow = sum(v * v for v in x); one = time.perf_counter() - t
+t = time.perf_counter(); fast = x @ x; two = time.perf_counter() - t
+print("the same:", np.isclose(slow, fast), " faster:", one > two)
+
+# 5. tables in four tiles
+A = np.array(${py(A11)})
+B = np.array(${py(B11)})
+C = sum(np.outer(A[:, k], B[k]) for k in range(4))
+print("same as A @ B:", np.array_equal(C, A @ B))
+
+# 6. does it fit on the chip?
+print("%.2f MB" % (${n2(c12(s).n)} * ${c12(s).b} / 8))`,
+  about: '<p>The topics follow the original: lexing, parsing, tidying up, interpreters, compilers and JIT, types, stack and heap, cleaning up memory, ownership in Rust, NEON, AVX, AMX and SME, RISC-V and TinyML. The tree of your line, the pile, the three helpers, the recipe, the plates, the circle of rubbish, the lent book, the tiles and your own compiler are additions.</p>',
+});
+}
