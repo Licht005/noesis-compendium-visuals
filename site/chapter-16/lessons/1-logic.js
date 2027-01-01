@@ -134,6 +134,7 @@ Kit.add({
     tasks: [
       { name: 'If p, then q', say: 'Build a promise: it is broken only if p is 1 and q is 0. Use Not and Or.', goal: () => [1, 1, 0, 1], recipe: { n: ['not', 'p'], r: ['or', 'n', 'q'], o: ['out', 'r'] }, remove: ['n'], done: 'Either p did not happen, or q did.' },
       { name: 'Not both', say: 'Build "not both", with Not and Or only.', goal: () => [1, 1, 1, 0], recipe: { a: ['not', 'p'], b: ['not', 'q'], r: ['or', 'a', 'b'], o: ['out', 'r'] }, remove: ['r'], must: { ok: u => !u.includes('nand') && !u.includes('and'), say: 'Right answer. Now do it without And and Nand.' }, done: 'The law from step 2, as a circuit.' },
+      { name: 'Exactly one', say: 'The result is 1 if exactly one of the two is 1. At least one, but not both.', goal: () => [0, 1, 1, 0], recipe: { a: ['or', 'p', 'q'], b: ['nand', 'p', 'q'], c: ['and', 'a', 'b'], o: ['out', 'c'] }, remove: ['c'], done: 'This gate is called XOR. You will need it to add numbers.' },
     ] },
   code: s => `import itertools
 
