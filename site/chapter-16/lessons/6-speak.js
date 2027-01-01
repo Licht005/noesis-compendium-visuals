@@ -129,6 +129,7 @@ Kit.add({
     tasks: [
       { name: 'Multiply and add', say: 'Multiply a and b number by number, and add c. All four places at once.', goal: s => s.av.map((v, i) => v * s.bv[i] + s.cv[i]), recipe: { m: ['entries', 'a', 'b'], p: ['add', 'm', 'c'], o: ['out', 'p'] }, remove: ['p'], done: 'Chips have one command for this, FMA. It is the work horse of every neural network.' },
       { name: 'Dot product', say: 'Multiply number by number, then add up the four places.', goal: s => V.dot(s.av, s.bv), recipe: { m: ['entries', 'a', 'b'], p: ['sum', 'm'], o: ['out', 'p'] }, remove: ['m', 'p'], done: 'Adding up across the register is the awkward part, so it is done only once at the end.' },
+      { name: 'No if, please', say: 'Subtract c from a, and turn everything below zero into zero.', goal: s => s.av.map((v, i) => Math.max(0, v - s.cv[i])), recipe: { m: ['sub', 'a', 'c'], p: ['relu', 'm'], o: ['out', 'p'] }, remove: ['p'], done: 'Four decisions without a single jump, so there is nothing to guess.' },
     ] },
   code: s => `import ast, dis, numpy as np, time
 
