@@ -58,6 +58,21 @@ const Chip = {
   // The fair way of Linux: whoever has the least weighted time goes next.
   fair(weights, ticks) { const v = weights.map(() => 0), got = weights.map(() => 0), run = []; for (let t = 0; t < ticks; t++) { const i = v.reduce((b, x, k) => (x < v[b] - 1e-9 ? k : b), 0); v[i] += 1 / weights[i]; got[i]++; run.push(i); } return { v, got, run }; },
 
+  // Two threads add 1 to the same number in three moves: read, add, write. order is a text such as ABABAB.
+  race(order, start = 5) { let box = start; const own = { A: null, B: null }, at = { A: 0, B: 0 }, log = []; for (const t of order) { const k = at[t]++; if (k === 0) own[t] = box; else if (k === 1) own[t]++; else if (k === 2) box = own[t]; else continue; log.push({ t, k, own: { ...own }, box }); } return { log, box, at, own }; },
+  // Five people, five spoons. rule: 'left' takes the left one first, 'odd' lets the last one start with the right, 'four' lets only four reach out.
+  dinner(rule, rounds) {
+    const n = 5, spoon = Array(n).fill(-1), P = Array.from({ length: n }, () => ({ eat: 0, rest: 0, meals: 0 })), log = [], snap = stuck => log.push({ spoon: spoon.slice(), eat: P.map(p => p.eat > 0), meals: P.map(p => p.meals), stuck }); snap(false);
+    for (let t = 0; t < rounds; t++) { let moved = false; for (let i = 0; i < n; i++) { const p = P[i], L = i, R = (i + 1) % n, [a, b] = rule === 'odd' && i === n - 1 ? [R, L] : [L, R];
+      if (p.eat) { moved = true; if (--p.eat === 0) { p.meals++; p.rest = 1; spoon[L] = spoon[R] = -1; } } else if (p.rest) { p.rest--; moved = true; }
+      else if (spoon[a] !== i) { if (spoon[a] < 0 && (rule !== 'four' || new Set(spoon.filter(v => v >= 0)).size < n - 1)) { spoon[a] = i; moved = true; } } else if (spoon[b] < 0) { spoon[b] = i; p.eat = 2; moved = true; } } snap(!moved); }
+    return log;
+  },
+  // Is there a circle in "holds the first and waits for the second"?
+  circle(pairs) { const go = (k, seen) => seen.includes(k) || pairs.some(([a, b]) => a === k && go(b, [...seen, k])); return pairs.some(([a]) => go(a, [])); },
+  // How much faster n cores are, if a share of the work cannot be split: with the same work, and with work that grows along.
+  amdahl: (slow, n) => 1 / (slow + (1 - slow) / n), gustafson: (slow, n) => slow + (1 - slow) * n,
+
   // The shortest round trip through up to eleven places (Held and Karp).
   tour(P) {
     const n = P.length, d = P.map(p => P.map(q => Math.hypot(p[0] - q[0], p[1] - q[1]))); if (n < 3) return { way: P.map((_, i) => i), long: n === 2 ? 2 * d[0][1] : 0 };
