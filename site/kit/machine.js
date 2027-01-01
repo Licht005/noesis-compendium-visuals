@@ -73,6 +73,21 @@ const Chip = {
   // How much faster n cores are, if a share of the work cannot be split: with the same work, and with work that grows along.
   amdahl: (slow, n) => 1 / (slow + (1 - slow) / n), gustafson: (slow, n) => slow + (1 - slow) * n,
 
+  // A small language for sums: text to pieces, pieces to a tree, tree to steps for a pile, steps to a number. Mistakes are told in plain words.
+  pieces(text) { const out = []; let i = 0; while (i < text.length) { const c = text[i]; if (/\s/.test(c)) { i++; continue; } const m = /^(\d+(\.\d+)?|[a-z]+|[-+*/()])/i.exec(text.slice(i)); if (!m) throw Error(`I do not know the sign "${c}".`); out.push({ t: /\d/.test(c) ? 'number' : /[a-z]/i.test(c) ? 'name' : c === '(' || c === ')' ? 'bracket' : 'sign', s: m[0] }); i += m[0].length; } return out; },
+  tree(list) {
+    let i = 0; const is = (...s) => list[i] && s.includes(list[i].s), need = what => Error(`${list[i] ? `Before "${list[i].s}"` : 'At the end'} I expected ${what}.`);
+    const one = () => { const p = list[i]; if (!p) throw need('a number'); if (is('-')) { i++; return { op: '-', a: { num: 0 }, b: one() }; } if (is('(')) { i++; const e = sum(); if (!is(')')) throw need('a closing bracket'); i++; return e; } if (p.t === 'number') { i++; return { num: +p.s }; } if (p.t === 'name') { i++; return { name: p.s }; } throw need('a number'); };
+    const many = (next, ...signs) => { let a = next(); while (is(...signs)) { const op = list[i++].s; a = { op, a, b: next() }; } return a; }, product = () => many(one, '*', '/'), sum = () => many(product, '+', '-');
+    if (!list.length) throw Error('Type something first.'); const e = sum(); if (i < list.length) throw need('a sign such as +'); return e;
+  },
+  DO: { '+': (a, b) => a + b, '-': (a, b) => a - b, '*': (a, b) => a * b, '/': (a, b) => { if (!b) throw Error('That would divide by zero.'); return a / b; } },
+  // Work out at once what needs no name.
+  fold(e) { if (!e.op) return e; const a = Chip.fold(e.a), b = Chip.fold(e.b); return 'num' in a && 'num' in b && !(e.op === '/' && !b.num) ? { num: Chip.DO[e.op](a.num, b.num) } : { op: e.op, a, b }; },
+  steps: e => (e.op ? [...Chip.steps(e.a), ...Chip.steps(e.b), [{ '+': 'add', '-': 'subtract', '*': 'multiply', '/': 'divide' }[e.op], e.op]] : 'num' in e ? [['push', e.num]] : [['load', e.name]]),
+  exec(steps, names = {}) { const pile = [], log = []; for (const [what, x] of steps) { if (what === 'push') pile.push(x); else if (what === 'load') { if (!(x in names)) throw Error(`I do not know "${x}". Use x.`); pile.push(names[x]); } else { const b = pile.pop(), a = pile.pop(); pile.push(Chip.DO[x](a, b)); } log.push(pile.slice()); } return { log, out: pile[0] }; },
+  // Places for a tree: leaves side by side, every parent above the middle of its two children.
+  layout(e) { const N = []; let x = 0; const go = (e, d) => { const me = { d, text: e.op || ('num' in e ? n2(e.num) : e.name), op: !!e.op }; if (e.op) { const a = go(e.a, d + 1); N.push(me); const b = go(e.b, d + 1); me.x = (a.x + b.x) / 2; me.kids = [a, b]; } else { me.x = x++; N.push(me); } return me; }; go(e, 0); return { N, wide: x, deep: Math.max(...N.map(n => n.d)) }; },
   // The shortest round trip through up to eleven places (Held and Karp).
   tour(P) {
     const n = P.length, d = P.map(p => P.map(q => Math.hypot(p[0] - q[0], p[1] - q[1]))); if (n < 3) return { way: P.map((_, i) => i), long: n === 2 ? 2 * d[0][1] : 0 };
