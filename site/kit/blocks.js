@@ -48,6 +48,10 @@ const BLOCKS = {
   det: { name: 'Determinant', ins: [''], about: 'How much the matrix scales area or volume.', run([a]) { needSquare(a); return M.det(a); } },
   trace: { name: 'Trace', ins: [''], about: 'Adds up the diagonal.', run([a]) { needSquare(a); return M.trace(a); } },
   diagonal: { name: 'Make diagonal', ins: [''], about: 'Puts a vector on the diagonal of a matrix, with zeros around it.', run([a]) { needVec(a); return M.diag(a); } },
+  and: { name: 'And', ins: ['A', 'B'], about: 'Gives 1 if both are 1.', run: both((x, y) => +(x > 0.5 && y > 0.5)) },
+  or: { name: 'Or', ins: ['A', 'B'], about: 'Gives 1 if at least one is 1.', run: both((x, y) => +(x > 0.5 || y > 0.5)) },
+  nand: { name: 'Nand', ins: ['A', 'B'], about: 'Gives 0 only if both are 1. Every other gate can be built from it.', run: both((x, y) => +!(x > 0.5 && y > 0.5)) },
+  not: { name: 'Not', ins: [''], about: 'Turns 1 into 0 and 0 into 1.', run: each(x => +!(x > 0.5)) },
   out: { name: 'Result', ins: [''], end: true, about: 'What your circuit gives.', run: ([a]) => a },
 };
 // Work out every block. `inputs` maps an input block's type, such as "in:u", to its value.
