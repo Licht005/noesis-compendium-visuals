@@ -88,6 +88,10 @@ const Chip = {
   exec(steps, names = {}) { const pile = [], log = []; for (const [what, x] of steps) { if (what === 'push') pile.push(x); else if (what === 'load') { if (!(x in names)) throw Error(`I do not know "${x}". Use x.`); pile.push(names[x]); } else { const b = pile.pop(), a = pile.pop(); pile.push(Chip.DO[x](a, b)); } log.push(pile.slice()); } return { log, out: pile[0] }; },
   // Places for a tree: leaves side by side, every parent above the middle of its two children.
   layout(e) { const N = []; let x = 0; const go = (e, d) => { const me = { d, text: e.op || ('num' in e ? n2(e.num) : e.name), op: !!e.op }; if (e.op) { const a = go(e.a, d + 1); N.push(me); const b = go(e.b, d + 1); me.x = (a.x + b.x) / 2; me.kids = [a, b]; } else { me.x = x++; N.push(me); } return me; }; go(e, 0); return { N, wide: x, deep: Math.max(...N.map(n => n.d)) }; },
+  // What can still be reached from the roots along the arrows, and how many arrows point at each thing.
+  reach(n, links, roots) { const on = Array(n).fill(false), go = i => { if (!on[i]) { on[i] = true; links.forEach(([a, b]) => { if (a === i) go(b); }); } }; roots.forEach(go); return on; },
+  counted(n, links, roots) { const gone = Array(n).fill(false), C = () => Array.from({ length: n }, (_, i) => roots.filter(r => r === i).length + links.filter(([a, b]) => b === i && !gone[a]).length); for (let k = 0; k <= n; k++) { const c = C(); c.forEach((v, i) => { if (!v) gone[i] = true; }); } return { left: gone.map(g => !g), count: C() }; },
+
   // The shortest round trip through up to eleven places (Held and Karp).
   tour(P) {
     const n = P.length, d = P.map(p => P.map(q => Math.hypot(p[0] - q[0], p[1] - q[1]))); if (n < 3) return { way: P.map((_, i) => i), long: n === 2 ? 2 * d[0][1] : 0 };
