@@ -1,0 +1,91 @@
+{
+const JOBS1 = [['film', 9, 'q'], ['mail', 4, 'k'], ['photo', 2, 'v'], ['click', 1, 'ink']], RULES1 = { first: 'First come, first served', turns: 'Take turns', short: 'Shortest first' }, p1 = s => Chip.plan(JOBS1.map(j => [0, j[1]]), RULES1[s.rule1] ? s.rule1 : 'first');
+// Step 2: eight programs, one millisecond lost at every change.
+const q2 = s => { const q = whole(s.slice2, 1, 40); return { q, last: 7 * (q + 1), lost: 100 / (q + 1) }; };
+const f3 = s => { const w = whole(s.weight3, 1, 4), t = whole(s.time3, 0, 40); return { w, t, ...Chip.fair([1, w, 1], t) }; };
+// Step 4: from one state to the next. The story is kept as letters.
+const PLACE4 = { new: ['new', [-2.55, 3.9]], ready: ['ready', [-1.5, 2.3]], run: ['running', [1.5, 2.3]], wait: ['waiting', [0, 0.75]], end: ['finished', [2.55, 3.9]] }, MOVE4 = { l: ['new', 'ready', 'Joins the line'], p: ['ready', 'run', 'Gets the processor'], t: ['run', 'ready', 'Its time is up'], f: ['run', 'wait', 'Needs a file'], h: ['wait', 'ready', 'The file is here'], e: ['run', 'end', 'Is done'] }, life4 = s => { let at = 'new'; for (const c of s.life4) if (MOVE4[c]?.[0] === at) at = MOVE4[c][1]; return at; };
+// Step 6: a thousand small questions to the kernel, so many per trip.
+const b6 = s => { const k = whole(s.pack6, 1, 100), trips = Math.ceil(1000 / k); return { k, trips, time: trips * 1 + 1000 * 0.05 }; };
+// Step 7: which names a file has: a is letter.txt, b is copy.txt.
+const names7 = s => ['a', 'b'].filter(c => s.names7.includes(c));
+// Step 8: saving a file is three writes. With a diary the plan is written down first.
+const PLAN8 = { no: ['wait for the disk', 'write the data', 'still writing', 'write the card', 'still writing', 'write the name'], yes: ['write the plan into the diary', 'mark the plan as complete', 'write the data', 'write the card', 'write the name', 'cross out the plan'] }, d8 = s => { const k = s.diary8 === 'yes' ? 'yes' : 'no', t = whole(s.cut8, 0, 6); return { k, t, after: k === 'no' ? (t < 2 ? 'old' : t < 6 ? 'broken' : 'new') : t < 2 ? 'old' : 'new' }; }, AFTER8 = { old: 'the old version, whole', new: 'the new version, whole', broken: 'a damaged file' };
+const perm9 = s => s.perm9.map(r => r.map(Chip.bit)), mode9 = P => P.map(r => 4 * r[0] + 2 * r[1] + r[2]).join('');
+// Step 10: twelve parts of a letter. Each part has its own luck, and a resent part gets a new one.
+const luck10 = (() => { const r = Stat.rng(8); return Sig.make(12, () => Sig.make(12, () => r())); })(), n10 = s => { const loss = within(s.loss10, 0, 50) / 100, tcp = s.post10 === 'tcp', tries = luck10.map(L => { const k = L.findIndex(v => v >= loss); return k < 0 ? 11 : k; }), got = tries.map(k => (tcp ? k + 1 : +(k === 0))), more = tcp ? Math.max(...tries) : 0; return { tcp, got, n: got.filter(v => v).length, time: 12 + (tcp ? 4 + 4 * more : 0), sent: tcp ? got.reduce((a, b) => a + b, 0) : 12 }; };
+// Step 11: memory in GB. An app needs half a GB, a guest system one GB, the host one GB.
+const h11 = s => { const n = whole(s.apps11, 1, 20), vm = s.house11 !== 'box', each = vm ? 1.5 : 0.5; return { n, vm, each, all: 1 + n * each }; };
+
+Kit.add({
+  id: 'boss', tab: 'The system', title: 'The one who shares everything out',
+  intro: 'There are hundreds of programs running on your computer, but only a few cores. All want memory, files and the network. Somebody has to decide who gets what, and make sure that nobody steals from the neighbours. This somebody is the operating system.',
+  state: { rule1: 'first', slice2: 30, weight3: 1, time3: 12, life4: '', forks5: 1, pack6: 1, names7: 'a', diary8: 'no', cut8: 3, perm9: [[1, 1, 1], [1, 1, 1], [1, 1, 1]], post10: 'udp', loss10: 20, house11: 'vm', apps11: 4, slice: 9, change: 1, others: 7, weights: [1, 2, 1], mine: 2 },
+  steps: [
+    { name: 'Who goes first?', title: 'One desk, four customers', ...DESK,
+      text: 'A film export needs 9 ticks, a mail 4, a photo 2, your mouse click 1. They arrive in this order, and there is only <b>one</b> processor. First come, first served sounds fair. But your click waits for the whole film! Try the other rules and look at the <b>average</b> wait.',
+      draw: s => { const q = p1(s), w = 5.1 / 16, X = t => -2.15 + w * t, y = i => 4 - 0.85 * i; return [...JOBS1.flatMap(([t, , col], i) => [tag('n' + i, -2.3, y(i), t, { align: 'right', size: 15 }), path('l' + i, [[X(0), y(i)], [X(q.end[i]), y(i)]], 'soft', { w: 1.6, dash: [3, 6] })]), ...q.run.map((j, t) => slab('r' + t, [X(t) + 0.012, X(t + 1) - 0.012, y(j) - 0.27, y(j) + 0.27], JOBS1[j][2], { alpha: 3 })), segs('b', [[X(0), 0.8], [X(16), 0.8]], 'soft', { w: 1.5 }), ...[0, 4, 8, 12, 16].map(t => tag('t' + t, X(t), 0.5, String(t), { size: 13 }))]; },
+      rows: s => { const q = p1(s); return [['Average wait', q.mean, { max: 9, col: 'v' }], ['The click is done after', `${q.end[3]} ${q.end[3] === 1 ? 'tick' : 'ticks'}`]]; },
+      more: 'If a long job blocks all the short ones behind it, this is the <b>convoy effect</b>. "Shortest first" always gives the smallest average, and you can prove it. But in real life nobody knows beforehand how long a job will take. And if new short jobs keep coming, the film <b>never</b> gets its turn. That is called <b>starvation</b>.',
+      controls: [{ type: 'choice', key: 'rule1', label: 'Rule', options: Object.entries(RULES1) }],
+      try: { say: 'bring the average wait below 3 ticks.', show: { rule1: 'short' }, ok: s => p1(s).mean < 3, won: 'The film waits 7 ticks longer, and the three others save much more.' } },
+  ],
+  lab: {
+    html: `<div class="split"><div><h2>You are the boss</h2><p>Jobs arrive, and you have one processor. In every tick, <b>tap the job</b> that may run. You can change your mind at any time. Keep the average wait as short as you can, then compare with the rules.</p><div class="row pair"><span>Time</span><span class="n" id="clock16"></span></div><div class="row pair"><span>Average wait so far</span><span class="n" id="wait16"></span></div><p id="word16" aria-live="polite"></p><p><button id="back16" class="quiet">One back</button> <button id="jobs16" class="solid">New jobs</button></p></div>
+      <div><div class="pick"><span>Jobs</span><div id="pick16" style="display:grid"></div></div><canvas id="plan16" style="height:230px;margin-top:14px;background:var(--card);border:1px solid var(--line)" role="img" aria-label="Who ran when"></canvas></div></div>`,
+    mount() {
+      const E = easel($('plan16')), COL = ['q', 'k', 'v', 'ink', 'soft']; let seed = 2, J, run;
+      const left = i => J[i][1] - run.filter(x => x === i).length, here = i => J[i][0] <= run.length, done = () => J.every((_, i) => !left(i)), idle = () => { while (!done() && !J.some((_, i) => here(i) && left(i))) run.push(-1); };
+      const fresh = () => { const r = Stat.rng(seed); J = Sig.make(5, i => [i ? Math.floor(1 + 9 * r()) : 0, 1 + Math.floor(5 * r())]).sort((a, b) => a[0] - b[0]); run = []; idle(); };
+      const waits = () => J.map((j, i) => { const end = left(i) ? run.length : run.lastIndexOf(i) + 1; return Math.max(0, end - j[0] - (j[1] - left(i))); });
+      const draw = () => { const [w, h] = E.begin(); if (!w) return; const all = Math.max(J.reduce((s, j) => s + j[1], 0), ...J.map(j => j[0] + 1)) + 3, X = t => 36 + (w - 46) * t / all, y = i => 24 + (h - 48) * i / 4; J.forEach((j, i) => { E.text('ABCDE'[i], 14, y(i), E.hue('soft')); E.line([[X(j[0]), y(i) - 12], [X(j[0]), y(i) + 12]], E.hue('soft'), 2); }); run.forEach((i, t) => { if (i >= 0) { E.c.fillStyle = E.hue(COL[i]); E.c.fillRect(X(t) + 1, y(i) - 12, X(1) - X(0) - 2, 24); } }); E.line([[X(run.length), 6], [X(run.length), h - 6]], E.hue('ink'), 1.5, [4, 4]); };
+      const tell = () => { const m = Stat.mean(waits()); $('clock16').textContent = `${run.length} ${run.length === 1 ? 'tick' : 'ticks'}`; $('wait16').textContent = `${n2(m)} ${m === 1 ? 'tick' : 'ticks'}`; $('pick16').innerHTML = J.map((j, i) => `<button data-k="${i}"${here(i) && left(i) ? '' : ' disabled'}>${'ABCDE'[i]}: ${!here(i) ? `comes at ${j[0]}` : left(i) ? `${left(i)} to do` : 'done'}</button>`).join(''); const p = k => n2(Chip.plan(J, k).mean); $('word16').textContent = done() ? `Finished! First come, first served: ${p('first')}. Taking turns: ${p('turns')}. Least work left: ${p('left')}. ${m <= Chip.plan(J, 'left').mean + 1e-9 ? 'You are as good as the best rule.' : 'Can you beat yourself?'}` : 'Tap a job to let it run for one tick.'; $('back16').disabled = !run.some(i => i >= 0); draw(); };
+      $('pick16').onclick = e => { const b = e.target.closest('button'); if (b && !b.disabled) { run.push(+b.dataset.k); idle(); tell(); } }; $('back16').onclick = () => { while (run.length && run.at(-1) < 0) run.pop(); run.pop(); idle(); tell(); }; $('jobs16').onclick = () => { seed++; fresh(); tell(); };
+      fresh(); tell(); return () => { if ($('plan16')) draw(); };
+    } },
+  builder: {
+    inputs: { q: { name: 'Slice', cls: 'q', about: 'How long a program may run in one go.', get: s => s.slice }, c: { name: 'Change', cls: 'v', about: 'What a change to the next program costs.', get: s => s.change }, n: { name: 'Others', cls: 'k', about: 'How many programs are in front of you.', get: s => s.others }, w: { name: 'Weights', cls: 'k', about: 'How important the three programs are.', get: s => s.weights }, m: { name: 'Mine', cls: 'q', about: 'The weight of my program.', get: s => s.mine } },
+    vary: ['slice', 'change', 'others', 'weights', 'mine'], blocks: ['add', 'times', 'divide', 'sum', 'sub'],
+    tasks: [
+      { name: 'How long do I wait?', say: 'Add slice and change, and multiply by the number of others.', goal: s => s.others * (s.slice + s.change), recipe: { a: ['add', 'q', 'c'], b: ['times', 'n', 'a'], r: ['out', 'b'] }, remove: ['b'], done: 'Seven others, ten milliseconds each: 70 milliseconds.' },
+    ] },
+  code: s => `from collections import deque
+
+# 1. three rules for the same jobs
+jobs = ${py(JOBS1.map(j => j[1]))}
+def turns(jobs, slice_):
+    line, t, end = deque(enumerate(jobs)), 0, [0] * len(jobs)
+    while line:
+        i, left = line.popleft()
+        run = min(slice_, left)
+        t += run
+        if left > run: line.append((i, left - run))
+        else: end[i] = t
+    return sum(e - j for e, j in zip(end, jobs)) / len(jobs)
+print("first come:", turns(jobs, 99), " shortest:", turns(sorted(jobs), 99), " turns:", turns(jobs, 1))
+
+# 2. the fair clock
+weight, clock, got = [1, ${f3(s).w}, 1], [0.0] * 3, [0] * 3
+for _ in range(${f3(s).t}):
+    i = min(range(3), key=lambda k: round(clock[k], 9))
+    clock[i] += 1 / weight[i]
+    got[i] += 1
+print("ticks:", got)
+
+# 3. walks to the counter
+print("walks:", -(-1000 // ${b6(s).k}))
+
+# 4. two names for one file
+import os, tempfile
+with tempfile.TemporaryDirectory() as d:
+    a, b = os.path.join(d, "letter.txt"), os.path.join(d, "copy.txt")
+    open(a, "w").write("Dear Ama")
+    os.link(a, b)
+    print("names:", os.stat(a).st_nlink)
+    os.remove(a)
+    print("still there:", open(b).read())
+    os.chmod(b, 0o${mode9(perm9(s))})
+    print("switches:", oct(os.stat(b).st_mode)[-3:])`,
+  about: '<p>The topics follow the original: processes, threads, scheduling, system calls, io_uring and eBPF, file systems, permissions, the network, virtual machines and containers. The four customers, the slices, the clocks, the life of a program, the copies, the counter, the file with two names, the power cut, the postcards and the game in which you are the boss are additions.</p>',
+});
+}
