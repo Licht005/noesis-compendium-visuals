@@ -5,6 +5,7 @@ const q2 = s => { const q = whole(s.slice2, 1, 40); return { q, last: 7 * (q + 1
 const f3 = s => { const w = whole(s.weight3, 1, 4), t = whole(s.time3, 0, 40); return { w, t, ...Chip.fair([1, w, 1], t) }; };
 // Step 4: from one state to the next. The story is kept as letters.
 const PLACE4 = { new: ['new', [-2.55, 3.9]], ready: ['ready', [-1.5, 2.3]], run: ['running', [1.5, 2.3]], wait: ['waiting', [0, 0.75]], end: ['finished', [2.55, 3.9]] }, MOVE4 = { l: ['new', 'ready', 'Joins the line'], p: ['ready', 'run', 'Gets the processor'], t: ['run', 'ready', 'Its time is up'], f: ['run', 'wait', 'Needs a file'], h: ['wait', 'ready', 'The file is here'], e: ['run', 'end', 'Is done'] }, life4 = s => { let at = 'new'; for (const c of s.life4) if (MOVE4[c]?.[0] === at) at = MOVE4[c][1]; return at; };
+const n5 = s => whole(s.forks5, 0, 5);
 // Step 6: a thousand small questions to the kernel, so many per trip.
 const b6 = s => { const k = whole(s.pack6, 1, 100), trips = Math.ceil(1000 / k); return { k, trips, time: trips * 1 + 1000 * 0.05 }; };
 // Step 7: which names a file has: a is letter.txt, b is copy.txt.
@@ -50,6 +51,13 @@ Kit.add({
       more: 'When the system takes the processor away, it stores everything the program had in its registers in a record, the <b>process control block</b>. Later it puts all of it back, and the program does not notice a thing. A <b>thread</b> is a lighter kind: several threads share the memory of one process.',
       controls: [{ type: 'choice', key: 'life4', label: 'What happens next?', now: () => '', options: Object.entries(MOVE4).map(([k, v]) => [k, v[2]]), run: (s, c) => (MOVE4[c]?.[0] === life4(s) ? { life4: (s.life4 + c).slice(-60) } : null) }, { type: 'button', label: 'A new program', run: () => ({ life4: '' }) }],
       try: { say: 'lead it to the end. On the way it should be interrupted once and wait for a file once.', show: { life4: 'lptpfhpe' }, ok: s => life4(s) === 'end' && s.life4.includes('t') && s.life4.includes('f'), won: 'After waiting it does not run at once. It goes back into the line.' } },
+    { name: 'Copy yourself', title: 'How a program makes another one', mode: 'grid',
+      text: 'On Linux and the Mac a program starts another one in a strange way: it makes a <b>copy of itself</b>. The command is called <b>fork</b>. From then on there are two, and <b>both</b> go on with the next line. So what happens with two forks in a row? And how many times does the last line print "hi"?',
+      table: s => { const n = n5(s), all = 2 ** n; return { w: 9.6, h: 7.2, items: [...Sig.make(n, i => cell('f' + i, 0, 0.1 + 1.12 * i, 'fork()', { w: 3.2, h: 1, tone: 'q' })), cell('p', 0, 0.1 + 1.12 * n, 'print("hi")', { w: 3.2, h: 1, tone: 'k' }), ...Sig.make(all, i => cell('h' + i, 4 + 1.38 * (i % 4), 0.1 + 0.88 * Math.floor(i / 4), 'hi', { w: 1.25, h: 0.78, tone: i ? 'k' : 'q' }))] }; },
+      rows: s => [['Processes at the end', 2 ** n5(s), { max: 32, col: 'k' }]], worked: 'The blue one is the first process, the others are its children and grandchildren.',
+      more: 'To run a <i>different</i> program, the copy calls <b>exec</b>, which replaces it with the new one. The memory is not really copied at once. Parent and child share the pages until one of them writes. This is called <b>copy on write</b>.',
+      controls: [{ key: 'forks5', label: 'Forks', min: 0, max: 5, step: 1 }], sweep: { key: 'forks5', path: [0, 5], ms: 5000, whole: true },
+      try: { say: 'print "hi" exactly 16 times.', show: { forks5: 4 }, ok: s => n5(s) === 4, won: 'Every fork doubles. A program that forks for ever brings a computer down within moments.' } },
   ],
   lab: {
     html: `<div class="split"><div><h2>You are the boss</h2><p>Jobs arrive, and you have one processor. In every tick, <b>tap the job</b> that may run. You can change your mind at any time. Keep the average wait as short as you can, then compare with the rules.</p><div class="row pair"><span>Time</span><span class="n" id="clock16"></span></div><div class="row pair"><span>Average wait so far</span><span class="n" id="wait16"></span></div><p id="word16" aria-live="polite"></p><p><button id="back16" class="quiet">One back</button> <button id="jobs16" class="solid">New jobs</button></p></div>
