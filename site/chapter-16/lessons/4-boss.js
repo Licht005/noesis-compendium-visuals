@@ -120,6 +120,7 @@ Kit.add({
     tasks: [
       { name: 'How long do I wait?', say: 'Add slice and change, and multiply by the number of others.', goal: s => s.others * (s.slice + s.change), recipe: { a: ['add', 'q', 'c'], b: ['times', 'n', 'a'], r: ['out', 'b'] }, remove: ['b'], done: 'Seven others, ten milliseconds each: 70 milliseconds.' },
       { name: 'What is lost?', say: 'Divide the cost of a change by slice and change together.', goal: s => s.change / (s.slice + s.change), recipe: { a: ['add', 'q', 'c'], b: ['divide', 'c', 'a'], r: ['out', 'b'] }, remove: ['a'], done: 'One tenth of the time goes into changing.' },
+      { name: 'My fair share', say: 'Divide my weight by the sum of all weights.', goal: s => s.mine / s.weights.reduce((a, b) => a + b, 0), recipe: { a: ['sum', 'w'], b: ['divide', 'm', 'a'], r: ['out', 'b'] }, remove: ['a', 'b'], done: 'Weight 2 of 4 is half of the time.' },
     ] },
   code: s => `from collections import deque
 
