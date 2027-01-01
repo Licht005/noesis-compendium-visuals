@@ -1,0 +1,90 @@
+{
+const yes = v => (v ? 'yes' : 'no'), CASES = [[1, 1], [1, 0], [0, 1], [0, 0]];
+// Step 1: "it rains" joined with "I take an umbrella".
+const JOIN1 = { and: ['and', (p, q) => p && q], or: ['or', (p, q) => p || q], xor: ['either, or', (p, q) => p !== q], if: ['if, then', (p, q) => !p || q], iff: ['exactly when', (p, q) => p === q] }, j1 = s => (JOIN1[s.join1] ? s.join1 : 'and'), truth1 = s => CASES.map(([p, q]) => +!!JOIN1[j1(s)][1](!!p, !!q)), at1 = s => whole(s.row1, 0, 3);
+// Step 2: the learner builds another sentence for "not both".
+const mine2 = s => CASES.map(([p, q]) => { const a = s.left2 === 'not' ? !p : !!p, b = s.right2 === 'not' ? !q : !!q; return +(s.join2 === 'and' ? a && b : a || b); }), goal2 = CASES.map(([p, q]) => +!(p && q)), off2 = s => mine2(s).filter((v, i) => v !== goal2[i]).length;
+// Step 3: who likes whom. Row likes column.
+const NAMES3 = ['Ama', 'Ben', 'Cem', 'Dia', 'Eli'], likes3 = s => s.like3.map(r => r.map(Chip.bit)), each3 = A => A.every(r => r.some(v => v)), star3 = A => A[0].some((_, j) => A.every(r => r[j]));
+// Step 6: birthdays by month.
+const group6 = Stat.keep((n, k) => { const r = Stat.rng(40 + k), C = Array(12).fill(0), M = Sig.make(n, () => { const m = Math.floor(12 * r()); return [m, C[m]++]; }); return { M, top: Math.max(...C) }; }), g6 = s => group6(whole(s.people6, 2, 24), whole(s.mix6, 0, 9));
+// Step 7: the house that you draw without lifting the pen. The walk is kept as letters.
+const HOUSE7 = { A: [-1.4, 0.7], B: [1.4, 0.7], C: [1.4, 2.9], D: [-1.4, 2.9], E: [0, 4.3] }, LINES7 = ['AB', 'BC', 'CD', 'AD', 'AC', 'BD', 'CE', 'DE'], pair7 = (a, b) => [a, b].sort().join(''), done7 = w => w.split('').slice(1).map((c, i) => pair7(w[i], c)), next7 = w => 'ABCDE'.split('').filter(c => !w || (LINES7.includes(pair7(w.at(-1), c)) && !done7(w).includes(pair7(w.at(-1), c))));
+// Step 8: seven countries.
+const MAP8 = ['AAABBBB', 'AACCBBD', 'AECCCDD', 'EEECFFD', 'EEGGFFD', 'GGGGGFF'], LAND8 = 'ABCDEFG', NEAR8 = (() => { const S = new Set(); MAP8.forEach((r, i) => r.split('').forEach((c, j) => { for (const d of [MAP8[i + 1]?.[j], r[j + 1]]) if (d && d !== c) S.add(pair7(c, d)); })); return [...S]; })(), paint8 = s => s.paint8.map(v => whole(v, 0, 3)), clash8 = P => NEAR8.filter(([a, b]) => { const x = P[LAND8.indexOf(a)], y = P[LAND8.indexOf(b)]; return x && x === y; });
+// Step 9: a problem of size 64 is cut into `a` problems of half the size, and again.
+const cut9 = s => { const a = whole(s.parts9, 1, 4), L = Sig.make(7, k => ({ n: a ** k, size: 64 / 2 ** k, work: a ** k * 64 / 2 ** k })); return { a, L, all: L.reduce((t, l) => t + l.work, 0), top: Math.max(...L.map(l => l.work)) }; }, GROW9 = ['', 'like n', 'like n · log n', 'like n to the power 1.58', 'like n · n'];
+// Step 10: halve it if it is even, else three times plus one.
+const hail10 = n => { const out = [n]; while (out.at(-1) !== 1 && out.length < 500) { const x = out.at(-1); out.push(x % 2 ? 3 * x + 1 : x / 2); } return out; }, h10 = s => hail10(whole(s.from10, 2, 60));
+// Step 11: an oracle that claims to know whether a program stops.
+const PROG11 = { ten: ['Count to ten', () => 'stops'], ever: ['Count for ever', () => 'never stops'], other: ['Do the opposite', say => (say === 'stops' ? 'never stops' : 'stops')] }, o11 = s => { const p = PROG11[s.prog11] || PROG11.ten, say = s.say11 === 'never stops' ? 'never stops' : 'stops', does = p[1](say); return { p, say, does, right: say === does }; };
+// Step 12: pick numbers that add up to the target.
+const BAG12 = [19, 34, 8, 27, 41, 12, 5, 22, 38, 16], GOAL12 = 100, pick12 = s => s.pick12.map(Chip.bit), sum12 = P => BAG12.reduce((t, v, i) => t + v * P[i], 0), ANSWER12 = (() => { for (let m = 1; m < 1024; m++) { const P = Chip.bits(m, 10); if (sum12(P) === GOAL12) return P; } })(), WAYS12 = Sig.make(1024, m => +(sum12(Chip.bits(m, 10)) === GOAL12)).reduce((a, b) => a + b, 0);
+
+Kit.add({
+  id: 'logic', tab: 'True or false', title: 'Rules that even a machine can follow',
+  intro: 'A computer does not understand anything. It follows rules, and the rules only know yes and no. That sounds poor, but it is enough to prove things for ever, to find out what is hard, and even to find out what no computer will ever do.',
+  state: { join1: 'and', row1: 0, left2: 'yes', join2: 'and', right2: 'yes', like3: [[0, 1, 0, 0, 0], [0, 0, 0, 0, 0], [1, 0, 0, 0, 0], [0, 0, 0, 0, 0], [0, 1, 0, 0, 0]], push4: 'no', gap4: 1.2, n5: 4, two5: 'one', people6: 5, mix6: 0, walk7: '', paint8: [0, 0, 0, 0, 0, 0, 0], parts9: 3, from10: 6, prog11: 'ten', say11: 'stops', pick12: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0] },
+  steps: [
+    { name: 'A promise', title: 'When is a sentence a lie?', mode: 'grid', hint: 'Tap a row.',
+      text: 'Two facts: <b>it rains</b>, and <b>I take an umbrella</b>. Each is true or false, so there are only four kinds of days. Join the facts with a small word, and every day gets an answer. Now think of a promise: "<b>If</b> it rains, <b>then</b> I take an umbrella." On which day did I lie?',
+      table: s => { const T = truth1(s), r = at1(s); return { w: 8.4, h: 5.6, items: [note('a', 0, 0, 'It rains', { w: 2.6 }), note('b', 2.8, 0, 'Umbrella', { w: 2.6 }), note('c', 5.7, 0, 'Is it true?', { w: 2.6 }), ...CASES.flatMap(([p, q], i) => [[p, 0], [q, 2.8], [T[i], 5.7]].map(([v, x], k) => cell(`c${i}${k}`, x, 1.05 + 1.12 * i, yes(v), { w: 2.6, h: 1, tone: v ? (k === 2 ? 'k' : 'q') : undefined, ring: i === r, tap: true, r: i, say: `Day ${i + 1}` })))] }; },
+      tap: (s, c) => ({ row1: c.r }),
+      rows: s => { const [p, q] = CASES[at1(s)]; return [['This day', `${p ? 'rain' : 'no rain'}, ${q ? 'umbrella' : 'no umbrella'}`], [`With "${JOIN1[j1(s)][0]}"`, `<b>${truth1(s)[at1(s)] ? 'true' : 'false'}</b>`]]; },
+      more: 'Such a list of all cases is a <b>truth table</b>. With n facts it has 2ⁿ rows. On dry days the promise counts as kept, whatever I do. It said nothing about dry days. This is called <b>vacuous truth</b>.',
+      controls: [{ type: 'choice', key: 'join1', label: 'Joined with', options: Object.entries(JOIN1).map(([k, v]) => [k, v[0]]) }],
+      try: { say: 'choose "if, then", and tap the only day on which the promise is broken.', show: { join1: 'if', row1: 1 }, ok: s => j1(s) === 'if' && at1(s) === 1, won: 'Rain and no umbrella. Nothing else breaks it.' } },
+  ],
+  lab: {
+    html: `<div class="split"><div><h2>The shortest round trip</h2><p>A parcel has to go to every place and back home. <b>Tap the dots</b> in the order you want to travel. For nine places there are 20,160 different round trips. Can you find the best one by eye?</p><div class="row pair"><span>Your trip</span><span class="n" id="mine16"></span></div><div class="row pair"><span>Best trip</span><span class="n" id="best16"></span></div><p id="note16" aria-live="polite"></p><p><button id="undo16" class="quiet">One back</button> <button id="greedy16" class="quiet">Always to the nearest</button> <button id="show16" class="quiet">Show the best</button> <button id="new16" class="solid">New map</button></p></div>
+      <canvas id="trip16" style="aspect-ratio:1.15;touch-action:manipulation;background:var(--card);border:1px solid var(--line)" role="img" aria-label="Map with nine places"></canvas></div>`,
+    mount() {
+      const E = easel($('trip16')), C = $('trip16'); let seed = 3, P, best, way = [], shown = false, note = '';
+      const fresh = () => { const r = Stat.rng(seed); P = []; while (P.length < 9) { const p = [0.08 + 0.84 * r(), 0.09 + 0.82 * r()]; if (P.every(q => Math.hypot(p[0] - q[0], p[1] - q[1]) > 0.17)) P.push(p); } best = Chip.tour(P); way = []; shown = false; note = 'Tap a dot to start there.'; }, km = x => `${Math.round(x * 100)} km`, full = () => way.length === P.length;
+      const draw = () => { const [w, h] = E.begin(); if (!w) return; const at = i => [P[i][0] * w, P[i][1] * h], [ck, cq, cv, cc, ci] = ['k', 'q', 'v', 'card', 'ink'].map(E.hue); if (shown) E.line([...best.way, best.way[0]].map(at), cv, 10); if (way.length > 1) E.line([...way, ...(full() ? [way[0]] : [])].map(at), ck, 4); P.forEach((_, i) => { const k = way.indexOf(i), x = at(i); E.dot(x, 15, k < 0 ? cq : k ? ck : ci); if (k >= 0) E.text(String(k + 1), x[0], x[1] + 1, cc, 'center'); }); };
+      const tell = () => { const l = full() ? Chip.around(P, way) : 0; $('mine16').textContent = full() ? km(l) : `${way.length} of 9 places`; $('best16').textContent = full() || shown ? km(best.long) : 'finish yours first'; if (full()) note = l < best.long + 1e-6 ? 'That is the best one. Well done!' : `${Math.round(100 * (l / best.long - 1)) || 'Less than 1'}% longer than the best.`; $('note16').textContent = note; $('undo16').disabled = !way.length; draw(); };
+      C.onclick = e => { const [x, y] = E.at(e), w = C.clientWidth, h = C.clientHeight; let k = -1, low = 30; P.forEach((p, i) => { const d = Math.hypot((p[0] - x) * w, (p[1] - y) * h); if (d < low) { low = d; k = i; } }); if (k < 0 || way.includes(k)) return; way.push(k); note = 'And then?'; tell(); };
+      $('undo16').onclick = () => { way.pop(); note = way.length ? 'And then?' : 'Tap a dot to start there.'; tell(); }; $('show16').onclick = () => { shown = !shown; tell(); }; $('new16').onclick = () => { seed++; fresh(); tell(); };
+      $('greedy16').onclick = () => { way = way.length ? [way[0]] : [0]; while (!full()) { const a = P[way.at(-1)]; way.push(P.map((p, i) => [way.includes(i) ? 9 : Math.hypot(p[0] - a[0], p[1] - a[1]), i]).sort((x, y) => x[0] - y[0])[0][1]); } tell(); };
+      fresh(); tell(); return () => { if ($('trip16')) draw(); };
+    } },
+  builder: {
+    inputs: { p: { name: 'p', cls: 'q', about: 'A fact in all four cases at once: no, no, yes, yes.', get: () => [0, 0, 1, 1] }, q: { name: 'q', cls: 'k', about: 'A second fact in all four cases: no, yes, no, yes.', get: () => [0, 1, 0, 1] } },
+    vary: [], blocks: ['and', 'or', 'not', 'nand'],
+    tasks: [
+      { name: 'If p, then q', say: 'Build a promise: it is broken only if p is 1 and q is 0. Use Not and Or.', goal: () => [1, 1, 0, 1], recipe: { n: ['not', 'p'], r: ['or', 'n', 'q'], o: ['out', 'r'] }, remove: ['n'], done: 'Either p did not happen, or q did.' },
+    ] },
+  code: s => `import itertools
+
+# 1. a truth table, and a law that holds in every row
+for p, q in itertools.product([True, False], repeat=2):
+    print(p, q, "| if p then q:", (not p) or q, "| law:", (not (p and q)) == ((not p) or (not q)))
+
+# 2. for all and there is
+likes = ${py(likes3(s))}
+print("everybody likes somebody:", all(any(row) for row in likes))
+print("somebody is liked by all:", any(all(row[j] for row in likes) for j in range(5)))
+
+# 3. a sum without adding
+n = ${whole(s.n5, 1, 9)}
+print("staircase:", sum(range(1, n + 1)), "=", n * (n + 1) // 2)
+
+# 4. work of a problem that is cut in half again and again
+def work(n, parts):
+    return n + (parts * work(n // 2, parts) if n > 1 else 0)
+print("work:", work(64, ${cut9(s).a}))
+
+# 5. three times plus one
+x, steps = ${whole(s.from10, 2, 60)}, 0
+while x != 1:
+    x = 3 * x + 1 if x % 2 else x // 2
+    steps += 1
+print("steps until 1:", steps)
+
+# 6. hard to find: try all choices
+bag = ${py(BAG12)}
+found = [c for k in range(11) for c in itertools.combinations(bag, k) if sum(c) == ${GOAL12}]
+print(len(found), "choices give ${GOAL12}, for example", found[0])`,
+  about: '<p>The topics follow the original: logic, "for all" and "there is", proofs, graphs, colouring, problems cut in half, what cannot be computed, and P and NP. The cups of tea, the dominoes, the staircases, the house, the map, the flying numbers, the stubborn program, the bag of numbers and the round trip are additions you can play with.</p>',
+});
+}
