@@ -15,6 +15,17 @@ const Chip = {
   NANDS: { not: [['a', 'a']], and: [['a', 'b'], [0, 0]], or: [['a', 'a'], ['b', 'b'], [0, 1]], xor: [['a', 'b'], ['a', 0], ['b', 0], [1, 2]] },
   nands(list, a, b) { const out = [], at = w => (w === 'a' ? a : w === 'b' ? b : out[w]); for (const [x, y] of list) out.push(+!(at(x) && at(y))); return out; },
 
+  // A tiny processor. A program is a list of [what, register, number or register]. Gives the state before every step.
+  run(program, start = {}, most = 400) {
+    const reg = { A: 0, B: 0, C: 0, ...start }, log = []; let at = 0; const val = x => (typeof x === 'number' ? x : reg[x]);
+    while (log.length < most) { log.push({ at, reg: { ...reg } }); const line = program[at]; if (!line || line[0] === 'stop') return { log, reg, ended: true }; const [what, r, x] = line; at++; if (what === 'set') reg[r] = val(x); else if (what === 'add') reg[r] += val(x); else if (what === 'sub') reg[r] -= val(x); else if (what === 'jump' && reg[r] !== 0) at = x; }
+    return { log, reg, ended: false };
+  },
+  // When each of n instructions starts each of its five stages. The second one needs what the first one works out.
+  line(n, { together = true, hand = true } = {}) { const gap = together && !hand ? 2 : 0; return Array.from({ length: n }, (_, i) => [0, 1, 2, 3, 4].map(k => (together ? i + k + (i > 1 || (i === 1 && k > 0) ? gap : 0) : 5 * i + k))); },
+  // Guess for a list of yes (1) and no (0) what comes next, and say which guesses were right.
+  guess(list, rule) { let last = 1, two = 3, past = '11'; const book = {}; return list.map(v => { const old = book[past] ?? 2, g = rule === 'yes' ? 1 : rule === 'last' ? last : rule === 'two' ? +(two > 1) : +(old > 1), step = x => Math.max(0, Math.min(3, x + (v ? 1 : -1))); two = step(two); book[past] = step(old); past = past[1] + v; last = v; return +(g === v); }); },
+
   // The shortest round trip through up to eleven places (Held and Karp).
   tour(P) {
     const n = P.length, d = P.map(p => P.map(q => Math.hypot(p[0] - q[0], p[1] - q[1]))); if (n < 3) return { way: P.map((_, i) => i), long: n === 2 ? 2 * d[0][1] : 0 };
