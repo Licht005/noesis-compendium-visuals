@@ -1,0 +1,96 @@
+{
+const byte1 = s => s.byte1.map(Chip.bit), HEX = '0123456789ABCDEF', hex = B => HEX[Chip.value(B.slice(0, 4))] + HEX[Chip.value(B.slice(4))], text = B => B.join('');
+// Step 2: sixteen patterns of four bits on a ring.
+const ring2 = s => { const t = whole(s.go2, 0, 20), B = Chip.bits(t % 16, 4); return { t, k: t % 16, B, show: s.read2 === 'signed' ? i => Chip.signed(Chip.bits(i, 4)) : i => i }; };
+// Step 3: seven bits for a positive number. e of them say how large it is, the others give the digits.
+const small3 = Stat.keep(e => Chip.floats(e, 6 - e)), f3 = s => { const e = whole(s.power3, 2, 5), L = small3(e); return { e, m: 6 - e, L, top: L.at(-1), few: 2 ** (6 - e) }; };
+// Step 4: add 0.1 again and again in three formats.
+const KIND4 = { b16: ['bfloat16', 7], f16: ['float16', 10], f32: ['float32', 23] }, tower4 = Stat.keep(k => { const m = KIND4[k][1], d = Chip.fit(0.1, m), out = [0]; for (let i = 0; i < 1000; i++) out.push(Chip.fit(out.at(-1) + d, m)); return out; }), t4 = s => { const k = KIND4[s.kind4] ? s.kind4 : 'b16', n = whole(s.adds4, 0, 1000), L = tower4(k); return { k, n, L, now: L[n], right: n / 10 }; };
+// Step 5: where the gates of each circuit sit.
+const SEAT5 = { not: [[0, 2.5]], and: [[-0.7, 2.5], [1.1, 2.5]], or: [[-0.7, 3.5], [-0.7, 1.5], [1.1, 2.5]], xor: [[-1.3, 2.5], [0.1, 3.6], [0.1, 1.4], [1.5, 2.5]] }, NAME5 = { not: 'NOT', and: 'AND', or: 'OR', xor: 'XOR' }, c5 = s => { const k = SEAT5[s.gate5] ? s.gate5 : 'not', a = +(s.a5 === 'on'), b = +(s.b5 === 'on'), list = Chip.NANDS[k]; return { k, a, b, list, out: Chip.nands(list, a, b) }; };
+const sum6 = s => { const a = s.a6.map(Chip.bit), b = s.b6.map(Chip.bit); return { a, b, ...Chip.add(a, b) }; };
+// Step 7: a program that adds up 1 to n.
+const code7 = n => [['set', 'A', 0], ['set', 'B', n], ['add', 'A', 'B'], ['sub', 'B', 1], ['jump', 'B', 2], ['stop']], SAY7 = n => ['A = 0', `B = ${n}`, 'A = A + B', 'B = B − 1', 'if B is not 0: to line 3', 'stop'], r7 = s => { const n = whole(s.n7, 1, 9), R = Chip.run(code7(n)), t = Math.min(whole(s.tick7, 0, 30), R.log.length - 1); return { n, t, all: R.log.length, ...R.log[t], ended: t === R.log.length - 1 }; };
+// Step 9: does the program jump back (1) or not (0)?
+const WAY9 = { loop: Sig.make(30, i => +(i % 5 < 4)), flip: Sig.make(30, i => +(i % 2 === 0)), dice: (() => { const r = Stat.rng(12); return Sig.make(30, () => +(r() < 0.5)); })() }, g9 = s => { const L = WAY9[s.way9] || WAY9.loop, H = Chip.guess(L, s.rule9), ok = H.reduce((a, b) => a + b, 0); return { L, H, ok, miss: 30 - ok }; };
+
+Kit.add({
+  id: 'chip', tab: 'The chip', title: 'From a switch to a processor',
+  intro: 'A chip has billions of tiny switches, and each one is either on or off. That is all. In this lesson you start with one switch, make numbers out of eight, join a few into an adder, and end with a machine that follows a program.',
+  state: { byte1: [0, 0, 0, 0, 0, 1, 0, 1], go2: 3, read2: 'plain', power3: 2, kind4: 'b16', adds4: 200, gate5: 'not', a5: 'off', b5: 'off', a6: [0, 1, 0, 1, 1, 0], b6: [0, 0, 0, 0, 1, 1], n7: 4, tick7: 0, how8: 'one', hand8: 'wait', way9: 'loop', rule9: 'yes', chip10: 'x86' },
+  steps: [
+    { name: 'Eight lamps', title: 'Count with on and off', mode: 'grid', hint: 'Tap the lamps.',
+      text: 'Each lamp has a <b>value</b>: 1, 2, 4, 8, always the double. Add up the values of the lamps that are on. With eight lamps you reach every number from 0 to 255, and there is only one way for each. One lamp is a <b>bit</b>, eight together are a <b>byte</b>.',
+      table: s => { const B = byte1(s); return { w: 8, h: 4.6, items: [...B.flatMap((b, i) => [note('v' + i, i, 0.2, String(2 ** (7 - i))), cell('b' + i, i + 0.05, 1, b, { w: 0.9, h: 1.3, tone: b ? 'k' : undefined, tap: true, i, say: `Lamp for ${2 ** (7 - i)}, ${b ? 'on' : 'off'}` })]), cell('s', 2.5, 3.1, Chip.value(B), { w: 3, h: 1.2, tone: 'q' })] }; },
+      tap: (s, c) => ({ byte1: byte1(s).map((b, i) => (i === c.i ? 1 - b : b)) }),
+      rows: s => { const B = byte1(s), on = B.map((b, i) => (b ? 2 ** (7 - i) : 0)).filter(v => v); return [['Sum', on.length ? on.join(' + ') : '0'], ['Short form', `<b>${hex(B)}</b> in hexadecimal`]]; },
+      more: 'Long rows of 0 and 1 are hard to read. So people cut them into groups of four and write one sign for each: 0 to 9, then A to F for 10 to 15. That is <b>hexadecimal</b>. A colour on a web page such as #FF8000 is three bytes: red 255, green 128, blue 0.',
+      try: { say: 'write the number 100.', show: { byte1: [0, 1, 1, 0, 0, 1, 0, 0] }, ok: s => Chip.value(byte1(s)) === 100, won: '64 + 32 + 4. Start with the largest lamp that fits, then go on with the rest.' } },
+  ],
+  lab: {
+    html: `<div class="split"><div><h2>Write a program</h2><p>Your processor can only add, subtract 1 and jump. Put lines together so that <b>C</b> ends with the right number for <b>every</b> A and B. C starts at 0.</p><div class="pick"><span>Task</span><div id="task16"><button data-k="0">A plus B</button><button data-k="1">A times B</button><button data-k="2">A times B, plus B</button></div></div><div class="pick"><span>Add a line</span><div id="lines16"></div></div><p id="say16" aria-live="polite"></p><p><button id="less16" class="quiet">Remove the last line</button> <button id="step16" class="quiet">One step</button> <button id="test16" class="solid">Test it</button></p></div>
+      <div><table class="tablet"><thead><tr><th style="width:12%"></th><th>Your program</th></tr></thead><tbody id="prog16"></tbody></table><table class="tablet"><thead><tr><th>A</th><th>B</th><th>C should be</th><th>C is</th></tr></thead><tbody id="tests16"></tbody></table></div></div>`,
+    mount() {
+      const SET = [[['add', 'C', 'A'], 'C = C + A'], [['add', 'C', 'B'], 'C = C + B'], [['add', 'C', 1], 'C = C + 1'], [['sub', 'A', 1], 'A = A − 1'], [['sub', 'B', 1], 'B = B − 1'], [['jump', 'B', 0], 'If B is not 0: to line 1']], GOAL = [(a, b) => a + b, (a, b) => a * b, (a, b) => a * b + b], TRY = [[3, 4], [5, 2], [7, 6]], HINT = ['Two lines are enough.', 'Three times four is three, added four times. Use B to count down.', 'Nearly the same program as for A times B. One more line in the loop.']; let task = 0, prog = [], seen = null, at = -1, note = HINT[0];
+      const walk = (a, b) => Chip.run(prog.map(i => SET[i][0]), { A: a, B: b }, 300);
+      const tell = () => { const now = at >= 0 ? walk(...TRY[0]).log[at] : null; $('prog16').innerHTML = (prog.length ? prog : [null]).map((k, i) => `<tr><th>${i + 1}</th><td${now?.at === i ? ' class="diag"' : ''} style="background:var(--bg)">${k === null ? 'empty' : SET[k][1]}</td></tr>`).join(''); $('tests16').innerHTML = TRY.map(([a, b], i) => `<tr><td>${a}</td><td>${b}</td><td>${GOAL[task](a, b)}</td><td style="font-weight:600;color:var(--${seen ? (seen[i].good ? 'q' : 'v') : 'soft'})">${seen ? seen[i].text : '?'}</td></tr>`).join(''); $('say16').textContent = note; $('less16').disabled = !prog.length; $('step16').disabled = $('test16').disabled = !prog.length; [...$('task16').children].forEach((b, i) => b.setAttribute('aria-pressed', i === task)); [...$('lines16').children].forEach(b => { b.disabled = prog.length >= 7; }); };
+      const edit = f => { f(); seen = null; at = -1; note = HINT[task]; tell(); };
+      $('lines16').innerHTML = SET.map(([, t], i) => `<button data-k="${i}">${t}</button>`).join('');
+      $('lines16').onclick = e => { const b = e.target.closest('button'); if (b && prog.length < 7) edit(() => prog.push(+b.dataset.k)); }; $('less16').onclick = () => edit(() => prog.pop()); $('task16').onclick = e => { const b = e.target.closest('button'); if (b) edit(() => { task = +b.dataset.k; }); };
+      $('test16').onclick = () => { at = -1; seen = TRY.map(([a, b]) => { const r = walk(a, b); return { good: r.ended && r.reg.C === GOAL[task](a, b), text: r.ended ? n2(r.reg.C) : 'never stops' }; }); note = seen.every(t => t.good) ? `Right for all three. ${task < 2 ? 'Try the next task.' : 'You can program a processor.'}` : seen.some(t => t.text === 'never stops') ? 'It runs for ever. Does B ever reach 0?' : 'Not yet. Go through it with "One step".'; tell(); };
+      $('step16').onclick = () => { const L = walk(...TRY[0]).log; at = at + 1 < L.length ? at + 1 : 0; const q = L[at]; note = `${at ? `After ${at} ${at === 1 ? 'step' : 'steps'}` : 'Before the first step'}: A = ${n2(q.reg.A)}, B = ${n2(q.reg.B)}, C = ${n2(q.reg.C)}.${q.at >= prog.length ? ' Finished.' : ''}`; tell(); };
+      tell();
+    } },
+  builder: {
+    inputs: { a: { name: 'A', cls: 'q', about: 'A wire in all four cases at once: off, off, on, on.', get: () => [0, 0, 1, 1] }, b: { name: 'B', cls: 'k', about: 'A second wire in all four cases: off, on, off, on.', get: () => [0, 1, 0, 1] } },
+    vary: [], blocks: ['nand'],
+    tasks: [
+      { name: 'Not', say: 'Build Not from one Nand: give it the same wire twice.', goal: () => [1, 1, 0, 0], recipe: { n: ['nand', 'a', 'a'], o: ['out', 'n'] }, remove: ['n'], done: 'If both inputs are the same wire, "not both" is simply "not".' },
+    ] },
+  code: s => `import numpy as np
+
+# 1. bits and their value
+bits = ${py(byte1(s))}
+value = sum(b * 2 ** i for i, b in enumerate(reversed(bits)))
+print(value, hex(value), format(value, "08b"))
+
+# 2. the same pattern, read with and without a sign
+print(np.array([value], dtype=np.uint8).view(np.int8)[0])
+
+# 3. a tower of tenths
+total = np.float16(0)
+for _ in range(${t4(s).n}):
+    total = np.float16(total + np.float16(0.1))
+print("float16:", total, " right:", ${t4(s).n} / 10, " 0.1 + 0.2 =", 0.1 + 0.2)
+
+# 4. everything from nand
+nand = lambda a, b: 1 - a * b
+def xor(a, b):
+    m = nand(a, b)
+    return nand(nand(a, m), nand(b, m))
+def add(x, y):                     # lists of bits, the smallest place first
+    out, carry = [], 0
+    for a, b in zip(x, y):
+        half = xor(a, b)
+        out.append(xor(half, carry))
+        carry = nand(nand(a, b), nand(half, carry))
+    return out + [carry]
+x, y = ${Chip.value(sum6(s).a)}, ${Chip.value(sum6(s).b)}
+low = lambda n: [(n >> i) & 1 for i in range(6)]
+print(x, "+", y, "=", sum(b << i for i, b in enumerate(add(low(x), low(y)))))
+
+# 5. a tiny processor
+program = [("set", "A", 0), ("set", "B", ${r7(s).n}), ("add", "A", "B"), ("sub", "B", 1), ("jump", "B", 2), ("stop",)]
+reg, at, steps = {}, 0, 0
+while program[at][0] != "stop":
+    what, r, x = program[at]
+    at, steps = at + 1, steps + 1
+    v = reg.get(x, x)
+    if what == "set": reg[r] = v
+    if what == "add": reg[r] += v
+    if what == "sub": reg[r] -= v
+    if what == "jump" and reg[r] != 0: at = x
+print("A =", reg["A"], "after", steps, "steps")`,
+  about: '<p>The topics follow the original: number systems, floating point, gates, adders, the processor, pipelines, guessing branches, and the families x86, ARM and RISC-V. The lamps, the ring, the number line with holes, the tower of tenths, the circuits with current, the tiny processor and your own program are additions.</p>',
+});
+}
