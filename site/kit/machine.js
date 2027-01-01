@@ -26,6 +26,24 @@ const Chip = {
   // Guess for a list of yes (1) and no (0) what comes next, and say which guesses were right.
   guess(list, rule) { let last = 1, two = 3, past = '11'; const book = {}; return list.map(v => { const old = book[past] ?? 2, g = rule === 'yes' ? 1 : rule === 'last' ? last : rule === 'two' ? +(two > 1) : +(old > 1), step = x => Math.max(0, Math.min(3, x + (v ? 1 : -1))); two = step(two); book[past] = step(old); past = past[1] + v; last = v; return +(g === v); }); },
 
+  // A cache: every line of `size` numbers may sit in one of `ways` places of its set. The one unused for longest has to go.
+  cache(list, { sets = 1, ways = 1, size = 1 } = {}) { const S = Array.from({ length: sets }, () => []); return list.map(a => { const l = Math.floor(a / size), s = S[l % sets], i = s.indexOf(l), hit = i >= 0; if (hit) s.splice(i, 1); else if (s.length >= ways) s.shift(); s.push(l); return { a, hit, sets: S.map(q => q.slice()) }; }); },
+  // Pages in a few frames. rule: 'old' throws out the one that came first, 'rest' the one unused for longest, 'best' the one not needed for longest.
+  pages(list, frames, rule) {
+    const F = Array(frames).fill(null), came = Array(frames).fill(-1), used = Array(frames).fill(-1);
+    return list.map((p, t) => {
+      let k = F.indexOf(p), out = null; const hit = k >= 0;
+      if (!hit) { k = F.indexOf(null); if (k < 0) { const score = F.map((q, i) => { if (rule === 'old') return -came[i]; if (rule === 'rest') return -used[i]; const n = list.indexOf(q, t + 1); return n < 0 ? 1e9 : n; }); k = score.indexOf(Math.max(...score)); out = F[k]; } F[k] = p; came[k] = t; }
+      used[k] = t; return { p, hit, out, k, F: F.slice() };
+    });
+  },
+  // Two cores with a copy each of one number. Events are r1, w1, r2 and w2. M: only I have the new value, E: only I have it, S: we both have it, I: not valid.
+  cores(events) {
+    const c = [{ st: 'I', v: 0 }, { st: 'I', v: 0 }]; let ram = 0, n = 0, talk = 0;
+    for (const e of events) { const me = c[+e[1] - 1], you = c[2 - +e[1]]; if (e[0] === 'w') { if (me.st === 'S' || me.st === 'I') talk++; if (you.st === 'M') ram = you.v; me.v = ++n; me.st = 'M'; you.st = 'I'; } else if (me.st === 'I') { talk++; if (you.st === 'M') ram = you.v; me.v = ram; me.st = you.st === 'I' ? 'E' : 'S'; if (you.st !== 'I') you.st = 'S'; } }
+    return { c, ram, n, talk };
+  },
+
   // The shortest round trip through up to eleven places (Held and Karp).
   tour(P) {
     const n = P.length, d = P.map(p => P.map(q => Math.hypot(p[0] - q[0], p[1] - q[1]))); if (n < 3) return { way: P.map((_, i) => i), long: n === 2 ? 2 * d[0][1] : 0 };
