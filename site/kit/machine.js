@@ -14,6 +14,15 @@ const Chip = {
   // Gates made of nothing but NAND. Every entry says where its two wires come from: an input or an earlier gate.
   NANDS: { not: [['a', 'a']], and: [['a', 'b'], [0, 0]], or: [['a', 'a'], ['b', 'b'], [0, 1]], xor: [['a', 'b'], ['a', 0], ['b', 0], [1, 2]] },
   nands(list, a, b) { const out = [], at = w => (w === 'a' ? a : w === 'b' ? b : out[w]); for (const [x, y] of list) out.push(+!(at(x) && at(y))); return out; },
+
+  // The shortest round trip through up to eleven places (Held and Karp).
+  tour(P) {
+    const n = P.length, d = P.map(p => P.map(q => Math.hypot(p[0] - q[0], p[1] - q[1]))); if (n < 3) return { way: P.map((_, i) => i), long: n === 2 ? 2 * d[0][1] : 0 };
+    const full = 2 ** (n - 1), T = Array.from({ length: full }, () => Array(n).fill(Infinity)), from = T.map(() => Array(n).fill(0)); for (let j = 1; j < n; j++) T[1 << (j - 1)][j] = d[0][j];
+    for (let m = 1; m < full; m++) for (let j = 1; j < n; j++) if (m >> (j - 1) & 1 && T[m][j] < Infinity) for (let k = 1; k < n; k++) if (!(m >> (k - 1) & 1)) { const q = m | 1 << (k - 1), c = T[m][j] + d[j][k]; if (c < T[q][k]) { T[q][k] = c; from[q][k] = j; } }
+    let m = full - 1, j = 1; for (let k = 2; k < n; k++) if (T[m][k] + d[k][0] < T[m][j] + d[j][0]) j = k; const long = T[m][j] + d[j][0], way = []; while (j) { way.push(j); const p = from[m][j]; m ^= 1 << (j - 1); j = p; } return { way: [0, ...way.reverse()], long };
+  },
+  around: (P, way) => way.reduce((s, a, i) => { const b = way[(i + 1) % way.length]; return s + Math.hypot(P[a][0] - P[b][0], P[a][1] - P[b][1]); }, 0),
 };
 // A box in a picture made of boxes, and a whole number from a slider.
 const cell = (id, x, y, text, more) => ({ id, x, y, text: String(text), ...more });
