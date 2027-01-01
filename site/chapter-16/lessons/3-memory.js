@@ -103,6 +103,7 @@ Kit.add({
     vary: ['miss', 'far', 'near', 'frame', 'size', 'off'], blocks: ['times', 'add', 'divide', 'sub'],
     tasks: [
       { name: 'Average time', say: 'Every read looks near first. Add the far trip, multiplied by the share of misses.', goal: s => s.near + s.miss * s.far, recipe: { a: ['times', 'm', 'f'], b: ['add', 'n', 'a'], r: ['out', 'b'] }, remove: ['b'], done: 'Five misses in a hundred, and the average is five times as slow as a hit.' },
+      { name: 'Real address', say: 'Multiply the frame by the page size, then add the byte.', goal: s => s.frame * s.size + s.off, recipe: { a: ['times', 'p', 'z'], b: ['add', 'a', 'o'], r: ['out', 'b'] }, remove: ['a'], done: 'This is what the chip works out for every single read.' },
     ] },
   code: s => `import numpy as np, time
 
