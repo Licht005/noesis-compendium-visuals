@@ -46,3 +46,28 @@ for (const wrong of ['', '(1', '1)', '2 +', '* 3', '1 2', '2 $ 3']) A.throws(() 
 // The best round trip against trying all of them.
 for (let t = 0; t < 12; t++) { const P = make(7, () => [r(), r()]), all = L => (L.length < 2 ? [L] : L.flatMap((v, i) => all([...L.slice(0, i), ...L.slice(i + 1)]).map(q => [v, ...q]))), low = Math.min(...all([1, 2, 3, 4, 5, 6]).map(q => Chip.around(P, [0, ...q]))), b = Chip.tour(P); near(b.long, low, 1e-9); near(Chip.around(P, b.way), low, 1e-9); }
 console.log('ok, tools for computers');
+
+// What the lessons claim, read from their own rows and tasks.
+const L = Object.fromEntries(lessons.map(l => [l.id, l])), step = (id, name) => { const p = L[id].steps.find(q => q.name === name); A(p, `${id} has no step ${name}`); return p; }, rows = (id, name, s) => Object.fromEntries(step(id, name).rows({ ...L[id].state, ...s }).map(q => [q[0], q[1]])), ok = (id, name, s) => step(id, name).try.ok({ ...L[id].state, ...s });
+// Twelve people are not enough to be sure. The house can only be started at A or B.
+A(!ok('logic', 'Too few boxes', { people6: 12 }) && ok('logic', 'Too few boxes', { people6: 13 }));
+{ const lines = ['AB', 'BC', 'CD', 'AD', 'AC', 'BD', 'CE', 'DE'], go = (at, left) => !left.length || left.some(l => l.includes(at) && go(l.replace(at, ''), left.filter(m => m !== l))); same('ABCDE'.split('').filter(c => go(c, lines)), ['A', 'B']); }
+// 64 parts, seven rounds: the same work in every round for two parts.
+A.strictEqual(rows('logic', 'Cut it in half', { parts9: 2 })['Work in all rounds'], '<b>448</b>'); A.strictEqual(rows('logic', 'Does it ever stop?', { from10: 27 })['Steps until 1'], 111);
+// The tower stops at 32 in bfloat16, and only float32 comes near 100.
+A.strictEqual(rows('chip', 'A tower of tenths', { adds4: 1000 })['It says'], '<b>32</b>'); for (const kind4 of ['b16', 'f16']) A(!ok('chip', 'A tower of tenths', { adds4: 1000, kind4 }));
+for (const [s, t] of [[{}, 30], [{ how8: 'belt' }, 12], [{ how8: 'belt', hand8: 'hand' }, 10]]) A.strictEqual(rows('chip', 'The assembly line', s)['Ticks for six commands'], t);
+for (const rule9 of ['yes', 'last', 'two']) A(!ok('chip', 'Guess the way', { way9: 'flip', rule9 }));
+// Only one address range reaches frame 7. More places help in every case but one.
+for (const prog5 of ['a', 'b']) for (let addr5 = 0; addr5 < 16384; addr5 += 1024) A.strictEqual(ok('memory', 'An address of your own', { prog5, addr5 }), prog5 === 'a' && addr5 >= 12288);
+for (const rule6 of ['rest', 'old', 'best']) for (const frames6 of [3, 4, 5]) A.strictEqual(ok('memory', 'Who has to go?', { rule6, frames6 }), rule6 === 'old' && frames6 === 4);
+A(!ok('memory', 'One in a thousand', { rare7: Math.log10(5600) }) && ok('memory', 'One in a thousand', { rare7: Math.log10(5700) }));
+// The window for the slice is 9 to 11, and four forks print sixteen times.
+for (let slice2 = 1; slice2 < 30; slice2++) A.strictEqual(ok('boss', 'A slice for everyone', { slice2 }), slice2 > 8 && slice2 < 12);
+A(ok('boss', 'Lights out', { diary8: 'yes', cut8: 4 }) && !ok('boss', 'Lights out', { diary8: 'no', cut8: 4 }));
+// Each of the three swaps breaks the circle. Four helpers are best, and only the clever cook is ready after ten minutes.
+for (const swap6 of [[1, 0, 0], [0, 1, 0], [0, 0, 1]]) A(ok('together', 'The order of keys', { swap6 })); same(make(16, i => i + 1).filter(help9 => ok('together', 'Share out a sum', { help9 })), [4]);
+{ const all = make(16, i => rows('together', 'Share out a sum', { help9: i + 1 }).Together); A(all.every((v, i) => i === 3 || v > all[3])); } for (const cook1 of ['one', 'two']) A(!ok('together', 'One cook or two', { cook1 }));
+// Four running sums are enough, three are not. Two million weights fit with four bits only.
+{ const t = make(8, i => rows('speak', 'Do not wait for yourself', { sums10: i + 1 }).Ticks); A(t[2] > t[3] && t.slice(3).every(v => v >= t[3])); } for (const bits12 of ['32', '16', '8', '4']) A.strictEqual(ok('speak', 'A brain on a coin', { bits12 }), bits12 === '4');
+console.log('ok, what the lessons claim');
