@@ -1,0 +1,91 @@
+{
+// Step 1: soup (work 2, wait 6, work 1), rice (2, 5, 1) and salad (4). Entries: dish, from, to, cook. Cook -1 means the pot works alone.
+const KITCHEN1 = { one: [[0, 0, 2, 0], [0, 2, 8, -1], [0, 8, 9, 0], [1, 9, 11, 0], [1, 11, 16, -1], [1, 16, 17, 0], [2, 17, 21, 0]], mix: [[0, 0, 2, 0], [0, 2, 8, -1], [0, 8, 9, 0], [1, 2, 4, 0], [1, 4, 9, -1], [1, 9, 10, 0], [2, 4, 8, 0]], two: [[0, 0, 2, 0], [0, 2, 8, -1], [0, 8, 9, 0], [1, 0, 2, 1], [1, 2, 7, -1], [1, 7, 8, 1], [2, 8, 12, 1]] }, k1 = s => { const L = KITCHEN1[s.cook1] || KITCHEN1.one; return { L, all: Math.max(...L.map(r => r[2])) }; };
+// Step 3: everybody works alone for five ticks and then needs the one key.
+const shop3 = Stat.keep((n, key) => { const W = Sig.make(n, () => ({ st: 'work', left: 5 })), rows = W.map(() => []), line = []; let holder = -1, jobs = 0; for (let t = 0; t < 30; t++) { if (holder < 0 && line.length) { holder = line.shift(); W[holder] = { st: 'key', left: key }; } W.forEach((w, i) => { rows[i].push(w.st); if (w.st === 'wait') return; if (--w.left === 0) { if (w.st === 'work') { w.st = 'wait'; line.push(i); } else { jobs++; w.st = 'work'; w.left = 5; holder = -1; } } }); } return { rows, jobs, idle: rows.flat().filter(c => c === 'wait').length }; }), s3 = s => shop3(whole(s.hands3, 1, 6), whole(s.key3, 1, 4));
+// Step 4: five loaves every ten ticks, one customer every `pace` ticks.
+const shelf4 = Stat.keep((size, pace) => { let on = 0, wait = 0, stuck = 0, hungry = 0; const fill = []; for (let t = 0; t < 40; t++) { if (t % 10 === 0) wait += 5; const go = Math.min(wait, size - on); on += go; wait -= go; if (wait) stuck++; fill.push(on); if (t % pace === 0) { if (on) on--; else hungry++; } } return { fill, stuck, hungry }; }), b4 = s => { const size = whole(s.size4, 1, 8), pace = s.pace4 === '3' ? 3 : 2; return { size, pace, ...shelf4(size, pace) }; };
+// Step 6: three programs take two keys each, one after the other.
+const KEYS6 = [['A', 'B'], ['B', 'C'], ['C', 'A']], k6 = s => { const L = KEYS6.map((p, i) => (Chip.bit(s.swap6[i]) ? [p[1], p[0]] : p)); return { L, circle: Chip.circle(L), n: s.swap6.filter(v => Chip.bit(v)).length }; };
+// Step 8: every guest needs one tick of the waiter, then nine ticks of the kitchen.
+const w8 = s => { const n = whole(s.guests8, 1, 12), k = ['one', 'loop', 'many'].includes(s.wait8) ? s.wait8 : 'one', at = i => (k === 'one' ? 10 * i : k === 'loop' ? i : 0); return { n, k, at, all: at(n - 1) + 10, staff: k === 'many' ? n : 1 }; };
+const split9 = k => ({ part: Math.ceil(16 / k), join: k - 1 }), c9 = s => { const k = whole(s.help9, 1, 16); return { k, ...split9(k) }; };
+const a10 = s => { const n = whole(s.cores10, 1, 64), slow = within(s.slow10, 0, 50) / 100; return { n, slow, x: Chip.amdahl(slow, n), best: slow > 0 ? 1 / slow : null }; };
+const g11 = s => { const n = whole(s.cores11, 1, 64), big = s.cake11 === 'big'; return { n, big, x: big ? Chip.gustafson(0.1, n) : Chip.amdahl(0.1, n) }; };
+
+Kit.add({
+  id: 'together', tab: 'Many hands', title: 'Many hands, one pot',
+  intro: 'One worker needs ten days. Do ten workers need one day? Sometimes. But sometimes they wait for each other, write over each other\'s work, or stand in a circle and nobody moves. This lesson is about working together, and about everything that can go wrong.',
+  state: { cook1: 'one', turns2: '', hands3: 2, key3: 3, size4: 2, pace4: '2', manner5: 'left', round5: 0, swap6: [0, 0, 0], many7: 2, guests8: 6, wait8: 'one', help9: 1, slow10: 10, cores10: 8, cake11: 'same', cores11: 8, slow: 0.1, cores: 8, one: 1 },
+  steps: [
+    { name: 'One cook or two', title: 'Busy is not the same as fast', ...DESK,
+      text: 'Soup, rice and salad. Soup and rice mostly cook <b>by themselves</b>. A cook who stares into the pot needs 21 minutes. A second cook helps. But look what a <b>single</b> cook can do who uses the waiting time for something else.',
+      draw: s => { const q = k1(s), w = 5 / 22, X = t => -2.1 + w * t, y = i => 3.9 - 1.05 * i; return [...['soup', 'rice', 'salad'].map((t, i) => tag('n' + i, -2.25, y(i), t, { align: 'right', size: 15 })), ...q.L.map(([d, a, b, c], i) => (c < 0 ? segs('w' + i, [[X(a) + 0.05, y(d)], [X(b) - 0.05, y(d)]], 'soft', { w: 3 }) : slab('b' + i, [X(a) + 0.015, X(b) - 0.015, y(d) - 0.32, y(d) + 0.32], c ? 'k' : 'q', { alpha: 3 }))), path('e', [[X(q.all), 1], [X(q.all), 4.4]], 'ink', { w: 2, dash: [6, 6] }), tag('t', X(q.all), 0.7, `${q.all} minutes`, { col: 'ink', size: 16 })]; },
+      rows: s => { const q = k1(s); return [['Dinner is ready after', q.all, { max: 21, col: 'k' }], ['Cooks', s.cook1 === 'two' ? 2 : 1]]; }, worked: 'Blue: first cook. Orange: second cook. Thin line: the pot works alone.',
+      more: 'One cook who switches between dishes: that is <b>concurrency</b>. Two cooks at the same moment: that is <b>parallelism</b>. You can have one without the other. Waiting is filled by switching. Chopping a mountain of onions only gets faster with more hands.',
+      controls: [{ type: 'choice', key: 'cook1', label: 'In the kitchen', options: [['one', 'One cook, dish by dish'], ['two', 'Two cooks, dish by dish'], ['mix', 'One cook who switches']] }],
+      try: { say: 'have dinner ready after 10 minutes.', show: { cook1: 'mix' }, ok: s => k1(s).all === 10, won: 'One clever cook beats two who wait.' } },
+  ],
+  lab: {
+    html: `<div class="split"><div><h2>Two robots and one counter</h2><p>Each robot adds 1 to the same counter, <b>200 times</b>. The right result is 400. They work in tiny moves, and nobody knows whose move comes next. Let them run and see what comes out. Then run it a hundred times.</p><label>How often they get in each other's way <input type="range" id="mess16" min="0" max="50" step="1" value="10"> <output id="messay16"></output></label><div class="pick"><span>Protection</span><div id="key16"><button data-k="no">None</button><button data-k="lock">One key</button><button data-k="swap">Try again</button></div></div><div class="row pair"><span>Last result</span><span class="n" id="last16"></span></div><div class="row pair"><span>Wrong results</span><span class="n" id="bad16"></span></div><div class="row pair"><span>Moves on average</span><span class="n" id="moves16"></span></div><p id="talk16" aria-live="polite"></p><p><button id="once16" class="quiet">Run once</button> <button id="lots16" class="solid">Run 100 times</button></p></div>
+      <canvas id="hist16" style="aspect-ratio:1.2;background:var(--card);border:1px solid var(--line)" role="img" aria-label="How often each result came out"></canvas></div>`,
+    mount() {
+      const E = easel($('hist16')), rnd = Stat.rng(77); let kind = 'no', mess = 10, R = [];
+      // Move by move: look, add, write. With a key a robot takes and gives it back, which costs a move each.
+      const run = () => { let box = 0, moves = 0, key = -1, me = 0; const W = [0, 1].map(() => ({ at: 0, own: 0, seen: 0, left: 200 })); while (W[0].left || W[1].left) { if (rnd() < mess / 100 || !W[me].left) me = 1 - me; if (!W[me].left) me = 1 - me; const w = W[me]; moves++; if (kind === 'lock') { if (w.at === 0) { if (key >= 0) continue; key = me; w.at = 1; continue; } if (w.at === 4) { key = -1; w.at = 0; w.left--; continue; } } const k = kind === 'lock' ? w.at - 1 : w.at; if (k === 0) { w.seen = w.own = box; w.at++; } else if (k === 1) { w.own++; w.at++; } else if (kind === 'swap' && box !== w.seen) w.at = 0; else { box = w.own; if (kind === 'lock') w.at++; else { w.at = 0; w.left--; } } } return { box, moves }; };
+      const draw = () => { const [w, h] = E.begin(); if (!w) return; const lo = Math.min(360, ...R.map(r => r.box)) - 4, n = 30, B = Array(n).fill(0), b = v => Math.min(n - 1, Math.floor(n * (v - lo) / (406 - lo))); R.forEach(r => B[b(r.box)]++); const top = Math.max(1, ...B), X = i => 16 + (w - 32) * i / n; E.line([[16, h - 34], [w - 16, h - 34]], E.hue('soft'), 1.5); const q = E.hue('q'), v = E.hue('v'); B.forEach((c, i) => { if (c) { E.c.fillStyle = i === b(400) ? q : v; const y = (h - 70) * c / top; E.c.fillRect(X(i) + 1, h - 34 - y, X(1) - X(0) - 2, y); } }); E.text(String(lo), 16, h - 16, E.hue('soft')); E.text('400', X(b(400) + 0.5), h - 16, E.hue('ink'), 'center'); if (!R.length) E.text('Nothing has run yet.', w / 2, h / 2, E.hue('soft'), 'center'); };
+      const tell = () => { $('messay16').textContent = `${mess}%`; [...$('key16').children].forEach(b => b.setAttribute('aria-pressed', b.dataset.k === kind)); const bad = R.filter(r => r.box !== 400).length; $('last16').textContent = R.length ? R.at(-1).box : 'none yet'; $('bad16').textContent = R.length ? `${bad} of ${R.length}` : 'none yet'; $('moves16').textContent = R.length ? Math.round(Stat.mean(R.map(r => r.moves))).toLocaleString('en') : 'none yet'; $('talk16').textContent = !R.length ? 'The chance that the other robot moves next.' : kind === 'no' ? (bad ? 'Coins are lost, and every time a different number of them.' : 'No mistake so far. That does not mean there is none.') : 'Always right. Compare the number of moves.'; draw(); };
+      $('mess16').oninput = e => { mess = +e.target.value; R = []; tell(); }; $('key16').onclick = e => { const b = e.target.closest('button'); if (b) { kind = b.dataset.k; R = []; tell(); } }; $('once16').onclick = () => { R.push(run()); if (R.length > 500) R.shift(); tell(); }; $('lots16').onclick = () => { R = Sig.make(100, run); tell(); };
+      tell(); return () => { if ($('hist16')) draw(); };
+    } },
+  builder: {
+    inputs: { s: { name: 'Slow part', cls: 'v', about: 'The share that cannot be split.', get: s => s.slow }, e: { name: 'All', cls: 'q', about: 'The number 1, the whole job.', get: s => s.one }, n: { name: 'Cores', cls: 'k', about: 'How many cores share the rest.', get: s => s.cores } },
+    vary: ['slow', 'cores'], blocks: ['sub', 'divide', 'times', 'add', 'over'],
+    tasks: [
+      { name: 'The wall', say: 'With endless cores only the slow part is left. Take one over it.', goal: s => 1 / s.slow, recipe: { a: ['over', 's'], o: ['out', 'a'] }, remove: ['a'], done: 'A slow tenth: never more than ten times.' },
+    ] },
+  code: s => `import threading, itertools, math
+
+# 1. how many orders of the six moves lose a coin?
+def race(order):
+    box, own, at = 5, {}, {"A": 0, "B": 0}
+    for who in order:
+        if at[who] == 0: own[who] = box
+        if at[who] == 1: own[who] += 1
+        if at[who] == 2: box = own[who]
+        at[who] += 1
+    return box
+orders = set(itertools.permutations("AAABBB"))
+print(sum(race(o) != 7 for o in orders), "of", len(orders), "orders go wrong")
+
+# 2. the same with real threads and a key
+count, key = 0, threading.Lock()
+def work():
+    global count
+    for _ in range(20000):
+        with key:
+            count += 1
+team = [threading.Thread(target=work) for _ in range(4)]
+for t in team: t.start()
+for t in team: t.join()
+print("with a key:", count)
+
+# 3. one waiter who goes on while the kitchen works
+import asyncio, time
+async def table(i):
+    await asyncio.sleep(0.05)
+    return i
+async def evening():
+    return await asyncio.gather(*[table(i) for i in range(${w8(s).n})])
+t = time.perf_counter()
+print(len(asyncio.run(evening())), "tables in %.2f seconds" % (time.perf_counter() - t))
+
+# 4. the two laws
+slow, n = ${a10(s).slow}, ${a10(s).n}
+print("same work: %.2f times" % (1 / (slow + (1 - slow) / n)), " more work: %.2f times" % (slow + (1 - slow) * n))
+
+# 5. the best number of helpers for 16 numbers
+print("helpers:", min(range(1, 17), key=lambda k: math.ceil(16 / k) + k - 1))`,
+  about: '<p>The topics follow the original: concurrency and parallelism, races, locks, producers and consumers, the dining philosophers, deadlock, compare and swap, event loops, shared sums, and the laws of Amdahl and Gustafson. The kitchen, the lost coin you can cause yourself, the bakery, the three keys, the waiter, the best number of helpers and the two robots are additions.</p>',
+});
+}
