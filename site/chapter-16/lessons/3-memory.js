@@ -1,0 +1,91 @@
+{
+// Step 1: if one register access took a second. Times in nanoseconds.
+const FAR1 = [['Register', 0.3, 'in your hand', '1 second'], ['L1 cache', 1, 'on your desk', '3 seconds'], ['L2 cache', 4, 'on the shelf', '13 seconds'], ['L3 cache', 10, 'in the next room', '33 seconds'], ['Main memory', 80, 'in the shop downstairs', '4 minutes'], ['SSD', 50000, 'by parcel', 'nearly 2 days'], ['Hard disk', 8e6, 'by ship around the world', '10 months']], at1 = s => whole(s.level1, 0, 6), real1 = t => (t < 1000 ? `${n2(t)} nanoseconds` : t < 1e6 ? `${t / 1000} microseconds` : `${t / 1e6} milliseconds`);
+// Step 2: read a table of 8 by 8. Memory gives eight neighbours at a time, and four such strips fit on the desk.
+const ORDER2 = { row: Sig.make(64, i => i), col: Sig.make(64, i => (i % 8) * 8 + Math.floor(i / 8)) }, SEEN2 = Object.fromEntries(Object.entries(ORDER2).map(([k, L]) => [k, Chip.cache(L, { ways: 4, size: 8 })])), w2 = s => { const k = s.order2 === 'row' ? 'row' : 'col', t = whole(s.read2, 0, 64), L = SEEN2[k].slice(0, t); return { t, L, miss: L.filter(v => !v.hit).length, here: L.at(-1)?.sets[0] || [] }; };
+// Step 3: eight places, arranged in sets.
+const ASK3 = [0, 8, 0, 8, 3, 11, 3, 11, 0, 8, 3, 11], c3 = s => { const ways = [1, 2, 8].includes(+s.ways3) ? +s.ways3 : 1, t = whole(s.ask3, 0, 12), L = Chip.cache(ASK3, { sets: 8 / ways, ways }).slice(0, t); return { ways, t, L, hit: L.filter(v => v.hit).length, now: L.at(-1)?.sets || Sig.make(8 / ways, () => []) }; };
+// Step 5: two programs with four pages each, and eight frames of real memory.
+const MAPS5 = { a: [2, 5, 0, 7], b: [6, 1, 4, 3] }, p5 = s => { const k = s.prog5 === 'b' ? 'b' : 'a', v = whole(s.addr5, 0, 16383), page = Math.floor(v / 4096), off = v % 4096, frame = MAPS5[k][page]; return { k, v, page, off, frame, real: frame * 4096 + off }; }, hex5 = v => '0x' + v.toString(16).toUpperCase().padStart(4, '0');
+const LIST6 = [1, 2, 3, 4, 1, 2, 5, 1, 2, 3, 4, 5], RULE6 = { rest: 'Unused for longest', old: 'Came first', best: 'Knows the future' }, p6 = s => { const k = RULE6[s.rule6] ? s.rule6 : 'rest', n = whole(s.frames6, 2, 5), bad = f => Chip.pages(LIST6, f, k).filter(v => !v.hit).length; return { k, n, L: Chip.pages(LIST6, n, k), miss: bad(n), less: n > 1 ? bad(n - 1) : 12 }; };
+// Step 7: one access in 10^k goes to the disk.
+const speed7 = k => 80 / (80 + 50000 / 10 ** k), f7 = s => { const k = within(s.rare7, 1, 7); return { k, v: speed7(k) }; };
+// Step 8: what the processor does while a disk sends six blocks, one every ten ticks. a: asks, c: copies, s: switches, w: does useful work.
+const DAY8 = { ask: 'aaaaaaaacc'.repeat(6), call: 'wwwwwwwscc'.repeat(6), dma: 's' + 'w'.repeat(58) + 's' }, LOOK8 = { a: ['asks "ready yet?"', 'v'], c: ['copies', 'k'], s: ['gets ready', 'ink'], w: ['useful work', 'q'] }, d8 = s => { const t = DAY8[s.way8] || DAY8.ask, runs = []; t.split('').forEach((c, i) => { if (runs.at(-1)?.c === c) runs.at(-1).n++; else runs.push({ c, i, n: 1 }); }); return { t, runs, use: t.split('w').length - 1 }; };
+// Step 9: 2 GB over a bridge with 32 GB per second, then rounds of work of 12 milliseconds each.
+const b9 = s => { const n = whole(s.rounds9, 1, 60), move = 62.5, work = 12 * n; return { n, move, work, share: move / (move + work) }; };
+
+Kit.add({
+  id: 'memory', tab: 'Memory', title: 'Where do the numbers live?',
+  intro: 'A processor can add two numbers in a flash. But where are they? If they are on the other side of the board, it waits, and waits. Most slow programs are slow for this one reason. So let us look at the way the numbers have to travel.',
+  state: { level1: 0, order2: 'col', read2: 20, ways3: '1', ask3: 6, acts4: '', prog5: 'a', addr5: 4660, rule6: 'rest', frames6: 3, rare7: 3, way8: 'ask', rounds9: 3, miss: 0.05, near: 1, far: 80, frame: 5, size: 4096, off: 564 },
+  steps: [
+    { name: 'How far is it?', title: 'If one tick were one second', ...DESK,
+      text: 'The fastest places are inside the processor, but they are tiny. The large ones are far away. The true times are too short to feel, so let us <b>stretch</b> them: a number in a register takes <b>one second</b>. How long do you wait for the others?',
+      draw: s => { const k = at1(s), L = t => Math.max(0.12, Math.log10(t / 0.3) / 7.6 * 3.9 + 0.1); return FAR1.flatMap(([t, ns], i) => [slab('b' + i, [-1.1, -1.1 + L(ns), 4.18 - 0.55 * i, 4.5 - 0.55 * i], i === k ? 'k' : 'q', { alpha: i === k ? 3.2 : 1.6 }), tag('n' + i, -1.25, 4.34 - 0.55 * i, t, { align: 'right', size: 14, col: i === k ? 'ink' : 'soft' })]).concat(tag('x', -1.1, 0.42, 'twice as long a bar', { align: 'left', size: 12 }), tag('x2', -1.1, 0.06, 'is far more than twice the time', { align: 'left', size: 12 })); },
+      rows: s => { const q = FAR1[at1(s)]; return [['You wait', `<b>${q[3]}</b>`], ['Like something', q[2]], ['Really', real1(q[1])]]; },
+      more: 'The sizes go the other way. Registers hold a few hundred bytes, L1 about 32 to 64 KB, L2 up to a few MB, L3 some tens of MB, main memory many GB, a disk TB. This is the <b>memory hierarchy</b>. It works because programs use the <b>same</b> things again and again, and things that lie <b>side by side</b>.',
+      controls: [{ key: 'level1', label: 'Place', min: 0, max: 6, step: 1, show: x => FAR1[whole(x, 0, 6)][0] }],
+      try: { say: 'find the place for which you would wait about two days.', show: { level1: 5 }, ok: s => at1(s) === 5, won: 'And that is the fast kind of disk.' } },
+  ],
+  lab: {
+    html: `<div class="split"><div><h2>You are the memory</h2><p>Three books fit on your desk. Readers ask for one after the other. If a book is not there, you fetch it from the cellar and must <b>put one back</b>. Which one? Tap it. Try to run to the cellar as rarely as possible.</p><div class="row pair"><span>Next reader wants</span><span class="n" id="want16"></span></div><div class="row pair"><span>Trips to the cellar</span><span class="n" id="trips16"></span></div><div class="row pair"><span>Without choosing badly</span><span class="n" id="rules16"></span></div><p id="tell16" aria-live="polite"></p><p><button id="peek16" class="quiet">Look into the future</button> <button id="again16" class="solid">New readers</button></p></div>
+      <div><p>Your desk</p><div class="doors" id="desk16" style="grid-template-columns:repeat(3,1fr)"></div><p>Readers</p><div class="cells" id="list16"></div></div></div>`,
+    mount() {
+      const B = 'ABCDE'; let seed = 5, list, at, F, trips, log, peek = false;
+      const fresh = () => { const r = Stat.rng(seed); list = []; while (list.length < 20) { const p = Math.floor(5 * r() ** 1.3); if (p !== list.at(-1)) list.push(p); } at = 0; F = []; trips = 0; log = []; go(); };
+      const go = () => { while (at < list.length) { const p = list[at]; if (F.includes(p)) log.push(true); else if (F.length < 3) { F.push(p); trips++; log.push(false); } else break; at++; } }, pick = k => { if (at >= list.length) return; F[k] = list[at]; trips++; log.push(false); at++; go(); tell(); }, count = k => Chip.pages(list, 3, k).filter(v => !v.hit).length;
+      const tell = () => { const end = at >= list.length; $('want16').innerHTML = end ? 'nobody is left' : `<b>${B[list[at]]}</b>`; $('trips16').textContent = trips; $('rules16').textContent = end ? `best possible ${count('best')}, unused for longest ${count('rest')}` : 'you will see at the end'; $('tell16').textContent = end ? (trips === count('best') ? 'Nobody could do better!' : trips <= count('rest') ? 'As good as the usual rule, or better.' : 'The simple rule "unused for longest" beats you. Try again.') : `Book ${B[list[at]]} is in the cellar. Which book do you put back?`; $('desk16').innerHTML = [0, 1, 2].map(i => `<button data-k="${i}"${end ? ' disabled' : ''} aria-label="Put back book ${B[F[i]] || ''}" style="aspect-ratio:1.1">${B[F[i]] ?? ''}</button>`).join(''); $('list16').innerHTML = list.map((p, i) => `<i style="${i < at ? `background:var(--${log[i] ? 'q' : 'v'});color:var(--card)` : i === at ? 'border:2.5px solid var(--ink)' : ''}">${i <= at || peek ? B[p] : '?'}</i>`).join(''); $('peek16').textContent = peek ? 'Hide the future' : 'Look into the future'; };
+      $('desk16').onclick = e => { const b = e.target.closest('button'); if (b) pick(+b.dataset.k); }; $('peek16').onclick = () => { peek = !peek; tell(); }; $('again16').onclick = () => { seed++; fresh(); tell(); };
+      fresh(); tell();
+    } },
+  builder: {
+    inputs: { m: { name: 'Misses', cls: 'v', about: 'The share of reads that have to go further.', get: s => s.miss }, f: { name: 'Far', cls: 'k', about: 'How long the far trip takes.', get: s => s.far }, n: { name: 'Near', cls: 'q', about: 'How long a look into the near place takes.', get: s => s.near }, p: { name: 'Frame', cls: 'q', about: 'The number of the real frame.', get: s => s.frame }, z: { name: 'Page size', cls: 'k', about: 'Bytes in one page.', get: s => s.size }, o: { name: 'Byte', cls: 'v', about: 'The place inside the page.', get: s => s.off } },
+    vary: ['miss', 'far', 'near', 'frame', 'size', 'off'], blocks: ['times', 'add', 'divide', 'sub'],
+    tasks: [
+      { name: 'Average time', say: 'Every read looks near first. Add the far trip, multiplied by the share of misses.', goal: s => s.near + s.miss * s.far, recipe: { a: ['times', 'm', 'f'], b: ['add', 'n', 'a'], r: ['out', 'b'] }, remove: ['b'], done: 'Five misses in a hundred, and the average is five times as slow as a hit.' },
+    ] },
+  code: s => `import numpy as np, time
+
+# 1. along the rows or down the columns
+A = np.ones((4096, 4096))
+for name, walk in [("rows", lambda: [A[i].sum() for i in range(4096)]), ("columns", lambda: [A[:, j].sum() for j in range(4096)])]:
+    t = time.perf_counter(); walk()
+    print("%-8s %.1f ms" % (name, 1000 * (time.perf_counter() - t)))
+
+# 2. a cache that forgets what was unused for longest
+def misses(addresses, strips=4, size=8):
+    desk, n = [], 0
+    for a in addresses:
+        line = a // size
+        if line in desk: desk.remove(line)
+        else:
+            n += 1
+            if len(desk) == strips: desk.pop(0)
+        desk.append(line)
+    return n
+print("rows:", misses(range(64)), " columns:", misses([r * 8 + c for c in range(8) for r in range(8)]))
+
+# 3. from the program's address to the real one
+table = ${py(MAPS5[p5(s).k])}
+address = ${p5(s).v}
+page, byte = divmod(address, 4096)
+print(hex(address), "->", hex(table[page] * 4096 + byte))
+
+# 4. who has to go?
+def faults(pages, places, rule):
+    here, n = [], 0
+    for p in pages:
+        if p in here:
+            if rule == "rest": here.remove(p); here.append(p)
+        else:
+            n += 1
+            if len(here) == places: here.pop(0)
+            here.append(p)
+    return n
+pages = ${py(LIST6)}
+for rule in ("rest", "old"):
+    print(rule, [faults(pages, k, rule) for k in (2, 3, 4, 5)])`,
+  about: '<p>The topics follow the original: the memory hierarchy, cache lines, where a line may sit, two cores with copies, pages and frames, who has to go, polling, interrupts, DMA and the bus. The stretched times, the table you read in two ways, the coat hooks, the notes between the cores, the riddle with more memory and the game with the books are additions.</p>',
+});
+}
