@@ -116,6 +116,7 @@ Kit.add({
     tasks: [
       { name: 'The wall', say: 'With endless cores only the slow part is left. Take one over it.', goal: s => 1 / s.slow, recipe: { a: ['over', 's'], o: ['out', 'a'] }, remove: ['a'], done: 'A slow tenth: never more than ten times.' },
       { name: 'The same work', say: 'Share the rest among the cores, add the slow part, and take one over it.', goal: s => 1 / (s.slow + (1 - s.slow) / s.cores), recipe: { a: ['sub', 'e', 's'], b: ['divide', 'a', 'n'], c: ['add', 'b', 's'], d: ['over', 'c'], o: ['out', 'd'] }, remove: ['b'], done: 'Amdahl. Eight cores, and not even five times as fast.' },
+      { name: 'More work', say: 'Multiply the rest by the cores and add the slow part.', goal: s => s.slow + (1 - s.slow) * s.cores, recipe: { a: ['sub', 'e', 's'], b: ['times', 'a', 'n'], c: ['add', 'b', 's'], o: ['out', 'c'] }, remove: ['c'], done: 'Gustafson. The same cores look much better now.' },
     ] },
   code: s => `import threading, itertools, math
 
