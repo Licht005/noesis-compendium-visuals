@@ -6,11 +6,11 @@ Learn how intelligent systems work by moving the parts yourself. Read an idea, s
 
 ![The home page: a sentence with lines from one word to the words it looks at](docs/images/home.png)
 
-**Try it in your browser:** [home page](https://licht005.github.io/noesis-compendium-visuals/), [attention](https://licht005.github.io/noesis-compendium-visuals/attention/), [chapter 1, vectors](https://licht005.github.io/noesis-compendium-visuals/chapter-01/), [chapter 2, matrices](https://licht005.github.io/noesis-compendium-visuals/chapter-02/), [chapter 3, calculus](https://licht005.github.io/noesis-compendium-visuals/chapter-03/), [chapter 4, statistics](https://licht005.github.io/noesis-compendium-visuals/chapter-04/), [chapter 5, probability](https://licht005.github.io/noesis-compendium-visuals/chapter-05/), [chapter 6, machine learning](https://licht005.github.io/noesis-compendium-visuals/chapter-06/), [chapter 7, computational linguistics](https://licht005.github.io/noesis-compendium-visuals/chapter-07/), [chapter 8, computer vision](https://licht005.github.io/noesis-compendium-visuals/chapter-08/), [chapter 9, signal processing](https://licht005.github.io/noesis-compendium-visuals/chapter-09/), [chapter 10, audio and speech](https://licht005.github.io/noesis-compendium-visuals/chapter-10/), [chapter 11, cognitive science](https://licht005.github.io/noesis-compendium-visuals/chapter-11/), [chapter 12, NeuroAI](https://licht005.github.io/noesis-compendium-visuals/chapter-12/), [chapter 13, multimodal learning](https://licht005.github.io/noesis-compendium-visuals/chapter-13/), [chapter 14, autonomous systems](https://licht005.github.io/noesis-compendium-visuals/chapter-14/) or [chapter 15, graph neural networks](https://licht005.github.io/noesis-compendium-visuals/chapter-15/).
+**Try it in your browser:** [home page](https://licht005.github.io/noesis-compendium-visuals/), [attention](https://licht005.github.io/noesis-compendium-visuals/attention/), [chapter 1, vectors](https://licht005.github.io/noesis-compendium-visuals/chapter-01/), [chapter 2, matrices](https://licht005.github.io/noesis-compendium-visuals/chapter-02/), [chapter 3, calculus](https://licht005.github.io/noesis-compendium-visuals/chapter-03/), [chapter 4, statistics](https://licht005.github.io/noesis-compendium-visuals/chapter-04/), [chapter 5, probability](https://licht005.github.io/noesis-compendium-visuals/chapter-05/), [chapter 6, machine learning](https://licht005.github.io/noesis-compendium-visuals/chapter-06/), [chapter 7, computational linguistics](https://licht005.github.io/noesis-compendium-visuals/chapter-07/), [chapter 8, computer vision](https://licht005.github.io/noesis-compendium-visuals/chapter-08/), [chapter 9, signal processing](https://licht005.github.io/noesis-compendium-visuals/chapter-09/), [chapter 10, audio and speech](https://licht005.github.io/noesis-compendium-visuals/chapter-10/), [chapter 11, cognitive science](https://licht005.github.io/noesis-compendium-visuals/chapter-11/), [chapter 12, NeuroAI](https://licht005.github.io/noesis-compendium-visuals/chapter-12/), [chapter 13, multimodal learning](https://licht005.github.io/noesis-compendium-visuals/chapter-13/), [chapter 14, autonomous systems](https://licht005.github.io/noesis-compendium-visuals/chapter-14/), [chapter 15, graph neural networks](https://licht005.github.io/noesis-compendium-visuals/chapter-15/) or [chapter 16, computing and OS](https://licht005.github.io/noesis-compendium-visuals/chapter-16/).
 
 ## What works today
 
-The project is at an early stage. Fifteen chapters are ready: **vectors**, **matrices**, **calculus**, **statistics**, **probability**, **machine learning**, **computational linguistics**, **computer vision**, **signal processing**, **audio and speech**, **cognitive science**, **NeuroAI**, **multimodal learning**, **autonomous systems** and **graph neural networks**. A page of its own on **transformer attention** belongs to the machine learning chapter.
+The project is at an early stage. Sixteen chapters are ready: **vectors**, **matrices**, **calculus**, **statistics**, **probability**, **machine learning**, **computational linguistics**, **computer vision**, **signal processing**, **audio and speech**, **cognitive science**, **NeuroAI**, **multimodal learning**, **autonomous systems**, **graph neural networks** and **computing and OS**. A page of its own on **transformer attention** belongs to the machine learning chapter.
 
 ### Chapter 1: vectors
 
@@ -201,6 +201,18 @@ Five lessons: what stays the same when you turn or shuffle things, how to descri
 - **Molecules in space.** Twist butane, unfold a crumpled ring by distances alone, and bring a small molecule into its pocket.
 - **A table with atoms.** Let atoms hold hands until none is free, and find out what you have built.
 
+### Chapter 16: Computing and OS
+
+![Four Nand gates form an XOR, with the current drawn in orange](docs/images/chapter-16.png)
+
+Six lessons: logic and proofs, bits and chips, memory, the operating system, many threads at once, and how a line of code reaches the chip. New in this chapter:
+
+- **A machine you can watch.** Build every gate from one kind, add two numbers with them, and follow a tiny processor line by line. Then write a program for it yourself.
+- **Memory with distances.** Stretch one tick to a second and find out how long you would wait for a disk. Keep the right books on your desk while readers keep asking.
+- **You are the boss.** Share one processor among five jobs, fork a program, pull the plug while a file is being saved, and decide who may read a diary.
+- **Coins that vanish.** Let two people add 1 at the same moment, seat five cooks with five spoons, and see why the slow tenth of a job sets the limit.
+- **Your own compiler.** Type a sum and watch it turn into pieces, a tree and steps for a pile.
+
 ## Run it
 
 There is nothing to install or build. You need any static file server, for example the one that comes with Python:
@@ -232,6 +244,7 @@ node tests/chapter-12.test.js
 node tests/chapter-13.test.js
 node tests/chapter-14.test.js
 node tests/chapter-15.test.js
+node tests/chapter-16.test.js
 node tests/chapters.test.js
 ```
 
@@ -256,7 +269,7 @@ node tests/chapters.test.js
 | `tests/math.test.js` | Checks on the maths |
 | `site/chapter-01/index.html` | The vectors page |
 | `site/chapter-01/lessons/` | One file per lesson, with its text, pictures, tasks and code |
-| `site/chapter-02/`, `site/chapter-03/`, `site/chapter-04/`, `site/chapter-05/`, `site/chapter-06/`, `site/chapter-07/`, `site/chapter-08/`, `site/chapter-09/`, `site/chapter-10/`, `site/chapter-11/`, `site/chapter-12/`, `site/chapter-13/`, `site/chapter-14/`, `site/chapter-15/` | The same two parts for the matrices, calculus, statistics, probability, machine learning, computational linguistics, computer vision, signal processing, audio and speech, cognitive science, NeuroAI, multimodal learning, autonomous systems, and graph neural networks chapters |
+| `site/chapter-02/`, `site/chapter-03/`, `site/chapter-04/`, `site/chapter-05/`, `site/chapter-06/`, `site/chapter-07/`, `site/chapter-08/`, `site/chapter-09/`, `site/chapter-10/`, `site/chapter-11/`, `site/chapter-12/`, `site/chapter-13/`, `site/chapter-14/`, `site/chapter-15/`, `site/chapter-16/` | The same two parts for the matrices, calculus, statistics, probability, machine learning, computational linguistics, computer vision, signal processing, audio and speech, cognitive science, NeuroAI, multimodal learning, autonomous systems, graph neural networks, and computing and OS chapters |
 | `site/kit/chapters.js` | The list of chapters and what is ready. The Chapters menu and the home page are built from it |
 | `site/kit/vec.js` | Vector helpers |
 | `site/kit/mat.js` | Matrix helpers, from products to the SVD |
@@ -273,6 +286,7 @@ node tests/chapters.test.js
 | `site/kit/multi.js` | Pictures, words and sound together: small icons, matching pairs, tiles for pictures, the distance of two clouds, hidden marks, and who may look at whom |
 | `site/kit/motion.js` | Machines that move: a robot arm, control, beams and maps, the cheapest way, smooth paths, and robots in groups |
 | `site/kit/graph.js` | Nets of dots and lines: tables, waves, messages, attention between neighbours, and molecules in space |
+| `site/kit/machine.js` | How a computer works inside: bits, gates, a tiny processor, caches, pages, schedules, threads and a small compiler |
 | `site/kit/table.js` | Grids of numbers in the scene |
 | `site/kit/space.js` | The 2D and 3D scene for chapters |
 | `site/kit/lesson.js` | Runs a chapter: steps, controls and the experiment |
@@ -308,6 +322,6 @@ The plan is to go through the source compendium chapter by chapter, starting fro
 
 Noesis Compendium Visuals is designed and built by [Lucas W. Kpatah](https://github.com/Licht005).
 
-The source text it follows is the [Intelligent Systems Compendium](https://github.com/HenryNdubuaku/intelligent-systems-compendium) by Henry Ndubuaku, under the Apache License 2.0. The vectors, matrices, calculus, statistics, probability, machine learning, computational linguistics, computer vision, signal processing, audio and speech, cognitive science, NeuroAI, multimodal learning, autonomous systems, and graph neural networks chapters follow chapters 1 to 15, and the end of each lesson says what was added. The attention lesson draws on its deep learning and transformers files. The toy model, 3D scene, block builder and √dₖ experiment are new here.
+The source text it follows is the [Intelligent Systems Compendium](https://github.com/HenryNdubuaku/intelligent-systems-compendium) by Henry Ndubuaku, under the Apache License 2.0. The vectors, matrices, calculus, statistics, probability, machine learning, computational linguistics, computer vision, signal processing, audio and speech, cognitive science, NeuroAI, multimodal learning, autonomous systems, graph neural networks, and computing and OS chapters follow chapters 1 to 16, and the end of each lesson says what was added. The attention lesson draws on its deep learning and transformers files. The toy model, 3D scene, block builder and √dₖ experiment are new here.
 
 This project is also under the [Apache License 2.0](LICENSE).
