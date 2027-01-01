@@ -119,6 +119,7 @@ Kit.add({
     vary: ['slice', 'change', 'others', 'weights', 'mine'], blocks: ['add', 'times', 'divide', 'sum', 'sub'],
     tasks: [
       { name: 'How long do I wait?', say: 'Add slice and change, and multiply by the number of others.', goal: s => s.others * (s.slice + s.change), recipe: { a: ['add', 'q', 'c'], b: ['times', 'n', 'a'], r: ['out', 'b'] }, remove: ['b'], done: 'Seven others, ten milliseconds each: 70 milliseconds.' },
+      { name: 'What is lost?', say: 'Divide the cost of a change by slice and change together.', goal: s => s.change / (s.slice + s.change), recipe: { a: ['add', 'q', 'c'], b: ['divide', 'c', 'a'], r: ['out', 'b'] }, remove: ['a'], done: 'One tenth of the time goes into changing.' },
     ] },
   code: s => `from collections import deque
 
