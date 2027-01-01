@@ -104,6 +104,7 @@ Kit.add({
     tasks: [
       { name: 'Average time', say: 'Every read looks near first. Add the far trip, multiplied by the share of misses.', goal: s => s.near + s.miss * s.far, recipe: { a: ['times', 'm', 'f'], b: ['add', 'n', 'a'], r: ['out', 'b'] }, remove: ['b'], done: 'Five misses in a hundred, and the average is five times as slow as a hit.' },
       { name: 'Real address', say: 'Multiply the frame by the page size, then add the byte.', goal: s => s.frame * s.size + s.off, recipe: { a: ['times', 'p', 'z'], b: ['add', 'a', 'o'], r: ['out', 'b'] }, remove: ['a'], done: 'This is what the chip works out for every single read.' },
+      { name: 'How much slower?', say: 'Divide the average time by the near time.', goal: s => (s.near + s.miss * s.far) / s.near, recipe: { a: ['times', 'm', 'f'], b: ['add', 'a', 'n'], c: ['divide', 'b', 'n'], r: ['out', 'c'] }, remove: ['c'], done: 'If this is large, look for misses before you buy a faster chip.' },
     ] },
   code: s => `import numpy as np, time
 
